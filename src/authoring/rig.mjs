@@ -94,12 +94,25 @@ function measure(rig){
   })
   // Points on the hand in the hand's rest frame coordinates (x = y×z, y = fingers, z = palm normal).
   const toHand=v=>v.clone().applyQuaternion(handRest.clone().invert())
-  const thickness=palmLength*.30
-  const palmCenter=toHand(fingerDir.clone().multiplyScalar(palmLength*.55).addScaledVector(palm,thickness*.5))
-  const heel=toHand(fingerDir.clone().multiplyScalar(palmLength*.14).addScaledVector(palm,thickness*.55))
-  const pinkyHeel=toHand(fingerDir.clone().multiplyScalar(palmLength*.16).addScaledVector(palm,thickness*.45).addScaledVector(thumbSide,-palmWidth*.40))
-  const thumbHeel=toHand(fingerDir.clone().multiplyScalar(palmLength*.18).addScaledVector(palm,thickness*.45).addScaledVector(thumbSide,palmWidth*.38))
-  hands[side]={fingers:fingerInfo,rest:handRest,fingerDir,palm,thumbSide,palmLength,palmWidth,thickness,points:{palmCenter,heel,pinkyHeel,thumbHeel},toForearm:foreRest.clone().invert().multiply(handRest)}
+  let thickness=palmLength*.30,palmL=palmLength,palmW=palmWidth,shape='proportion'
+  let palmCenter=toHand(fingerDir.clone().multiplyScalar(palmLength*.55).addScaledVector(palm,thickness*.5))
+  let heel=toHand(fingerDir.clone().multiplyScalar(palmLength*.14).addScaledVector(palm,thickness*.55))
+  let pinkyHeel=toHand(fingerDir.clone().multiplyScalar(palmLength*.16).addScaledVector(palm,thickness*.45).addScaledVector(thumbSide,-palmWidth*.40))
+  let thumbHeel=toHand(fingerDir.clone().multiplyScalar(palmLength*.18).addScaledVector(palm,thickness*.45).addScaledVector(thumbSide,palmWidth*.38))
+  // A block / mitten hand (no finger bones, or finger bones that move almost no skin) is sized from its skin: the
+  // proportions above assume a human palm and can be far smaller than the mesh, and two such hands then sink into
+  // each other. Hands whose fingers carry their own skin keep the proportions.
+  const skin=measureHandSkin(rig,b[side+'Hand'],wr,{anat,fingerDir,palm,thumbSide})
+  if(skin&&(roots.length<2||skin.fingerShare<.15)){
+   const span=skin.alongMax-skin.alongMin,at=(along,lateral,depth)=>toHand(fingerDir.clone().multiplyScalar(along).addScaledVector(palm,depth).addScaledVector(thumbSide,lateral))
+   palmL=Math.max(palmLength,skin.alongMax);thickness=Math.max(thickness,skin.front-skin.back);palmW=Math.max(palmWidth,skin.half*2);shape='skin'
+   const heelAt=skin.alongMin+span*.08
+   palmCenter=at(Math.max(heelAt,0)+(skin.alongMax-Math.max(heelAt,0))*.5,0,skin.front)
+   heel=at(heelAt,0,skin.front)
+   pinkyHeel=at(heelAt+span*.04,-skin.half*.85,skin.front*.95)
+   thumbHeel=at(heelAt+span*.04,skin.half*.85,skin.front*.95)
+  }
+  hands[side]={skin,fingers:fingerInfo,rest:handRest,fingerDir,palm,thumbSide,palmLength:palmL,palmWidth:palmW,thickness,shape,points:{palmCenter,heel,pinkyHeel,thumbHeel},toForearm:foreRest.clone().invert().multiply(handRest)}
   limbs[side]={upperRest,foreRest,hinge,upperLength:sh.distanceTo(el),foreLength:el.distanceTo(wr),shoulderLocal:local(b[side+'UpperArm']),clavicleRest:shoulders[side]?{local:local(shoulders[side])}:null}
   // Legs: knee flexes the shank backward; the thigh's anterior (z) is the anatomical front.
   const hp=rp(b[side+'UpperLeg']),kn=rp(b[side+'LowerLeg']),an=rp(b[side+'Foot'])
@@ -116,6 +129,51 @@ function measure(rig){
   torsoLength:rp(top).distanceTo(hipsRest),
   restHeadLocal:local(b.head),
   basisInv,rig}
+}
+
+/**
+ * Extent of the skin that follows a hand bone (bind units, in the hand's directions from the wrist): along the
+ * fingers (alongMin..alongMax), the palm side (front, positive) and the back (back, negative), and half the width.
+ * Percentiles keep a stray vertex from deciding; a sleeve end behind the wrist is left out. fingerShare: the part of the hand's skin that
+ * follows finger bones. null with too few vertices.
+ */
+function measureHandSkin(rig,hand,wrist,{anat,fingerDir,palm,thumbSide}){
+ const meshes=skinnedMeshes(rig),along=[],depth=[],side=[],v=new Vector3(),d=new Vector3(),seen=new Set()
+ let fingerVertices=0
+ for(const mesh of meshes){
+  const g=mesh.geometry,pos=g.getAttribute('position'),idx=g.getAttribute('skinIndex'),wt=g.getAttribute('skinWeight')
+  if(!pos||!idx||!wt||seen.has(g.uuid))continue
+  seen.add(g.uuid)
+  const bones=mesh.skeleton.bones,target=bones.indexOf(hand);if(target<0)continue
+  const finger=new Set();bones.forEach((bone,i)=>{if(i!==target&&isAncestor(hand,bone))finger.add(i)})
+  for(let i=0;i<pos.count;i++){
+   let best=-1,bw=0
+   for(let j=0;j<4;j++){const w=wt.getComponent(i,j);if(w>bw){bw=w;best=idx.getComponent(i,j)}}
+   if(finger.has(best)){fingerVertices++;continue}
+   if(best!==target||bw<.6)continue
+   v.fromBufferAttribute(pos,i).applyMatrix4(mesh.bindMatrix)
+   d.copy(anat(v.sub(wrist)))
+   along.push(d.dot(fingerDir));depth.push(d.dot(palm));side.push(Math.abs(d.dot(thumbSide)))
+  }
+ }
+ if(along.length<16)return null
+ const pct=(list,q)=>{const s=[...list].sort((a,b)=>a-b);return s[Math.min(s.length-1,Math.floor(q*s.length))]}
+ // A sleeve end can follow the hand bone too; it lies behind the wrist. Only skin from a little behind the wrist
+ // forward counts.
+ const alongMax=pct(along,.96),keep=along.map((a,i)=>a>=-alongMax*.2?i:-1).filter(i=>i>=0)
+ if(keep.length<8)return null
+ const at=list=>keep.map(i=>list[i])
+ const out={alongMin:pct(at(along),.04),alongMax,front:pct(at(depth),.96),back:pct(at(depth),.04),half:pct(at(side),.92),vertices:keep.length,fingerShare:fingerVertices/(fingerVertices+along.length)}
+ return out.alongMax>out.alongMin&&out.front>0?out:null
+}
+
+/** The skinned meshes that share the rig's skeleton (the body and its clothes). */
+function skinnedMeshes(rig){
+ const b=rig.bones
+ let scope=rig.mesh
+ while(scope.parent&&!isAncestor(scope,b.hips)&&scope!==b.hips.parent)scope=scope.parent
+ const meshes=[];scope.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton.bones.includes(b.hips))meshes.push(o)})
+ return meshes
 }
 
 /** Elliptic cross-section of torso/thigh skin around each segment axis (bind units). */
