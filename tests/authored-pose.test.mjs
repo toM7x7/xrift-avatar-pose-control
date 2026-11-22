@@ -19,6 +19,21 @@ const P=b=>b.getWorldPosition(new Vector3())
 const r0k=(rig,info)=>info.hipHeight*(P(rig.bones.leftUpperArm).distanceTo(P(rig.bones.leftLowerArm))/info.limbs.left.upperLength)/.95
 const lengths=f=>f.skeleton.bones.filter(b=>b.parent?.isBone).map(b=>P(b).distanceTo(P(b.parent)))
 
+test('a hand whose fingers carry no skin is sized from its skin; a fingered hand keeps the proportions',()=>{
+ const stage=options=>{const scene=new Scene(),f=createDetailedPoseFixture(options),root=new Group();root.add(f.mesh);scene.add(root);f.idle(0);scene.updateMatrixWorld(true);return {f,info:authoringRig(prepareRig(inspectHumanoidRigs(scene)[0]))}}
+ const fingered=stage({}),bare=stage({fingers:false})
+ assert.equal(fingered.info.hands.left.shape,'proportion')
+ for(const s of ['left','right']){
+  const h=bare.info.hands[s]
+  assert.equal(h.shape,'skin',s)
+  assert.ok(h.skin.vertices>=8&&h.skin.fingerShare===0,JSON.stringify(h.skin))
+  // The contact points lie on the measured palm skin, never inside the proportional guess.
+  assert.ok(h.points.palmCenter.z>=h.skin.front-1e-9&&h.thickness>=h.skin.front-h.skin.back-1e-9,JSON.stringify(h.points.palmCenter))
+  assert.ok(h.points.heel.y<=h.points.palmCenter.y,'heel behind the palm centre')
+ }
+ fingered.f.dispose?.();bare.f.dispose?.()
+})
+
 test('detects torso chain, clavicles, toes and five fingers per hand (by name and by shape)',()=>{
  for(const rename of [null,n=>/Thumb|Index|Middle|Ring|Little/.test(n)?'bone_'+[...n].reduce((h,c)=>h*31+c.charCodeAt(0)>>>0,7).toString(36):n]){
   const {rig,f}=body({rename}),info=authoringRig(rig)
@@ -168,6 +183,25 @@ test('an unreachable hand frame bends the wrist only as far as it goes, instead 
 test('the rest key keeps its own plain arms (not the return trip from the release)',()=>{
  const {rig,f}=body(),info=authoringRig(rig),plan=sampleKey(clip,info,'ready').armPlan
  for(const s of ['left','right'])assert.ok(Math.abs(plan[s].pronation*180/Math.PI)<30,`${s} ready forearm ${plan[s].pronation*180/Math.PI}`)
+ f.dispose()
+})
+
+test('headYawLimitDeg keeps a head that looks behind the body within the neck range; no limit = unchanged',()=>{
+ const {rig,f}=body(),info=authoringRig(rig),frame=sampleKey(clip,info,'charge')
+ const fwdOf=bone=>new Vector3(0,0,1).applyQuaternion(bone.getWorldQuaternion(new Quaternion()).multiply(rig.restRotations.get(bone).clone().invert()).multiply(rig.restBasis))
+ const yawOf=v=>Math.atan2(v.x,v.z)*180/Math.PI
+ // The body faces +Z (heading 0); the host head looks 170° round (a third-person camera in front of the avatar).
+ const solve=opts=>{f.idle(0);rig.bones.head.quaternion.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0,1,0),170*Math.PI/180));f.mesh.updateWorldMatrix(true,true);const snap=captureBones(f.skeleton);const r0=applyAuthoredPose(rig,frame,{heading:0,headMode:'host',...opts});const r={head:yawOf(fwdOf(rig.bones.head)),twist:r0.neckTwistDeg??r0.metrics?.neckTwistDeg};restoreBones(snap);f.skeleton.update();return r}
+ const free=solve({}),held=solve({headYawLimitDeg:75})
+ assert.ok(Math.abs(free.head)>150,'without a limit the head keeps the host look '+free.head)
+ assert.ok(Math.abs(free.twist)>90,'and is turned far round from the chest '+free.twist)
+ assert.ok(Math.abs(held.twist)<=75.5,'limited to 75° from the chest '+held.twist)
+ // A head already inside the range is not touched.
+ f.idle(0);f.mesh.updateWorldMatrix(true,true)
+ const snap=captureBones(f.skeleton)
+ applyAuthoredPose(rig,frame,{heading:0,headMode:'host'});const a=fwdOf(rig.bones.head);restoreBones(snap);f.skeleton.update()
+ applyAuthoredPose(rig,frame,{heading:0,headMode:'host',headYawLimitDeg:75});const b=fwdOf(rig.bones.head);restoreBones(snap);f.skeleton.update()
+ assert.ok(a.distanceTo(b)<1e-9,'inside the range = unchanged')
  f.dispose()
 })
 

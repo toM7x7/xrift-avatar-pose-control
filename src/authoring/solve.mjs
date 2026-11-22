@@ -71,7 +71,8 @@ const anatomicalWorld=(rig,bone)=>worldQuaternionOf(bone,new Quaternion()).multi
  *   lowerBody ('host' keeps the host's pelvis and legs and poses only the upper body over them),
  *   metrics (false = skip the reviewer's measurements and return only weight, arms, legs, fingers, handTargets, pairShiftMm),
  *   headLook ({dir: world direction, weight 0..1}: turn the head toward dir, e.g. along a beam the player steers;
- *   the neck shares the turn as usual; pitch is limited to ±HEAD_LOOK_PITCH_DEG)}
+ *   the neck shares the turn as usual; pitch is limited to ±HEAD_LOOK_PITCH_DEG),
+ *   headYawLimitDeg (keep the head within this yaw of the chest; e.g. a third-person host head looking behind the body)}
  */
 export function applyAuthoredPose(rig,pose,options){return solving(rig,()=>authoredPose(rig,pose,options))}
 function authoredPose(rig,pose,options={}){
@@ -132,6 +133,17 @@ function authoredPose(rig,pose,options={}){
    // eulerYXZ pitch: positive bends forward (looks down), so looking up is negative.
    const lookQ=anatomicalToWorld(rig,b.head,new Quaternion().setFromAxisAngle(UP,yaw),eulerYXZ(0,-pitch,0))
    headWorld.slerp(lookQ,lookW)
+  }
+ }
+ // Keep the head within a yaw range of the chest: a host head that looks far behind the body (a third-person camera
+ // in front of the avatar, a body turned away from where the player looks) turns as far as a neck can, not round.
+ const yawLimit=finite(options.headYawLimitDeg,NaN)
+ if(Number.isFinite(yawLimit)&&yawLimit>=0){
+  const chest=new Vector3(0,0,1).applyQuaternion(heading.clone().multiply(topA)).setY(0)
+  const face=new Vector3(0,0,1).applyQuaternion(headWorld.clone().multiply(rig.restRotations.get(b.head).clone().invert()).multiply(rig.restBasis)).setY(0)
+  if(chest.lengthSq()>1e-8&&face.lengthSq()>1e-8){
+   const d=signedAngle(chest.normalize(),face.normalize(),UP),limit=yawLimit*DEG
+   if(Math.abs(d)>limit)headWorld.premultiply(new Quaternion().setFromAxisAngle(UP,Math.sign(d)*limit-d))
   }
  }
  if(b.neck){
