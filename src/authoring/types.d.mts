@@ -5,7 +5,7 @@ export type FingerName='thumb'|'index'|'middle'|'ring'|'little'
 export interface FingerPose{curl?:number;spread?:number}
 export type HandFingers=Partial<Record<FingerName|'all',FingerPose>>&{wrap?:boolean|number}
 export interface PairPreset{type:'clam'|'push'|'flower';anchor?:'body'|'pelvis'|'chest'|'shoulders';center?:Vec3;axes?:Vec3;authoredAxes?:Vec3;unit?:'body'|'arm';radius?:number;upper?:Side;open?:number;/** flower: opening of the lower hand (deg, defaults to open). */lowerOpen?:number;spread?:number;skin?:number;twist?:number;fan?:number;tilt?:number;gap?:number;fit?:{range?:Vec3;step?:Vec3;prior?:number}}
-export interface HandTargetSpec{position:Vec3;fingers:Vec3;palm:Vec3;point?:'palmCenter'|'heel'|'pinkyHeel'|'thumbHeel'|'wrist'}
+export interface HandTargetSpec{position:Vec3;fingers:Vec3;palm:Vec3;point?:'palmCenter'|'heel'|'pinkyHeel'|'thumbHeel'|'wrist';/** Frame of position/fingers/palm: feet-absolute body (default) or a body part of the key, so the hand follows a lean or a twist. */anchor?:'body'|'pelvis'|'chest'|'shoulders';/** 'arm': the offset from the anchor scales with the avatar's arm length (with anchor only). */unit?:'body'|'arm'}
 /** One authored key pose (body metres for a 1.65 m figure, degrees, anatomical X=left Y=up Z=forward). */
 export interface PoseKey{
  pelvis?:{offset?:Vec3;rot?:Vec3};torso?:{rot?:Vec3;weights?:number[]};head?:{mode?:'host'|'body';rot?:Vec3;neck?:number}
@@ -17,7 +17,9 @@ export interface PoseKey{
  fingers?:Partial<Record<Side|'both',HandFingers>>
 }
 export interface ReleaseStep{to?:string;duration?:number;ease?:string;phase?:string;weightOut?:boolean|number;hold?:'beam';fallback?:number;recoil?:{decay:number;pelvis:number;pitch:number;crouch:number};tremor?:{frequency:number;amplitude:number}}
-export interface ActionClip{id:string;version:string;title?:string;keys:Record<string,PoseKey>;action:{enter:{from:string;to:string;duration:number;ease?:string;weightIn?:number};hold:{from:string;to:string;duration:number;ease?:string;breath?:{period:number;amplitude:number}};release:ReleaseStep[]};quality?:Record<string,unknown>}
+/** Hand tracks (tracks.mjs): each hand strikes on its own clock; the body follows the difference. */
+export interface TracksSpec{rest:string;strike:{left:string;right:string};both?:string;envelope?:{extend?:number;hold?:number;returnScale?:number;minReturn?:number};finale?:{key:string;in?:number;hold?:number;out?:number;phase?:string};recoil?:{back?:number;drop?:number;pitch?:number;max?:number;finale?:number};tremor?:{amplitude?:number;hz?:number};enter?:number;exit?:number;phase?:string}
+export interface ActionClip{id:string;version:string;title?:string;keys:Record<string,PoseKey>;tracks?:TracksSpec;action:{enter:{from:string;to:string;duration:number;ease?:string;weightIn?:number};hold:{from:string;to:string;duration:number;ease?:string;breath?:{period:number;amplitude:number}};release:ReleaseStep[]};quality?:Record<string,unknown>}
 type SideRecord<T>={left:T;right:T}
 /** Resolved solver frame: numbers only, hand targets resolved in body metres. */
 export interface PoseFrame{weight?:number;phase?:string;pelvis:{offset:number[];rot:number[]};torso:{rot:number[];weights?:number[]};head:{mode:'host'|'body';rot:number[];neck:number};clavicles:SideRecord<number[]>;feet:SideRecord<{pos:number[];toeOut:number;heel:number;pivot?:number;lift?:number}>;knees:{out:number};legs:{maxExtension:number;maxKnee:number};elbows:SideRecord<number[]>&{weight:number;raise:number};hands:{mode:string;pair?:boolean;left?:{position:number[];point:string;pointMix?:Record<string,number>;q:number[]};right?:{position:number[];point:string;pointMix?:Record<string,number>;q:number[]}};fingers:SideRecord<Record<FingerName,{curl:number;spread:number}>>}

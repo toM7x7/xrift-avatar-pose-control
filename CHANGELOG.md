@@ -1,5 +1,18 @@
 # Changelog
 
+## 手ごとの時計で動く動作（hand tracks）と連弾の掌底連打 — 2026-12-05
+
+items/ki-volley（左右交互に気弾を連射するアイテム）を作って見つけた改良を持ち帰った。
+
+- `src/authoring/tracks.mjs`：左右の手が別々の時計で打って戻る動作（`clip.tracks`）。`sampleTracks`／`hitHand`／`finaleAt`／`startTracks`／`scriptedTracks`、包絡 `strikeEnvelope`（smoothstep で出る→留まる→間隔に合わせて戻る）・`finaleEnvelope`。胴は左右の差で混ぜ、両手が同時に出たら `both` のキーへ寄せる。各打撃は打った時の間隔を持つ。反動は手の目標も一緒に運ぶ。
+- 検査：`evaluateTimeline` を公開（自前の混ぜ方も同じ基準で検査できる。当てないコマは `null`）。`evaluateTracks`。どの検査にも `maxSpeedStep`（最速の関節の角速度が1コマで増えた量＝速度の段差）を足し、`quality.jointSpeedStepDegPerS` を書けば判定になる（既定は判定なし、既存のクリップの点数は不変）。
+- 片手の目標に `anchor`（`pelvis`／`chest`／`shoulders`）と `unit:"arm"`。指定しなければ今までどおり足元基準。
+- 手ごとの時計のクリップは、関節空間の計画を 休み→左→右→両手→締め の順で解く。
+- 題材 `specs/volley.v1.json` と `scripts/review-tracks.mjs`（`npm run review:volley`）：自作骨格3体格 × 拍どおり・連打・ずれ で 22/22（60fps・240Hz）。
+- skill に 10章（手ごとの時計）と、形の知識（手のひら前・指上の構えは肩の高さで前腕を立てる、中心へ寄せた手の指は前腕の延長へ、片手の目標は足元基準、cubic-out を使わない）を追加。
+- 持ち帰ったが入れていないもの：指を前腕の延長へ寄せる自動の指定（`fingers:"followForearm"` 案）、Pose Studio に「届きの余裕（肘の曲がり）」を出すこと。
+- N02 1.0.0・charge-wave（22/22）・pump-gun は変更なし。テスト203件。
+
 ## 手順：公式の仕様を先に確かめる — 2026-11-12
 
 - `.claude/skills/authored-pose/SKILL.md` の冒頭に「最初に：公式の今の仕様を確かめる」を追加。版を比べる→変更を読む→頼っている前提を書き出して確かめる→記録する、の4手順と、頼っている前提の表（公式の約束か、どこで確かめるか）。8章・終わりの条件・AGENTS.md からも参照する。

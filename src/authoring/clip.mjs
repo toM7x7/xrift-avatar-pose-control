@@ -51,7 +51,16 @@ export function resolveKey(key,info){
  }
  for(const s of SIDES){
   const h=key.hands?.[s]
-  if(h?.position&&h?.fingers&&h?.palm)out.hands[s]={position:arr(h.position),point:h.point??'palmCenter',q:handFrame(new Vector3(...arr(h.fingers)),new Vector3(...arr(h.palm))).toArray()}
+  if(h?.position&&h?.fingers&&h?.palm){
+   // A single hand is feet-absolute by default, so a lean or a chest twist silently changes how far it reaches.
+   // anchor ('pelvis' | 'chest' | 'shoulders'): position and hand directions are in that frame of the key, so the
+   // hand travels with the body. unit 'arm': the offset scales with the avatar's arm (reference 0.53 m).
+   if(h.anchor&&h.anchor!=='body'){
+    const a=anchorFrame(key,h.anchor,info),armScale=h.unit==='arm'?info.armLength*unit/REFERENCE_ARM:1
+    const pos=a.position.clone().add(new Vector3(...arr(h.position)).multiplyScalar(armScale).applyQuaternion(a.quaternion))
+    out.hands[s]={position:pos.toArray(),point:h.point??'palmCenter',q:handFrame(new Vector3(...arr(h.fingers)).applyQuaternion(a.quaternion),new Vector3(...arr(h.palm)).applyQuaternion(a.quaternion)).toArray()}
+   }else out.hands[s]={position:arr(h.position),point:h.point??'palmCenter',q:handFrame(new Vector3(...arr(h.fingers)),new Vector3(...arr(h.palm))).toArray()}
+  }
   const spec=key.fingers?.[s]??key.fingers?.both??{}
   const fingers={}
   for(const name of FINGERS){
@@ -217,6 +226,8 @@ function planArms(info,keys,order=Object.keys(keys)){
 }
 /** The keys in the order an action visits them (enter, hold, release), then any others. */
 function visitOrder(clip){
+ // A hand-tracks clip (tracks.mjs) visits rest → each strike → both/finale.
+ if(clip.tracks&&!clip.action){const T=clip.tracks,seq=[T.rest,T.strike?.left,T.strike?.right,T.both,T.finale?.key].filter(Boolean);return [...new Set([...seq,...Object.keys(clip.keys)])]}
  const A=clip.action??{},seq=[A.enter?.from,...(A.enter?.via??[]).map(v=>v.to),A.enter?.to,A.hold?.from,A.hold?.to,...(A.release??[]).map(s=>s.to)].filter(Boolean)
  return [...seq,...Object.keys(clip.keys).filter(k=>!seq.includes(k))]
 }
