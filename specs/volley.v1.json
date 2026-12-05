@@ -1,0 +1,569 @@
+{
+ "id": "volley",
+ "version": "0.1.0",
+ "status": "draft",
+ "title": "左右交互に突き出す連弾の構え",
+ "units": {
+  "length": "body metres for a 1.65 m reference figure (hips 0.95 m), scaled by each avatar's hip height",
+  "angle": "degrees",
+  "axes": "anatomical: +X left, +Y up, +Z forward, relative to the body heading"
+ },
+ "notes": "Original alternating palm-thrust volley, brought back from items/ki-volley (keys generated there by scripts/build-pose.mjs; thrustR = thrustL mirrored). The feet never move. Mixed per hand by src/authoring/tracks.mjs (clip.tracks); hand targets are feet-absolute body metres.",
+ "keys": {
+  "ready": {
+   "pelvis": {
+    "offset": [
+     0,
+     -0.06,
+     0.01
+    ],
+    "rot": [
+     0,
+     6,
+     0
+    ]
+   },
+   "torso": {
+    "rot": [
+     0,
+     8,
+     0
+    ]
+   },
+   "head": {
+    "mode": "host",
+    "neck": 0.5
+   },
+   "clavicles": {
+    "left": [
+     6,
+     1
+    ],
+    "right": [
+     6,
+     1
+    ]
+   },
+   "feet": {
+    "left": {
+     "pos": [
+      0.2,
+      0.06
+     ],
+     "toeOut": 16
+    },
+    "right": {
+     "pos": [
+      -0.2,
+      -0.06
+     ],
+     "toeOut": 22
+    }
+   },
+   "knees": {
+    "out": 12
+   },
+   "hands": {
+    "left": {
+     "position": [
+      0.2,
+      1.25,
+      0.37
+     ],
+     "fingers": [
+      0,
+      1,
+      0.18
+     ],
+     "palm": [
+      -0.1,
+      -0.18,
+      1
+     ],
+     "point": "palmCenter"
+    },
+    "right": {
+     "position": [
+      -0.2,
+      1.25,
+      0.37
+     ],
+     "fingers": [
+      0,
+      1,
+      0.18
+     ],
+     "palm": [
+      0.1,
+      -0.18,
+      1
+     ],
+     "point": "palmCenter"
+    }
+   },
+   "elbows": {
+    "left": [
+     0.35,
+     -0.85,
+     -0.35
+    ],
+    "right": [
+     -0.35,
+     -0.85,
+     -0.35
+    ],
+    "weight": 0.55
+   },
+   "fingers": {
+    "left": {
+     "all": {
+      "curl": 24,
+      "spread": 6
+     },
+     "thumb": {
+      "curl": 10,
+      "spread": 12
+     }
+    },
+    "right": {
+     "all": {
+      "curl": 24,
+      "spread": 6
+     },
+     "thumb": {
+      "curl": 10,
+      "spread": 12
+     }
+    }
+   }
+  },
+  "thrustL": {
+   "pelvis": {
+    "offset": [
+     0,
+     -0.065,
+     0.025
+    ],
+    "rot": [
+     -6,
+     7,
+     0
+    ]
+   },
+   "torso": {
+    "rot": [
+     -17,
+     10,
+     0
+    ]
+   },
+   "head": {
+    "mode": "host",
+    "neck": 0.5
+   },
+   "clavicles": {
+    "left": [
+     22,
+     3
+    ],
+    "right": [
+     0,
+     0
+    ]
+   },
+   "feet": {
+    "left": {
+     "pos": [
+      0.2,
+      0.06
+     ],
+     "toeOut": 16
+    },
+    "right": {
+     "pos": [
+      -0.2,
+      -0.06
+     ],
+     "toeOut": 22
+    }
+   },
+   "knees": {
+    "out": 12
+   },
+   "hands": {
+    "left": {
+     "position": [
+      0.05,
+      1.28,
+      0.68
+     ],
+     "fingers": [
+      -0.12,
+      0.82,
+      0.55
+     ],
+     "palm": [
+      0.05,
+      -0.55,
+      0.83
+     ],
+     "point": "palmCenter"
+    },
+    "right": {
+     "position": [
+      -0.2,
+      1.24,
+      0.33
+     ],
+     "fingers": [
+      0,
+      1,
+      0.15
+     ],
+     "palm": [
+      0.1,
+      -0.15,
+      1
+     ],
+     "point": "palmCenter"
+    }
+   },
+   "elbows": {
+    "left": [
+     0.45,
+     -0.8,
+     -0.2
+    ],
+    "right": [
+     -0.4,
+     -0.85,
+     -0.45
+    ],
+    "weight": 0.45
+   },
+   "fingers": {
+    "left": {
+     "all": {
+      "curl": 8,
+      "spread": 14
+     },
+     "thumb": {
+      "curl": 4,
+      "spread": 20
+     }
+    },
+    "right": {
+     "all": {
+      "curl": 28,
+      "spread": 4
+     },
+     "thumb": {
+      "curl": 12,
+      "spread": 10
+     }
+    }
+   }
+  },
+  "thrustR": {
+   "pelvis": {
+    "offset": [
+     0,
+     -0.065,
+     0.025
+    ],
+    "rot": [
+     6,
+     7,
+     0
+    ]
+   },
+   "torso": {
+    "rot": [
+     17,
+     10,
+     0
+    ]
+   },
+   "head": {
+    "mode": "host",
+    "neck": 0.5
+   },
+   "clavicles": {
+    "left": [
+     0,
+     0
+    ],
+    "right": [
+     22,
+     3
+    ]
+   },
+   "feet": {
+    "left": {
+     "pos": [
+      0.2,
+      0.06
+     ],
+     "toeOut": 16
+    },
+    "right": {
+     "pos": [
+      -0.2,
+      -0.06
+     ],
+     "toeOut": 22
+    }
+   },
+   "knees": {
+    "out": 12
+   },
+   "hands": {
+    "left": {
+     "position": [
+      0.2,
+      1.24,
+      0.33
+     ],
+     "fingers": [
+      0,
+      1,
+      0.15
+     ],
+     "palm": [
+      -0.1,
+      -0.15,
+      1
+     ],
+     "point": "palmCenter"
+    },
+    "right": {
+     "position": [
+      -0.05,
+      1.28,
+      0.68
+     ],
+     "fingers": [
+      0.12,
+      0.82,
+      0.55
+     ],
+     "palm": [
+      -0.05,
+      -0.55,
+      0.83
+     ],
+     "point": "palmCenter"
+    }
+   },
+   "elbows": {
+    "left": [
+     0.4,
+     -0.85,
+     -0.45
+    ],
+    "right": [
+     -0.45,
+     -0.8,
+     -0.2
+    ],
+    "weight": 0.45
+   },
+   "fingers": {
+    "left": {
+     "all": {
+      "curl": 28,
+      "spread": 4
+     },
+     "thumb": {
+      "curl": 12,
+      "spread": 10
+     }
+    },
+    "right": {
+     "all": {
+      "curl": 8,
+      "spread": 14
+     },
+     "thumb": {
+      "curl": 4,
+      "spread": 20
+     }
+    }
+   }
+  },
+  "finish": {
+   "pelvis": {
+    "offset": [
+     0,
+     -0.09,
+     0.05
+    ],
+    "rot": [
+     0,
+     9,
+     0
+    ]
+   },
+   "torso": {
+    "rot": [
+     0,
+     13,
+     0
+    ]
+   },
+   "head": {
+    "mode": "host",
+    "neck": 0.5
+   },
+   "clavicles": {
+    "left": [
+     20,
+     3
+    ],
+    "right": [
+     20,
+     3
+    ]
+   },
+   "feet": {
+    "left": {
+     "pos": [
+      0.2,
+      0.06
+     ],
+     "toeOut": 16
+    },
+    "right": {
+     "pos": [
+      -0.2,
+      -0.06
+     ],
+     "toeOut": 22
+    }
+   },
+   "knees": {
+    "out": 12
+   },
+   "hands": {
+    "left": {
+     "position": [
+      0.06,
+      1.27,
+      0.66
+     ],
+     "fingers": [
+      -0.3,
+      0.8,
+      0.6
+     ],
+     "palm": [
+      -0.02,
+      -0.6,
+      0.8
+     ],
+     "point": "palmCenter"
+    },
+    "right": {
+     "position": [
+      -0.06,
+      1.27,
+      0.66
+     ],
+     "fingers": [
+      0.3,
+      0.8,
+      0.6
+     ],
+     "palm": [
+      0.02,
+      -0.6,
+      0.8
+     ],
+     "point": "palmCenter"
+    }
+   },
+   "elbows": {
+    "left": [
+     0.55,
+     -0.8,
+     -0.2
+    ],
+    "right": [
+     -0.55,
+     -0.8,
+     -0.2
+    ],
+    "weight": 0.3
+   },
+   "fingers": {
+    "left": {
+     "all": {
+      "curl": 8,
+      "spread": 14
+     },
+     "thumb": {
+      "curl": 4,
+      "spread": 20
+     }
+    },
+    "right": {
+     "all": {
+      "curl": 8,
+      "spread": 14
+     },
+     "thumb": {
+      "curl": 4,
+      "spread": 20
+     }
+    }
+   }
+  }
+ },
+ "tracks": {
+  "rest": "ready",
+  "strike": {
+   "left": "thrustL",
+   "right": "thrustR"
+  },
+  "both": "finish",
+  "envelope": {
+   "extend": 0.085,
+   "hold": 0.04,
+   "returnScale": 1.2,
+   "minReturn": 0.12
+  },
+  "finale": {
+   "key": "finish",
+   "in": 0.13,
+   "hold": 0.38,
+   "out": 0.5,
+   "phase": "finish"
+  },
+  "recoil": {
+   "back": 0.018,
+   "drop": 0.006,
+   "pitch": 2.4,
+   "max": 1.6,
+   "finale": 1.4
+  },
+  "tremor": {
+   "amplitude": 0.003,
+   "hz": 11
+  },
+  "enter": 0.18,
+  "exit": 0.4,
+  "phase": "volley"
+ },
+ "quality": {
+  "fastPhases": {
+   "volley": {
+    "jointSpeedDegPerS": 2600,
+    "swivelJumpDeg": 60
+   },
+   "finish": {
+    "jointSpeedDegPerS": 2600,
+    "swivelJumpDeg": 60
+   }
+  }
+ }
+}
