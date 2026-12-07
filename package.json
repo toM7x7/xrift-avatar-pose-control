@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "Render-time avatar pose control experiments for XRift rides and authored full-body actions",
+  "description": "Render-time avatar pose control experiments for XRift rides, authored full-body actions and idle VRMA loops",
   "exports": {
     ".": {
       "types": "./src/index.d.mts",
@@ -29,15 +29,19 @@
     "review:compat": "node scripts/review-compat.mjs specs/charge-wave.v1.json",
     "review:pump-gun": "node scripts/review-held.mjs specs/pump-gun.v1.json --poses",
     "fit:pump-gun": "node scripts/fit-hold.mjs specs/pump-gun.v1.json",
-    "review:compat:pump-gun": "node scripts/review-compat.mjs specs/pump-gun.v1.json"
+    "review:compat:pump-gun": "node scripts/review-compat.mjs specs/pump-gun.v1.json",
+    "bake:idle": "node scripts/bake-idle-vrma.mjs specs/standing-idle.v1.json",
+    "check:idle": "node scripts/check-idle-vrma.mjs exports/vrma/standing_idle.vrma specs/standing-idle.v1.json",
+    "review:idle": "node scripts/review-idle.mjs specs/standing-idle.v1.json"
   },
   "peerDependencies": {
     "three": ">=0.183.1 <0.184.0"
   },
   "devDependencies": {
-    "three": "0.183.1",
-    "@types/three": "0.183.1",
     "@pixiv/three-vrm": "3.5.5",
+    "@pixiv/three-vrm-animation": "3.5.5",
+    "@types/three": "0.183.1",
+    "three": "0.183.1",
     "typescript": "5.9.3",
     "vite": "7.3.1"
   },

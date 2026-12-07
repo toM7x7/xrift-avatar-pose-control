@@ -1,0 +1,296 @@
+{
+ "id": "standing-idle",
+ "version": "1.1.0",
+ "title": "Standing idle with the arms a little open (loop for a default avatar idle)",
+ "notes": "Body metres for the 1.65 m reference figure, degrees, X=left Y=up Z=forward. The arms hang about 13-14 deg out from vertical (the host idle hangs them about 8 deg) with soft elbows, palms toward the thighs and a relaxed finger cascade. A slightly staggered stance with the weight a little on the right leg, shifting toward the left and back once per loop; two breaths per loop. The head stays neutral: the host turns it toward the camera.",
+ "keys": {
+  "base": {
+   "pelvis": {
+    "offset": [
+     -0.003,
+     -0.0012,
+     0
+    ],
+    "rot": [
+     0.5,
+     0,
+     -0.5
+    ]
+   },
+   "torso": {
+    "rot": [
+     -0.3,
+     0.5,
+     0.3
+    ]
+   },
+   "head": {
+    "mode": "body",
+    "rot": [
+     0,
+     0,
+     0
+    ],
+    "neck": 0.5
+   },
+   "clavicles": {
+    "left": [
+     -1,
+     -1.5
+    ],
+    "right": [
+     -1,
+     -1.5
+    ]
+   },
+   "feet": {
+    "left": {
+     "pos": [
+      0.115,
+      0.025
+     ],
+     "toeOut": 12
+    },
+    "right": {
+     "pos": [
+      -0.11,
+      -0.01
+     ],
+     "toeOut": 8
+    }
+   },
+   "knees": {
+    "out": 6
+   },
+   "legs": {
+    "maxExtension": 0.9995
+   },
+   "hands": {
+    "left": {
+     "anchor": "shoulders",
+     "position": [
+      0.285,
+      -0.512,
+      0.075
+     ],
+     "fingers": [
+      0.05,
+      -0.96,
+      0.27
+     ],
+     "palm": [
+      -0.96,
+      -0.02,
+      -0.27
+     ],
+     "point": "wrist"
+    },
+    "right": {
+     "anchor": "shoulders",
+     "position": [
+      -0.285,
+      -0.512,
+      0.075
+     ],
+     "fingers": [
+      -0.05,
+      -0.96,
+      0.27
+     ],
+     "palm": [
+      0.96,
+      -0.02,
+      -0.27
+     ],
+     "point": "wrist"
+    }
+   },
+   "elbows": {
+    "left": [
+     0.35,
+     0,
+     -1
+    ],
+    "right": [
+     -0.35,
+     0,
+     -1
+    ],
+    "weight": 0.4
+   },
+   "fingers": {
+    "both": {
+     "thumb": {
+      "curl": 16,
+      "spread": 10
+     },
+     "index": {
+      "curl": 30,
+      "spread": 2
+     },
+     "middle": {
+      "curl": 38,
+      "spread": 0
+     },
+     "ring": {
+      "curl": 44,
+      "spread": 2
+     },
+     "little": {
+      "curl": 52,
+      "spread": 5
+     }
+    }
+   }
+  },
+  "inhale": {
+   "torso": {
+    "rot": [
+     -0.3,
+     -0.4,
+     0.3
+    ]
+   },
+   "clavicles": {
+    "left": [
+     -1.3,
+     0.2
+    ],
+    "right": [
+     -1.3,
+     0.2
+    ]
+   },
+   "pelvis": {
+    "offset": [
+     -0.003,
+     -0.0004,
+     0
+    ]
+   },
+   "hands": {
+    "left": {
+     "position": [
+      0.289,
+      -0.51,
+      0.073
+     ]
+    },
+    "right": {
+     "position": [
+      -0.289,
+      -0.51,
+      0.073
+     ]
+    }
+   },
+   "fingers": {
+    "both": {
+     "thumb": {
+      "curl": 14,
+      "spread": 11
+     },
+     "index": {
+      "curl": 27,
+      "spread": 2.5
+     },
+     "middle": {
+      "curl": 35,
+      "spread": 0
+     },
+     "ring": {
+      "curl": 41,
+      "spread": 2.5
+     },
+     "little": {
+      "curl": 49,
+      "spread": 6
+     }
+    }
+   }
+  },
+  "weightRight": {
+   "pelvis": {
+    "offset": [
+     -0.012,
+     -0.0016,
+     0.002
+    ],
+    "rot": [
+     1.4,
+     0,
+     -1.5
+    ]
+   },
+   "torso": {
+    "rot": [
+     -1,
+     0.5,
+     1.1
+    ]
+   },
+   "clavicles": {
+    "left": [
+     -1,
+     -1.2
+    ],
+    "right": [
+     -1,
+     -1.8
+    ]
+   }
+  },
+  "weightLeft": {
+   "pelvis": {
+    "offset": [
+     0.006,
+     -0.0016,
+     0.002
+    ],
+    "rot": [
+     -0.4,
+     0,
+     0.6
+    ]
+   },
+   "torso": {
+    "rot": [
+     0.4,
+     0.5,
+     -0.5
+    ]
+   },
+   "clavicles": {
+    "left": [
+     -1,
+     -1.8
+    ],
+    "right": [
+     -1,
+     -1.2
+    ]
+   }
+  }
+ },
+ "idle": {
+  "duration": 8,
+  "fps": 30,
+  "base": "base",
+  "breath": {
+   "key": "inhale",
+   "period": 4,
+   "inhaleShare": 0.42,
+   "depths": [
+    1,
+    0.75
+   ]
+  },
+  "sway": {
+   "from": "weightLeft",
+   "to": "weightRight",
+   "period": 8,
+   "amount": 1,
+   "phase": 0
+  }
+ }
+}

@@ -1,0 +1,11 @@
+<!doctype html><html lang="ja"><head><meta charset="UTF-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Idle VRMA comparison</title>
+<style>
+html,body{margin:0;height:100%;font-family:system-ui,sans-serif;color:#1d2733}
+main{display:flex;height:100%}#view{flex:1;position:relative;min-width:0}#view canvas{display:block}
+#panel{width:300px;padding:12px 14px;box-sizing:border-box;overflow:auto;background:#f7f9fb;border-left:1px solid #d5dbe1;font-size:13px}
+#panel h1{font-size:15px;margin:0 0 10px}#panel label{display:block;margin:0 0 10px}#panel input[type=file]{display:block;margin-top:4px;font-size:12px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px}.row input[type=range]{flex:1}
+button{font:inherit;padding:4px 9px;border:1px solid #b9c3cd;background:#fff;border-radius:4px;cursor:pointer}
+pre{white-space:pre-wrap;font-size:11px}
+.labels{position:absolute;inset:0;pointer-events:none}.labels div{position:absolute;transform:translate(-50%,-100%);background:#1d2733;color:#fff;font-size:14px;padding:3px 9px;border-radius:4px;white-space:nowrap}
+</style></head><body><main><div id="view"></div><aside id="panel"></aside></main><script type="module" src="/demo/idle-viewer.mjs"></script></body></html>
