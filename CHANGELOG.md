@@ -1,5 +1,16 @@
 # Changelog
 
+## 立ち待機の VRMA（腕を少し開いた版）と待機ループの仕組み — 2026-12-07
+
+XRift 本体の待機モーション（`/animations/standing_idle.vrma`）と差し替えられる立ち待機を、ポーズラボの解き方で一から作った。
+
+- `exports/vrma/standing_idle.vrma`（214 KB、VRMC_vrm_animation 1.0、52骨、30fps・8秒ループ）と説明 `exports/vrma/README.md`。上腕は鉛直から約14°（本体は約8°）、肘11〜12°、手のひらを腿へ向けて指を軽く曲げる、膝5〜7°、2呼吸と体重の一往復。頭は正面のまま。
+- `src/authoring/idle.mjs`：`sampleIdle`・`idleWeights`・`idleKeys`・`idleLoopErrors`・`breathCurve`・`mergeKey`（部分キーを基本のキーに重ねる）。
+- `scripts/bake-idle-vrma.mjs`（`npm run bake:idle`）・`scripts/check-idle-vrma.mjs`（`check:idle`、three-vrm-animation で読み戻して 0.13 mm、体型6種で足のずれ0）・`scripts/review-idle.mjs`（`review:idle`、3体格 20/20）。
+- 比較ページ `idle.html`（同じ VRM を2体並べて2つの .vrma を再生）と撮影 `scripts/idle-capture.mjs`。devDependency に `@pixiv/three-vrm-animation` 3.5.5。
+- `.gitignore` は `exports/vrma/*.vrma` だけ例外（自作の書き出し）。本体の .vrma の写しは `local-assets/`。
+- skill に 11章（待機ループを VRMA に焼く）、仕組みに 9章。N02 1.0.0 と既存のクリップは変更なし。テスト210件。
+
 ## 手ごとの時計で動く動作（hand tracks）と連弾の掌底連打 — 2026-12-05
 
 items/ki-volley（左右交互に気弾を連射するアイテム）を作って見つけた改良を持ち帰った。

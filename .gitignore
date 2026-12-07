@@ -6,6 +6,7 @@ local-assets/
 !/vrm/README.md
 *.vrm
 *.vrma
+!/exports/vrma/*.vrma
 .env
 .env.*
 !.env.example

@@ -84,3 +84,13 @@ XRiftアイテムは`selectActorRig`（`./xrift`）でアバターを見つけ�
 ## 8. 境界
 
 描画の姿勢だけを扱います。XRiftでの所有者の特定・同期・入力・カメラは利用側。VRでは手が追跡されるので、腕は`preserveHands`でホストの手へ届かせ、腕を上書きしない使い方を想定しています。剛体の接触や転倒を解く物理ではありません。
+
+## 9. 待機ループと VRMA（idle）
+
+描画のたびに解く代わりに、解いた姿勢を VRM Animation（.vrma）へ焼いて、どの VRM でも three-vrm の標準の再生で使える待機ループにする仕組みです（`src/authoring/idle.mjs`、題材は [standing-idle.v1.json](../../specs/standing-idle.v1.json)、記録は [standing-idle-2026-12-07.md](../experiments/standing-idle-2026-12-07.md)）。
+
+- **クリップ**：`keys` に基本のキーと部分キー、`idle` に `duration`・`fps`・`base`・`breath`（`key`・`period`・`inhaleShare`・`depths`）・`sway`（`from`・`to`・`period`・`amount`・`phase`）。部分キーは基本のキーに重ねてから解く（`mergeKey`：入れ子は混ぜ、配列と数は置き換え）。周期は1周を割り切ること（`idleLoopErrors`）。
+- **混ぜ方**（`sampleIdle(clip, info, t)`）：体重移動は `from`↔`to` を sin で、呼吸は `key` と基本のキーの差を呼吸の曲線（吸う割合 `inhaleShare`、両端で傾き0）×深さで足す。手は肩の中心基準（`anchor:"shoulders"`）にしておくと、胸の傾きと呼吸について行く。
+- **焼く**（`npm run bake:idle`）：自作骨格は回転なしの T ポーズ・+Z 向きなので、解いた骨のローカル回転がそのまま正規化回転になる。1周空回ししてから記録し、最後のコマに最初のコマを書く（継ぎ目0）。腰は位置も書く（three-vrm が腰の高さの比で拡縮）。
+- **確かめる**：`npm run check:idle`（three-vrm-animation で読み戻してソルバーと比べる・骨の長さを部位ごとに変えた6体型で足のずれ）、`npm run review:idle`（3体格・60fps で authored actions と同じ検査）、`idle.html`（同じアバターを2体並べて2つの .vrma を比べる。`scripts/idle-capture.mjs` で撮影、画像は `local-assets/`）。
+- **限界**：焼いた後は回転だけなので、体ごとの手の位置合わせ（IK）は効かない。腕の開きや手の位置は角度として全アバターに同じに渡り、手と体の距離はアバターの体型と基本姿勢で変わる。

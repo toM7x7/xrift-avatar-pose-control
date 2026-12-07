@@ -177,6 +177,17 @@ node scripts/studio-capture.mjs --vrm vrm/<file>.vrm [--vrm ...] --read host --k
 5. 検査：`npm run review:<id>`（`scripts/review-tracks.mjs`、拍どおり・連打・ずれの3通り×3体格）。240Hz は `--fps 240`。テストで包絡の秒数をアイテムと固定する。
 6. アイテムへ渡すもの：8章の一覧に `src/authoring/tracks*` と `specs/<id>.v1.json`。
 
+## 11. 待機ループを VRMA に焼く（本体・ワールドの既定モーション向け）
+
+アイテムで描画のたびに解くのではなく、どの VRM でも three-vrm の標準の再生（`createVRMAnimationClip`）で使える .vrma にする。仕組みは [AUTHORED_ACTIONS_V1.md の9章](../../../docs/specs/AUTHORED_ACTIONS_V1.md)、実例は [specs/standing-idle.v1.json](../../../specs/standing-idle.v1.json) と [docs/experiments/standing-idle-2026-12-07.md](../../../docs/experiments/standing-idle-2026-12-07.md)。
+
+1. 置き換える元があるなら、まず測る：配信物の .vrma を `local-assets/` に写し、骨を順にたどって腕・肘・膝の角度と各骨の揺れ幅を出す（元が他の素材由来なら写しはコミットしない）。
+2. 基本のキーと部分キー（呼吸・体重移動）を書く。周期は1周を割り切る。頭は本体が回すなら正面のまま。
+3. `npm run bake:<id>` → `check:<id>`（読み戻しの差 0.5 mm 未満・継ぎ目0・体型6種）→ `review:<id>`（3体格で全合格）。
+4. 手元の実VRMで、元と並べて正面・横・斜め・手元を見る（`idle.html`＋`scripts/idle-capture.mjs`）。ほぼ伸びきった脚は、腰を数 mm 下げるだけで膝が10°以上曲がる：膝は数値で見る。直立しすぎると「気をつけ」に見える：足の前後のずれ・体重の片寄り・手を少し前へ。
+5. 手と体の距離を頂点までの最短距離で測らない（手が服の奥に埋まると遠く出る）。埋まりは見た目で判断する。
+6. 本番で試すなら、本体のエモートとして入れる（繰り返し再生される。エモート中は頭もファイルに従う）。
+
 ## 終わりの条件
 
 - [ ] XRift で動かす動作は、公式の今の仕様を確かめた（版・日付・頼っている前提・実機に残した項目を記録した）

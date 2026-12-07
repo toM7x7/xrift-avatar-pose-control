@@ -1,5 +1,9 @@
 # 次のスレッドへ
 
+## 2026-12-07：立ち待機の VRMA
+
+[実験記録](experiments/standing-idle-2026-12-07.md)と[説明](../exports/vrma/README.md)から。`npm run check:idle` と `npm run review:idle` で数値を再現してから触る。spec を変えたら `npm run bake:idle`（テストが書き出し済みの .vrma と焼き直しのバイト一致を見る）。見た目は `idle.html`（`node scripts/idle-capture.mjs --vrm <手元VRM> ...`、撮影は非公開）。残り：本番（エモートとして入れて PC・VR・他者視点）、VRM 1.0 の実アバター、走り・しゃがみ・着席との切り替え、公式への渡し方。
+
 ## 2026-11-11：ソルバーを書く・直すときのワールド行列
 
 ソルバーの中では three の `getWorldPosition`／`getWorldQuaternion`／`worldToLocal`／`localToWorld`／`updateWorldMatrix`／`skeleton.update()` を直接呼ばず、`src/world.mjs` の `worldPositionOf`／`worldQuaternionOf`／`intoLocal`／`intoWorld`／`settle`／`skinUpdate` を使い、公開する入口を `solving(rig, …)` で包む。骨の `matrixWorld` を直接読む three の機能（`applyBoneTransform` など）の前には `settleSolved()`。`tests/world-reads.test.mjs` のシナリオに新しいモードを足すと、three そのままの読み取りとのビット一致を確かめられる。[計測と改善の記録](experiments/engine-performance-2026-11-11.md)。
