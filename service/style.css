@@ -11,8 +11,10 @@ button,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:transparent;font-weight:600;font-size:14px;border-radius:9px;padding:8px 13px;transition:background .15s}
 button:enabled:hover{background:#e4ebff;color:#143cc1}
 button:disabled{opacity:.45;cursor:default}
-#help{margin-left:auto;border:1px solid var(--line)}
-main{align-items:stretch;display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,36%);margin:32px auto;gap:26px}
+#teach{margin-left:auto;gap:6px}
+#help{border:1px solid var(--line)}
+.text-button{display:inline-flex;align-items:center;color:#254dcc;font-size:13px;padding:7px}
+main{align-items:stretch;display:grid;grid-template-columns:minmax(0,1fr) minmax(385px,37%);margin:22px auto;gap:24px}
 .left,.right{background:white;border:1px solid var(--line);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 6px 22px #21325506}
 .stage{min-height:480px;flex:1;position:relative;background:radial-gradient(ellipse at 50% 42%,#fcfeff,#dae6fa)}
 #canvas,#canvas canvas{position:absolute;width:100%;height:100%;inset:0}
@@ -31,26 +33,47 @@ main{align-items:stretch;display:grid;grid-template-columns:minmax(0,1fr) minmax
 #loop[aria-pressed=true]{color:var(--blue);background:#edf2ff}
 #play{background:var(--blue);border-radius:100%;color:white}
 #local{padding:0 24px 17px;font-size:12px}
-.right{padding:26px}
+.right{padding:21px 24px}
 h1{font-size:22px;letter-spacing:.01em}
 textarea{display:block;margin:16px 0 12px;border:1px solid #cbd3e2;border-radius:12px;background:#fafbfe;padding:13px;width:100%;resize:vertical;font-size:16px;outline-color:var(--blue)}
 #samples{display:flex;gap:6px;flex-wrap:wrap}
 #samples button{border:1px solid var(--line);padding:5px 10px;font-size:12px;color:#44536f;border-radius:20px}
 .primary{background:var(--blue);color:white;border-radius:12px;width:100%;font-size:15px;display:flex;align-items:center;justify-content:center;gap:9px;min-height:47px}
 .primary:enabled:hover{background:#2146ca;color:white}
-#generate{margin:18px 0 22px}
-#generate span{font-size:20px}
-#edit{border-top:1px solid var(--line);padding:18px 0}
+#generate{margin:15px 0 17px}
+#generate span:last-child{font-size:20px}
+#edit{border-top:1px solid var(--line);padding:13px 0 17px}
 .title,.setting{display:flex;align-items:center;justify-content:space-between;gap:8px}
 h2{font-size:17px}
-#undo{font-size:12px;color:var(--blue)}
-.setting{margin-top:12px;font-size:14px;font-weight:600}
+#undo{font-size:12px;color:var(--blue);padding-inline:4px;margin-left:auto}
+.setting{margin-top:9px;font-size:14px;font-weight:600}
+.setting.mentioned{color:#254dcc}
+.setting.mentioned .group{background:#e7eeff}
+.setting.mentioned button[aria-pressed=true]{background:var(--blue);color:white}
 .setting .group{width:76%}
+.setting .group button{padding-inline:3px;min-width:0}
+#source{font-size:11px;font-weight:600;color:#2446a4;background:#eaf0ff;padding:3px 7px;border-radius:7px}
+#hint{font-size:13px;color:var(--muted)}
+#hint:not(:empty){margin:6px 0 4px}
+#correct{margin-top:8px}
+[hidden]{display:none!important}
 #status{margin:auto 0 14px;line-height:1.7}
-#status.error{color:#a43018}
+.error,#status.error{color:#a43018}
 #save{background:#172238}
 dialog{border:none;border-radius:20px;max-width:min(460px,92%);padding:26px;color:inherit}
 dialog p{margin:16px 0}
 dialog::backdrop{background:#15233e66}
+#notebook{max-height:88dvh;width:460px;font-size:14px}
+#notebook p{margin:10px 0 16px;color:var(--muted)}
+#notebook #lesson-notice.error{color:#a43018}
+#lesson-form{display:grid;gap:8px}
+#lesson-form label{font-weight:600}
+#lesson-form input,#lesson-form select{width:100%;font:inherit;font-size:16px;border-radius:9px;border:1px solid #cbd3e2;padding:9px;background:#fafbfe;color:inherit;margin-bottom:4px}
+#lessons>div{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding:8px 0}
+#lessons label{display:flex;align-items:center;gap:6px;flex:1;overflow-wrap:anywhere}
+#lessons button,#lessons small{font-size:12px;color:var(--muted);padding:4px}
+#notebook h3{margin:10px 0;font-size:14px}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr) 340px;gap:12px}.right{padding:18px}}
 @media(max-width:760px){.tag{display:none}.bar{height:58px}.logo{font-size:20px}main{display:flex;flex-direction:column;margin:14px auto}.stage{min-height:clamp(310px,45vh,470px)}.transport{padding:10px 12px;gap:7px}#local{padding:0 14px 10px;font-size:11px}.overlay{top:10px;left:12px;right:12px}#views{bottom:8px}.right{padding:20px}h1{font-size:20px}}
+@media(max-width:480px){.bar{gap:4px}.logo{gap:6px;font-size:18px}#help{padding:6px;font-size:12px}.title{gap:4px}#edit h2{font-size:15px}#undo{padding:5px 1px}.setting .group{width:79%}.setting .group button{font-size:12px}}
+@media(max-width:360px){#teach svg{display:none}.right{padding:13px}.logo svg{width:26px}}

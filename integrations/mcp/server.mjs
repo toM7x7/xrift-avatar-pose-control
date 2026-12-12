@@ -1,7 +1,8 @@
 import {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js'
 import {StdioServerTransport} from '@modelcontextprotocol/sdk/server/stdio.js'
 import {z} from 'zod'
-import {describe,encodeDraft} from '../../service/draft.mjs'
+import {names,describe,encodeDraft} from '../../service/draft.mjs'
+import {adjustmentFields,applyChanges} from '../../service/controls.mjs'
 import {makeMotion} from '../../src/authoring/motion-intent.mjs'
 import {reviewLoop} from '../../src/authoring/review-loop.mjs'
 
@@ -9,29 +10,61 @@ const origin=new URL(process.env.MOTION_NOTE_URL||'http://127.0.0.1:5234/')
 if(!['http:','https:'].includes(origin.protocol)||origin.username||origin.password||origin.search||origin.hash){
  throw Error('Set MOTION_NOTE_URL to the Motion Note page URL')
 }
-const server=new McpServer({name:'motion-note',version:'0.1.0'})
-server.registerTool('motion_preview',{
- title:'Motion Note でVRMA候補を確認',
- description:'立ち待機、しゃがみ待機、しゃがみ歩き、屈伸のいずれかを検査し、Webで開くリンクを返す。修正は全設定を再送。利用者が画面で確認・保存する。未対応の動作や否定を別の動作に置き換えない。',
- inputSchema:z.strictObject({
-  motion:z.enum(['standing','crouch','walk','bounce']).describe('walk はしゃがみ歩き、bounce は屈伸'),
-  count:z.number().int().min(1).max(8).optional().describe('屈伸のみ、既定2回'),
-  pace:z.enum(['slow','fast']).optional().describe('屈伸のみ'),
-  depth:z.enum(['high','low']).optional().describe('しゃがみ・屈伸のみ。high は浅め、low は深め'),
-  arms:z.literal('open').optional().describe('腕を広げる')
- }),
- annotations:{readOnlyHint:true,openWorldHint:false}
-},async intent=>{
- try{
-  const clip=makeMotion(intent)
-  const {out,failed}=reviewLoop(clip)
-  const issues=[...new Set(Object.values(out.bodies).flatMap(body=>
-   body.verdicts.filter(v=>['warn','fail'].includes(v.status)).map(v=>v.metric)))]
-  if(failed)throw Error('品質検査で要修正　'+issues.join('、'))
-  if(intent.motion==='walk')issues.push('2 m/s固定時に体格で足滑りあり')
-  const result={motion:describe(intent),seconds:clip.idle.duration,issues,
-   preview:new URL(encodeDraft(intent),origin).href}
-  return {content:[{type:'text',text:JSON.stringify(result)}]}
- }catch(e){return {isError:true,content:[{type:'text',text:e.message}]}}
-})
+
+// Use the web editor's controls for the wire vocabulary. The exact set of
+// available fields depends on the draft and is checked again by the editor.
+const settings={},patch={}
+for(const motion of Object.keys(names)){
+ for(const {key,label,options} of adjustmentFields({motion})){
+  const values=options.map(o=>o.value).filter(v=>v!==null)
+  const field=z.literal(values).describe(label)
+  settings[key]=field.optional()
+  patch[key]=field.nullable().optional()
+ }
+}
+const draftSchema=z.strictObject({motion:z.enum(Object.keys(names)),...settings})
+const server=new McpServer({name:'motion-note',version:'0.2.0'})
+function tool(name,title,description,inputSchema,run){
+ server.registerTool(name,{title,description,inputSchema,
+  annotations:{readOnlyHint:true,openWorldHint:false}
+ },async args=>{
+  try{return {content:[{type:'text',text:JSON.stringify(run(args))}]}}
+  catch(e){return {isError:true,content:[{type:'text',text:e.message}]}}
+ })
+}
+
+function preview(draft){
+ const clip=makeMotion(draft)
+ const {out,failed}=reviewLoop(clip)
+ const issues=[...new Set(Object.values(out.bodies).flatMap(body=>
+  body.verdicts.filter(v=>['warn','fail'].includes(v.status)).map(v=>v.metric)))]
+ if(failed)throw Error('品質検査で要修正　'+issues.join('、'))
+ if(draft.motion==='walk')issues.push('2 m/s固定時に体格で足滑りあり')
+ return {motion:describe(draft),seconds:clip.idle.duration,issues,
+  preview:new URL(encodeDraft(draft),origin).href,draft}
+}
+
+tool('motion_options','対応する動作と調整項目を調べる',
+ '空の引数で動作一覧。motion または前回の draft を渡すと、その動作で選べる値と既定値を返す。未知の動作や否定を別の動作に置き換えない。',
+ draftSchema.partial({motion:true}),draft=>{
+  if(!Object.keys(draft).length)return {motions:names}
+  describe(draft)
+  return {draft,fields:adjustmentFields(draft)}
+ })
+
+tool('motion_preview','Motion Note でVRMA候補を確認',
+ '動作を検査し、Webで開くリンクと修正用の draft を返す。walk はしゃがみ歩き、bounce は屈伸。対応項目は motion_options で確認。保存は利用者がWebで行う。',
+ draftSchema,preview)
+
+tool('motion_adjust','設定を部分修正して再検査',
+ '前回の draft と変更する項目だけを changes に指定。null は既定に戻す。屈伸を1回にするとリズム指定を解除。動作の切り替えは motion_preview を使う。',
+ z.strictObject({draft:draftSchema,changes:z.strictObject(patch)}),({draft,changes})=>{
+  describe(draft)
+  if(!Object.keys(changes).length)throw Error('変更する項目を指定してください')
+  const next=applyChanges(draft,changes)
+  const diff={...changes}
+  for(const key of Object.keys(draft))if(!(key in next))diff[key]=null
+  return {...preview(next),changes:diff}
+ })
+
 await server.connect(new StdioServerTransport())

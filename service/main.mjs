@@ -1,11 +1,20 @@
 import {preview} from './preview.mjs'
-import {names,describe,decodeDraft,encodeDraft,interpret} from './draft.mjs'
+import {names,describe,decodeDraft,encodeDraft} from './draft.mjs'
+import {applyChanges} from './controls.mjs'
+import {readRequest,prioritize} from './request.mjs'
+import {createLessons} from './lessons.mjs'
+import {notebook} from './notebook.mjs'
 
 const $=id=>document.getElementById(id)
+const prompt=$('prompt')
 $('help').onclick=()=>$('guide').showModal()
 const worker=new Worker(new URL('../demo/ttm-worker.mjs',import.meta.url),{type:'module'})
+let storage
+try{storage=window.localStorage}catch{/* Private browsing may disable storage. */}
+const lessons=createLessons(storage)
 const previous=[]
-let generated=null,busy=false,show
+let generated=null,draft=null,busy=false,show,dirty=true
+
 function status(text,error=false){
  $('status').classList.toggle('error',error)
  $('status').textContent=text
@@ -18,48 +27,74 @@ function compile(text){
  })
 }
 function controls(){
- $('generate').disabled=$('prompt').disabled=busy
- $('undo').disabled=busy||!previous.length
- $('save').disabled=busy||!generated
+ $('generate').disabled=busy||!draft?.intent
+ $('create-label').textContent=draft?.source==='suggestion'?'この候補で作る':'モーションを作る'
+ prompt.disabled=$('teach').disabled=busy
+ $('undo').disabled=busy||!(dirty?generated:previous.length)
+ $('undo').textContent=dirty&&generated?'入力を戻す':'元に戻す'
+ $('save').disabled=busy||dirty||!generated
  for(const b of document.querySelectorAll('#options button,#samples button'))b.disabled=busy
 }
-function adjust(intent){
- const {motion}=intent
- $('name').textContent=names[motion]+'の調整'
+function adjust(){
+ const {intent,source,error}=draft
+ const suggested=source==='suggestion'
+ $('name').textContent=intent?names[intent.motion]+'の調整':'動きの調整'
+ $('source').hidden=!intent||!dirty
+ $('source').textContent=suggested?'AIの候補':'入力中'
+ $('correct').hidden=!(error||suggested)||!prompt.value.trim()
+ $('hint').textContent=error||(suggested?'動きの種類を推定しました。設定を確認して作成してください。':'')
  $('options').replaceChildren()
- function row(label,key,values,defaultValue){
+ if(!intent)return
+ for(const {label,key,options,defaultValue,mentioned} of prioritize(intent,draft.text)){
   const line=document.createElement('div'),group=document.createElement('div')
-  line.className='setting';line.textContent=label;group.className='group'
-  group.role='group';group.setAttribute('aria-label',label)
-  for(const [value,title] of values){
+  line.className='setting'+(mentioned?' mentioned':'')
+  line.textContent=label
+  group.className='group';group.role='group';group.setAttribute('aria-label',label)
+  for(const {value,label:title} of options){
    const button=document.createElement('button')
    button.textContent=title
    button.setAttribute('aria-pressed',(intent[key]??defaultValue)===value)
    button.onclick=()=>{
-    const next={...intent}
-    if(value===undefined)delete next[key]
-    else next[key]=value
-    generate(describe(next))
+    const next=applyChanges(intent,{[key]:value})
+    // Suggestions remain editable until explicitly confirmed. Never bake a
+    // classifier guess just because the user adjusted a setting.
+    if(suggested&&dirty){
+     draft={...draft,intent:next};adjust();controls()
+    }else{
+     draft={intent:next,text:draft.text,source:'direct'}
+     generate()
+    }
    }
    group.append(button)
   }
   line.append(group);$('options').append(line)
  }
- if(motion==='bounce'){
-  row('回数','count',Array.from({length:8},(_,i)=>[i+1,i+1]),2)
-  row('速さ','pace',[['slow','ゆっくり'],[undefined,'標準'],['fast','速く']])
- }
- if(['bounce','crouch'].includes(motion))row('深さ','depth',[['high','浅く'],[undefined,'標準'],['low','深く']])
- row('腕','arms',[[undefined,'自然に'],['open','広げる']])
 }
-async function generate(text,undo=false){
+function edit(){
  if(busy)return
- busy=true
- const last=generated?.intent
- $('prompt').value=text;controls()
+ dirty=true
+ const text=prompt.value
+ draft={...readRequest(text,generated?.intent,lessons),text}
+ adjust();controls()
+ status(generated?'プレビュー中　'+describe(generated.intent)+'（変更前）':'希望の動きを選んでください。')
+}
+function ready(){
+ const warning=generated.intent.motion==='walk'?'　移動用の試作です。2 m/s固定では体格により足が滑ります。':''
+ status('3体格で検査済み ・ '+generated.seconds+'秒 / 1周期'+(generated.issues.length?'　注意 '+generated.issues.join('、'):'')+warning)
+}
+function showResult(){
+ dirty=false
+ draft={intent:generated.intent,text:generated.text,source:'direct'}
+ prompt.value=describe(generated.intent)
+ adjust();ready();controls()
+}
+async function generate(undo=false){
+ if(busy||!draft?.intent)return
+ busy=dirty=true;controls()
  status('動きを作り、3体格で検査しています…')
+ const last=generated?.intent
  try{
-  const request=describe(interpret(text,last))
+  const request=describe(draft.intent)
   const result=await compile(request)
   await show(result.bytes)
   if(undo)previous.pop()
@@ -67,45 +102,63 @@ async function generate(text,undo=false){
    previous.push(last)
    if(previous.length>20)previous.shift()
   }
-  generated=result;adjust(result.intent);$('prompt').value=request
-  const warning=result.intent.motion==='walk'?'　移動用の試作です。2 m/s固定では体格により足が滑ります。':''
-  status('3体格で検査済み ・ '+result.seconds+'秒 / 1周期'+(result.issues.length?'　注意 '+result.issues.join('、'):'')+warning)
+  generated={...result,text:draft.text}
+  showResult()
   history.replaceState(null,'',encodeDraft(result.intent))
  }catch(e){
-  status(e.message+'。例を選ぶか、短い表現に変えてください。'+(last?' 表示中の動きは変更されていません。':''),true)
-  if(last&&(!previous.length||describe(previous.at(-1))!==describe(last)))previous.push(last)
- }finally{
-  busy=false;controls()
-  if($('status').classList.contains('error'))$('save').disabled=true
- }
+  adjust()
+  status(e.message+'。設定を変えてください。'+(last?' 表示中の動きは変更されていません。':''),true)
+ }finally{busy=false;controls()}
+}
+function loadText(text){
+ prompt.value=text
+ edit()
+ return generate()
 }
 for(const [name,text] of Object.entries({立ち待機:'立ち待機',しゃがみ:'しゃがみ待機',忍び足:'しゃがみ歩き',屈伸:'ゆっくり2回屈伸'})){
  const b=document.createElement('button')
- b.type='button';b.textContent=name;b.onclick=()=>generate(text)
+ b.type='button';b.textContent=name;b.onclick=()=>loadText(text)
  $('samples').append(b)
 }
-$('undo').onclick=()=>generate(describe(previous.at(-1)),true)
-$('form').onsubmit=e=>{e.preventDefault();generate($('prompt').value)}
-$('prompt').oninput=()=>{
- $('save').disabled=true
- status('入力を変えました。「モーションを作る」で反映してください。')
+$('undo').onclick=()=>{
+ if(dirty&&generated){showResult();return}
+ const intent=previous.at(-1)
+ if(!intent)return
+ draft={intent,text:describe(intent),source:'direct'}
+ generate(true)
+}
+$('form').onsubmit=e=>{e.preventDefault();generate()}
+prompt.oninput=e=>{
+ if(!e.isComposing)edit()
+ else{
+  dirty=true;draft=null;controls()
+  for(const button of document.querySelectorAll('#options button'))button.disabled=true
+ }
+}
+prompt.oncompositionend=edit
+function download(blob,filename){
+ const url=URL.createObjectURL(blob),link=document.createElement('a')
+ link.download=filename;link.href=url;link.click()
+ setTimeout(()=>URL.revokeObjectURL(url),15000)
 }
 $('save').onclick=()=>{
- if(!generated||busy)return
- const url=URL.createObjectURL(new Blob([generated.bytes],{type:'model/gltf-binary'}))
- const link=document.createElement('a')
- link.download='motion-'+generated.id+'.vrma';link.href=url;link.click()
- setTimeout(()=>URL.revokeObjectURL(url),15000)
+ if(!generated||busy||dirty)return
+ download(new Blob([generated.bytes],{type:'model/gltf-binary'}),'motion-'+generated.id+'.vrma')
+}
+notebook($,lessons,()=>{if(dirty)edit()},download)
+function loadLink(){
+ if(busy)return
+ try{return loadText(location.hash?decodeDraft(location.hash):'ゆっくり2回屈伸')}
+ catch(e){
+  prompt.value='';edit()
+  status(e.message+'。例から作り直せます。',true)
+ }
 }
 try{
  show=preview($)
- window.addEventListener('hashchange',()=>{
-  if(busy||!location.hash)return
-  try{generate(decodeDraft(location.hash))}
-  catch(e){status(e.message,true);$('save').disabled=true}
- })
- await generate(location.hash?decodeDraft(location.hash):$('prompt').value)
-}catch(e){
- status(show?e.message+'。例から作り直せます。':'3D表示を開始できません。WebGL 2対応ブラウザでお試しください。',true)
- if(!show){busy=true;controls()}
+ window.addEventListener('hashchange',loadLink)
+ await loadLink()
+}catch{
+ busy=true;controls()
+ status('3D表示を開始できません。WebGL 2対応ブラウザでお試しください。',true)
 }

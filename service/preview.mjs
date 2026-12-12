@@ -48,7 +48,10 @@ export function preview($){
  for(const b of $('views').children)b.onclick=()=>view(Number(b.dataset.angle))
  new ResizeObserver(()=>{
   const {clientWidth:w,clientHeight:h}=el
-  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();view(angle)
+  if(!w||!h)return
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()
+  // Changing the number of controls must not reset a hand-rotated view.
+  if($('views').querySelector('[aria-pressed="true"]'))view(angle)
  }).observe(el)
  function pause(value){
   playing=!value

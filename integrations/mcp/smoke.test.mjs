@@ -1,25 +1,81 @@
-import {test} from 'node:test'
+import {test,before,after} from 'node:test'
 import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {Client} from '@modelcontextprotocol/sdk/client/index.js'
 import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js'
-import {decodeDraft} from '../../service/draft.mjs'
+import {decodeDraft,describe,names} from '../../service/draft.mjs'
+import {adjustmentFields} from '../../service/controls.mjs'
 
-test('stdio exposes one optional preview tool and returns a validated web link',async t=>{
- const client=new Client({name:'motion-note-test',version:'1'})
+const client=new Client({name:'motion-note-test',version:'1'})
+const url='http://127.0.0.1:5228/service/'
+before(async()=>{
  const transport=new StdioClientTransport({command:process.execPath,
   args:[fileURLToPath(new URL('./server.mjs',import.meta.url))],
-  env:{MOTION_NOTE_URL:'http://127.0.0.1:5234/'}})
+  env:{MOTION_NOTE_URL:url}})
  await client.connect(transport)
- t.after(()=>client.close())
- assert.deepEqual((await client.listTools()).tools.map(tool=>tool.name),['motion_preview'])
- const call=args=>client.callTool({name:'motion_preview',arguments:args})
- const result=await call({motion:'bounce',pace:'slow',count:3})
- const {preview,seconds}=JSON.parse(result.content[0].text)
- assert.equal(seconds,2.25)
- assert.equal(new URL(preview).origin,'http://127.0.0.1:5234')
- assert.equal(decodeDraft(new URL(preview).hash),'ゆっくり3回屈伸')
- for(const invalid of [{motion:'walk',count:3},{motion:'bounce',count:100},{motion:'crouch',url:'invalid'}]){
-  assert.equal((await call(invalid)).isError,true)
+})
+after(()=>client.close())
+
+const call=(name,args)=>client.callTool({name,arguments:args})
+async function read(name,args){
+ const result=await call(name,args)
+ assert.ok(!result.isError,result.content[0].text)
+ return JSON.parse(result.content[0].text)
+}
+
+test('stdio lists only the supported tools and mirrors the applicable web controls',async()=>{
+ const {tools}=await client.listTools()
+ assert.deepEqual(tools.map(tool=>tool.name).sort(),['motion_adjust','motion_options','motion_preview'])
+ assert.deepEqual((await read('motion_options',{})).motions,names)
+ for(const draft of [...Object.keys(names).map(motion=>({motion})),{motion:'bounce',count:1}]){
+  const {fields}=await read('motion_options',draft)
+  assert.deepEqual(fields,adjustmentFields(draft))
+ }
+})
+
+test('original preview returns the existing label, duration and web URL plus a reusable draft',async()=>{
+ const intent={motion:'bounce',pace:'slow',count:3}
+ const result=await read('motion_preview',intent)
+ assert.equal(result.seconds,2.25)
+ assert.equal(result.preview.split('#')[0],url)
+ assert.equal(result.motion,'ゆっくり3回屈伸')
+ assert.equal(decodeDraft(new URL(result.preview).hash),result.motion)
+ assert.deepEqual(result.draft,intent)
+})
+
+test('partial edits preserve other settings, reset defaults and disclose an implicit rhythm reset',async()=>{
+ const draft={motion:'bounce',count:3,pace:'slow',rhythm:'accent'}
+ const changed=await read('motion_adjust',{draft,changes:{count:1,depth:'high'}})
+ assert.deepEqual(changed.draft,{motion:'bounce',pace:'slow',count:1,depth:'high'})
+ assert.deepEqual(changed.changes,{count:1,depth:'high',rhythm:null})
+ assert.equal(changed.seconds,.75)
+ const reset=await read('motion_adjust',{draft:changed.draft,changes:{count:null,pace:null,rhythm:'even'}})
+ assert.deepEqual(reset.draft,{motion:'bounce',depth:'high',rhythm:'even'})
+ assert.equal(decodeDraft(new URL(reset.preview).hash),describe(reset.draft))
+})
+
+test('the new breathing and foot lift controls reach the preview and walking retains its warning',async()=>{
+ for(const draft of [{motion:'standing',breath:'subtle'},{motion:'walk',lift:'high'}]){
+  const result=await read('motion_preview',draft)
+  assert.equal(decodeDraft(new URL(result.preview).hash),describe(draft))
+  if(draft.motion==='walk')assert.ok(result.issues.some(issue=>issue.includes('2 m/s')))
+ }
+})
+
+test('unknown names and extra, incompatible or out-of-range controls return errors, without links',async()=>{
+ const draft={motion:'standing'}
+ const invalid=[
+  ['motion_options',{motion:'wave'}],['motion_options',{pace:'fast'}],['motion_options',{motion:'walk',count:2}],
+  ['motion_preview',{motion:'walk',count:3}],['motion_preview',{motion:'bounce',count:100}],
+  ['motion_preview',{motion:'crouch',url:'invalid'}],['motion_preview',{motion:'bounce',count:1,rhythm:'even'}],
+  ['motion_adjust',{draft,changes:{}}],['motion_adjust',{draft,changes:{count:null}}],
+  ['motion_adjust',{draft,changes:{motion:'walk'}}],['motion_adjust',{draft,changes:{breath:'giant'}}],
+  ['motion_adjust',{draft:{...draft,depth:'low'},changes:{depth:null}}],
+  ['motion_adjust',{draft:{motion:'bounce'},changes:{count:1,rhythm:'accent'}}]
+ ]
+ for(const [name,args] of invalid){
+  const result=await call(name,args)
+  assert.equal(result.isError,true,JSON.stringify(args))
+  assert.ok(!result.content[0].text.includes(url))
  }
 })

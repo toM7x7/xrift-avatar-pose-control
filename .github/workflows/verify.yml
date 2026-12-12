@@ -13,3 +13,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run verify
+      - run: npm run build:service
+      - run: npm ci --prefix integrations/mcp --ignore-scripts
+      - run: npm test --prefix integrations/mcp

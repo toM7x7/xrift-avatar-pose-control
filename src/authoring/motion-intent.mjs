@@ -12,12 +12,18 @@ const words=[
  ['motion','crouch',/しゃがみ待機|しゃがんで待機|しゃがんで|しゃがむ|しゃがみ|かがむ/],
  ['motion','standing',/立ち待機|立って待機|立つ|直立/],
  ['pace','slow',/ゆっくり(?:と)?|遅く/],['pace','fast',/素早く|速く|早く/],
+ ['breath','subtle',/呼吸を小さく/],['breath','full',/呼吸を大きく/],
+ ['lift','low',/足を低く/],['lift','high',/足を高く/],
+ ['rhythm','even',/均等に/],['rhythm','accent',/強弱をつけて/],
  ['depth','low',/深く|深めに?|低く/],['depth','high',/浅く|浅めに?/],
  ['arms','open',/(?:両?腕|両手)を?(?:少し)?(?:横に)?(?:広げて|広げる|開いて|開く)/],
  ['count',null,/([0-9]+|[一二三四五六七八])回/]
 ]
 export function parseMotion(text){
- let rest=text.normalize('NFKC').replace(/[\s、。,.！!]/g,'')
+ const normalized=text.normalize('NFKC')
+ // Sentence punctuation is optional, but must not join two parts of a number.
+ if(/\.\s*\d|\d[\s、。,.!]+\d/.test(normalized))throw new Error('回数は1〜8の整数で指定してください')
+ let rest=normalized.replace(/[\s、。,.！!]/g,'')
  const result={}
  while(rest){
   let found=false
@@ -37,21 +43,27 @@ export function parseMotion(text){
 
 export function makeMotion(intent){
  if(!intent||!Object.hasOwn(presets,intent.motion)||typeof intent.motion!=='string')throw new Error('未対応の動作')
- const {motion,pace,arms,depth,count}=intent
- for(const key of Object.keys(intent))if(!['motion','pace','arms','depth','count'].includes(key))throw new Error('未対応の指定　'+key)
+ const {motion,pace,arms,depth,count,breath,lift,rhythm}=intent
+ for(const key of Object.keys(intent))if(!['motion','pace','arms','depth','count','breath','lift','rhythm'].includes(key))throw new Error('未対応の指定　'+key)
  if(count!==undefined&&(!Number.isInteger(count)||count<1||count>8||motion!=='bounce'))throw new Error('回数は屈伸の1〜8回に指定できます')
  if(arms!==undefined&&arms!=='open')throw new Error('腕の指定を確認してください')
  if(depth!==undefined&&(!['low','high'].includes(depth)||!['bounce','crouch'].includes(motion)))throw new Error('深さはしゃがみと屈伸で指定できます')
  if(pace!==undefined&&(!['slow','fast'].includes(pace)||motion!=='bounce'))throw new Error('速さの指定は屈伸に対応しています')
+ if(breath!==undefined&&(!['subtle','full'].includes(breath)||!['standing','crouch'].includes(motion)))throw new Error('呼吸は立ち待機としゃがみ待機で指定できます')
+ if(lift!==undefined&&(!['low','high'].includes(lift)||motion!=='walk'))throw new Error('足の高さはしゃがみ歩きで指定できます')
+ if(rhythm!==undefined&&(!['even','accent'].includes(rhythm)||motion!=='bounce'||count===1))throw new Error('強弱は2回以上の屈伸で指定できます')
  const clip=structuredClone(presets[motion])
  const {keys,idle}=clip
  if(motion==='bounce'){
   const period=pace==='slow'?.75:pace==='fast'?.3:.4,n=count??2
   idle.duration=Number((period*n).toFixed(4))
   idle.breath.period=period
-  idle.breath.depths=Array.from({length:n},(_,i)=>i%2?.89:1)
+  const second=rhythm==='even'?1:rhythm==='accent'?.65:.89
+  idle.breath.depths=Array.from({length:n},(_,i)=>i%2?second:1)
   if(depth)keys.dip.pelvis.offset[1]=depth==='high'?-.24:-.38
  }
+ if(breath)idle.breath.depths=idle.breath.depths.map(d=>d*(breath==='full'?1.5:.5))
+ if(lift)idle.gait.lift=lift==='high'?.08:.045
  if(motion==='crouch'&&depth){
   for(const k of Object.values(keys))k.pelvis.offset[1]+=depth==='high'?.065:-.035
  }
@@ -59,7 +71,14 @@ export function makeMotion(intent){
   for(const [side,sign] of [['left',1],['right',-1]]){
    const hand=keys.base.hands?.[side]
    if(!hand?.position)throw new Error('この動作は腕の調整に未対応です')
-   hand.position[0]+=sign*(motion==='standing'?.035:.055)
+   const dx=sign*(motion==='standing'?.035:.055)
+   hand.position[0]+=dx
+   if(motion==='standing'){
+    // Lift the wrist as the arm opens to stay within reach. Keep the same inhale delta.
+    hand.position[1]+=.01
+    keys.inhale.hands[side].position[0]+=dx
+    keys.inhale.hands[side].position[1]+=.01
+   }
    if(keys.dip)keys.dip.hands[side].position[0]=sign*.55
   }
  }

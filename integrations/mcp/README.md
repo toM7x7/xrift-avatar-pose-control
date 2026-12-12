@@ -1,0 +1,12 @@
+# Motion Note の任意MCP連携
+
+Web単独でVRMAを作成・保存できる。外部AIから使う場合は Node.js 22 以上でリポジトリ直下から `npm ci`、`npm ci --prefix integrations/mcp`、`npm run dev` を実行し、[接続設定例](../../docs/plans/xrift-ttm.md) の絶対パスと `MOTION_NOTE_URL` を手元に合わせる。開発サーバーは `http://127.0.0.1:5228/service/`、環境変数省略時は単体配信用の `http://127.0.0.1:5234/`。
+
+1. `motion_options({})` で対応する動作を確認。`motion_options({"motion":"bounce","count":1})` で1回の屈伸に使える調整項目を確認する。
+2. `motion_preview({"motion":"bounce","count":3,"pace":"slow"})` で検査し、`preview` リンクと編集用の `draft` を受け取る。
+3. `motion_adjust({"draft":{"motion":"bounce","count":3,"pace":"slow"},"changes":{"depth":"high","pace":null}})` で3回を維持し、浅くして速さを既定に戻す。次からも最新の `draft` を渡す。
+4. リンクをブラウザで開いて確認し、VRMAを保存。VRMはWebで選ぶ。MCPはWebの起動、VRMの読み取り、ファイル保存、外部通信をしない。
+
+立ち待機・しゃがみ待機・しゃがみ歩き・屈伸に対応。動作や項目が未対応ならエラーを返す。屈伸を1回にすると既存のリズム指定は外れ、返り値の `changes` にも含まれる。単発にリズムを新たに指定することはできない。リンクに入るのは動作設定だけ。外部AIに送る指示自体は利用中のAIの取り扱いに従う。
+
+`npm test --prefix integrations/mcp` で、公式SDKのテストクライアントからローカル標準入出力を確認する。

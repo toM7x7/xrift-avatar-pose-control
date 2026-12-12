@@ -4,10 +4,12 @@
 
 ## 今すぐ試せる範囲
 
-仮称 Motion Note。[ローカル検証記録](../experiments/motion-note-2026-12-12.md) に再現手順と制限を記載。以下の製品案のうち、定型の日本語4動作、部分修正、プレビュー、VRMA保存、任意のローカルMCPツールまで試作済み。自由文モデル、手持ちVRMAの再編集、一般公開、XRift連携は未実装。
+仮称 Motion Note。[入力に応じた調整と学習](../experiments/motion-note-2026-12-12.md) を試作。短い日本語から4動作を選び、調整・再生・VRMA保存までWeb単独で行える。[端末内の学習器](../experiments/motion-learner.md) は言い換えから動作の種類を提案する。未知の動きの自動生成、手持ちVRMAの再編集、一般公開、XRiftへの登録は未実装。
+
+「腰を落としてじっとしていたい」と入力し、しゃがみ待機の候補が出たら深さと呼吸を選んで「この候補で作る」。新しい言い方は「AIに教える」で保存できる。保存先は同じブラウザ、同じサイト（ポート番号を含む）。「未対応のリクエスト」は開発候補として分けて記録する。選んだ例文をJSONに書き出すときは原文が入るので、共有前に内容を確認する。
 
 - Webのみならルートで `npm ci`、`npm run dev` 後に [制作画面](http://127.0.0.1:5228/service/) を開く。単体配信用は `npm run build:service` で生成する `artifacts/motion-note/`。ルートで配信する。再ビルド時はこの出力先を初期化する。
-- [MCPツール](../../integrations/mcp/server.mjs) は希望者向け。別途 `npm ci --prefix integrations/mcp` で用意。`npm test --prefix integrations/mcp` で検証する。標準入出力で動かし、Webの依存関係には加えない。クライアントに登録する場合の設定例を示す。`args` は手元の絶対パスに合わせる。
+- [任意のMCPツール](../../integrations/mcp/README.md) は `motion_options` で対応項目を確認し、`motion_preview` で候補を作り、`motion_adjust` で部分修正する。別途 `npm ci --prefix integrations/mcp` で用意。`npm test --prefix integrations/mcp` で検証する。標準入出力で動かし、Webの依存関係には加えない。クライアントに登録する場合の設定例を示す。`args` は手元の絶対パスに合わせる。
 
 ```json
 {
@@ -48,7 +50,7 @@ XRiftで友人と話す人が、今のアバターに似合うリアクション
 
 ## Web と MCP のつなぎ方
 
-- Webの基本経路は、入力文 → 検証済みの動作指定 → 姿勢計算 → 検査 → VRMA → 読み戻し。共通部分を1つに保つ。Cloudflareの[静的配信](https://developers.cloudflare.com/workers/static-assets/)を候補に、ラボ全体やローカル素材を含めずサービス画面だけを配る。初版は永続保存や外部AIへの送信を避ける。
+- Webの基本経路は、入力文 → 検証済みの動作指定 → 姿勢計算 → 検査 → VRMA → 読み戻し。共通部分を1つに保つ。Cloudflareの[静的配信](https://developers.cloudflare.com/workers/static-assets/)を候補に、ラボ全体やローカル素材を含めずサービス画面だけを配る。初版の学習例は明示的に選んだものだけを端末に保存する。サーバー保存や外部AIへの自動送信は行わない。
 - 自由文を広げるときはサービス側で日本語の解釈を用意する。端末内の軽量モデルから試し、必要なら利用上限を設けたサーバー推論を別評価。モデルの推測と利用者の確定を分ける。Colabは開発時の学習・比較用。
 - [MCP](https://modelcontextprotocol.io/docs/learn/architecture) を使う場合の案は `motion_create(text)` → `motion_adjust(draft, changes)` → `motion_review(draft)`。応答は動作指定、変更点、注意、Webで開くリンクだけ。最初は短い許可済みパラメータをURLフラグメントで渡し、ブラウザで再検証して再生成する。自由文、VRMや認証情報はリンクに含めない。VRMAを直接返す `motion_export` は認証、保存期限、本人確認を設計してから追加する。
 - [WebMCP](https://developer.chrome.com/docs/ai/webmcp) は開いているページを対応ブラウザから操作する追加経路。外部クライアント向けMCPサーバーと分ける。どちらも未接続のまま全工程を終えられることを維持する。
