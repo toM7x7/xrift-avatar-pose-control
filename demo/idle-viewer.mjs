@@ -10,6 +10,15 @@ import {VRMLoaderPlugin,VRMUtils} from '@pixiv/three-vrm'
 import {VRMAnimationLoaderPlugin,createVRMAnimationClip} from '@pixiv/three-vrm-animation'
 
 const q=new URLSearchParams(location.search)
+const ttm=q.get('preset')==='ttm'
+let motionPanel=null
+const motionSlots=[]
+if(ttm){
+ q.set('anims','local|会話,local|連打待ち')
+ q.set('labels','below')
+ if(!q.has('gap'))q.set('gap','1.14')
+ q.delete('fit')
+}
 const crouch=q.get('preset')==='crouch'
 if(crouch){
  if(!q.has('anims'))q.set('anims','/artifacts/crouch-idle.vrma|しゃがみ待機,/artifacts/crouch-walk.vrma|しゃがみ歩き')
@@ -50,7 +59,9 @@ async function rebuild(){
    idleAction=mixer.clipAction(createVRMAnimationClip(slots[0].anim,vrm))
    idleAction.setEffectiveWeight(0).play()
   }
-  actors.push({vrm,mixer,action,idleAction,slot:slots[i]})
+  const actor={vrm,mixer,action,idleAction,slot:slots[i]}
+  if(ttm&&i===1)setupActions(actor)
+  actors.push(actor)
  }
  // Height from the rest pose; place the two copies a shoulder-span apart.
  // Frame the whole avatar (big heads and hair included), from its bounding box at rest.
@@ -58,9 +69,28 @@ async function rebuild(){
  height=Math.max(.5,box.max.y*1.04)
  setView(q.get('view')??'front');apply()
 }
+function setupActions(actor){
+ const {vrm,mixer}=actor
+ mixer.stopAllAction()
+ mixer.uncacheRoot(vrm.scene)
+ actor.motion=motionSlots.map(s=>mixer.clipAction(createVRMAnimationClip(s.anim,vrm)).play())
+ actor.action=actor.motion[0]
+}
 let idleWeight=0,transition=null
 function apply(){
- for(const {action,idleAction,mixer,vrm} of actors){
+ for(const a of actors){
+  const {action,idleAction,mixer,vrm}=a
+  if(a.motion&&motionPanel){
+   const p=motionPanel.sample()
+   a.motion.forEach((track,i)=>{
+    track.time=i===0?time%track.getClip().duration:p.time
+    track.setEffectiveWeight(i===0?1-p.weight:i===p.slot?p.weight:0)
+   })
+   a.slot.label=p.label
+   mixer.update(0)
+   vrm.update(0)
+   continue
+  }
   if(idleAction){
    idleAction.setEffectiveWeight(idleWeight)
    action.setEffectiveWeight(1-idleWeight)
@@ -107,7 +137,7 @@ function info(){return {vrm:vrmName,height,time,view:currentView,slots:slots.map
 
 // --- panel ---------------------------------------------------------------
 panel.innerHTML=`<h1>ポーズラボ  /  ループ比較</h1>
-<nav class="row"><a href="idle.html">立ち待機</a><a href="idle.html?preset=crouch">しゃがみ待機と歩き</a></nav>
+<nav class="row"><a href="idle.html">立ち待機</a><a href="idle.html?preset=crouch">しゃがみ待機と歩き</a><a href="idle.html?preset=ttm">日本語入力・連打</a></nav>
 <p id="status" role="status">読み込み中…</p>
 <label>アバター（VRM・ブラウザ内だけで読む）<input id="vrm" type="file" accept=".vrm"></label>
 <details><summary>モーションを差し替える</summary><div id="files"></div></details>
@@ -152,6 +182,7 @@ if(crouch&&slots.length===2){
  }
 }
 function seek(t){
+ motionPanel?.seek(t)
  if($('mix'))blend(idleWeight)
  time=t;playing=false;$('play').textContent='再生'
  $('t').value=String(t);$('tv').textContent=t.toFixed(2)
@@ -178,6 +209,7 @@ function frame(){
  const dt=clock.getDelta()
  if(playing){
   time+=dt
+  motionPanel?.step(dt)
   if(transition){
    const tr=transition
    tr.elapsed+=dt
@@ -192,7 +224,27 @@ frame()
 function focusHand(index,side='left'){const a=actors[index];if(!a)return;const h=a.vrm.humanoid.getRawBoneNode(side+'Hand').getWorldPosition(new THREE.Vector3()),s=side==='left'?1:-1
  const d=new THREE.Vector3(.55*s,.15,1).normalize();camera.position.copy(h).addScaledVector(d,height*.32);controls.target.copy(h);controls.update();renderer.render(scene,camera);drawLabels();currentView='hand-'+index+'-'+side}
 window.__idle={info,setView,focusHand,setTime:seek,pause:()=>{playing=false},loadVrmUrl:async u=>{const r=await fetch(u);await loadVrm(await r.arrayBuffer(),u.split('/').pop())},ready:false}
-for(const s of slots)await loadAnim(s,s.url).catch(e=>{console.warn('VRMA not loaded',s.url,e);s.anim=null})
-status()
+if(ttm){
+ panel.querySelector('details').hidden=true
+ $('vrm').disabled=true
+ $('status').textContent='左は会話中の姿勢、右は操作した結果です。'
+ const {setupMotionPanel}=await import('./ttm-panel.mjs')
+ try{
+  motionPanel=await setupMotionPanel({
+   ready:()=>actors.length===2,
+   play(){playing=true;$('play').textContent='一時停止'},
+   async load(buffer,index,label){
+    const slot={label}
+    await loadAnim(slot,buffer)
+    if(!slot.anim)throw new Error('VRMAの読み戻しに失敗しました')
+    motionSlots[index]=slot
+    if(index<2)Object.assign(slots[index],slot)
+    if(actors[1])setupActions(actors[1])
+   }
+  })
+  $('vrm').disabled=false
+ }catch(e){$('status').textContent=e.message}
+}else for(const s of slots)await loadAnim(s,s.url).catch(e=>{console.warn('VRMA not loaded',s.url,e);s.anim=null})
+if(!ttm)status()
 if(q.get('vrm'))await window.__idle.loadVrmUrl(q.get('vrm'))
 window.__idle.ready=true

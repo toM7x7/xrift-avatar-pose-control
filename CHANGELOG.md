@@ -1,5 +1,9 @@
 # Changelog
 
+## Text to Motion と二連屈伸 — 2026-12-12
+
+[日本語入力と連打](docs/experiments/ttm-2026-12-12.md)を追加。ブラウザとCLIで検査・生成を共有。
+
 ## 日常のしゃがみ待機と歩き — 2026-12-12
 
 日常のしゃがみ待機と歩きの候補、停止の比較、歩行の検査と `npm run pose` を追加。立ち待機の配布候補は維持。[入口](docs/START.md)・[記録](docs/experiments/crouch-2026-12-12.md)

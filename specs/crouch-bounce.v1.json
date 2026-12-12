@@ -1,0 +1,119 @@
+{
+  "id": "crouch-bounce",
+  "version": "0.1.0",
+  "title": "Playful double dip",
+  "keys": {
+    "base": {
+      "pelvis": {
+        "offset": [0, -0.04, -0.062],
+        "rot": [0, 8, 0]
+      },
+      "torso": {
+        "rot": [0, 16, 0]
+      },
+      "head": {
+        "mode": "body",
+        "rot": [0, 0, 0],
+        "neck": 0.5
+      },
+      "clavicles": {
+        "left": [-1, -1.5],
+        "right": [-1, -1.5]
+      },
+      "feet": {
+        "left": {
+          "pos": [0.13, 0.01],
+          "toeOut": 11
+        },
+        "right": {
+          "pos": [-0.13, -0.01],
+          "toeOut": 11
+        }
+      },
+      "knees": {
+        "out": 4
+      },
+      "legs": {
+        "maxExtension": 0.995,
+        "maxKnee": 150
+      },
+      "hands": {
+        "left": {
+          "anchor": "shoulders",
+          "position": [0.32, -0.39, 0.18],
+          "fingers": [0.35, -0.62, 0.7],
+          "palm": [-0.83, -0.48, -0.06],
+          "point": "wrist"
+        },
+        "right": {
+          "anchor": "shoulders",
+          "position": [-0.32, -0.39, 0.18],
+          "fingers": [-0.35, -0.62, 0.7],
+          "palm": [0.83, -0.48, -0.06],
+          "point": "wrist"
+        }
+      },
+      "elbows": {
+        "left": [0.2, -0.85, -0.5],
+        "right": [-0.2, -0.85, -0.5],
+        "weight": 0.85
+      },
+      "fingers": {
+        "both": {
+          "thumb": {
+            "curl": 18,
+            "spread": 10
+          },
+          "index": {
+            "curl": 32,
+            "spread": 2
+          },
+          "middle": {
+            "curl": 40,
+            "spread": 0
+          },
+          "ring": {
+            "curl": 46,
+            "spread": 2
+          },
+          "little": {
+            "curl": 54,
+            "spread": 5
+          }
+        }
+      }
+    },
+    "dip": {
+      "pelvis": {
+        "offset": [0, -0.36, -0.15],
+        "rot": [0, 22, 0]
+      },
+      "torso": {
+        "rot": [0, 42, 0]
+      },
+      "head": {
+        "rot": [0, -6, -5]
+      },
+      "hands": {
+        "left": {
+          "position": [0.5, -0.21, 0.23]
+        },
+        "right": {
+          "position": [-0.5, -0.21, 0.23]
+        }
+      }
+    }
+  },
+  "idle": {
+    "base": "base",
+    "repeatFirstFrame": true,
+    "fps": 60,
+    "duration": 0.8,
+    "breath": {
+      "key": "dip",
+      "period": 0.4,
+      "inhaleShare": 0.44,
+      "depths": [1, 0.89]
+    }
+  }
+}

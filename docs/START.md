@@ -4,6 +4,7 @@ Node 22以上。初回は `npm ci`。画面は `npm run dev`（通常5228、別�
 
 | 目的 | 最初の実行 | 画面・入力 |
 |---|---|---|
+| 日本語で生成・連打 | `npm run -s ttm -- "ゆっくり3回屈伸" --json` | [画面](http://127.0.0.1:5228/idle.html?preset=ttm)・[日本語入力と連打の実験](experiments/ttm-2026-12-12.md) |
 | しゃがみ待機と歩き | `npm run pose -- crouch` | [比較](http://127.0.0.1:5228/idle.html?preset=crouch)・[待機](../specs/crouch-idle.v1.json)・[歩き](../specs/crouch-walk.v1.json) |
 | 立ち待機 | `npm run pose -- standing` | [比較](http://127.0.0.1:5228/idle.html)・[配布候補](../exports/vrma/README.md) |
 | キーと時間で動作を作る | `npm run review:charge-wave` | [Studio](http://127.0.0.1:5228/studio.html)・[仕様](specs/AUTHORED_ACTIONS_V1.md) |

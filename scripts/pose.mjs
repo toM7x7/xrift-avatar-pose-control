@@ -1,14 +1,29 @@
 // Local orchestrator. Always write drafts under artifacts, never into the release directory.
 import {spawnSync} from 'node:child_process'
-import {readFileSync,writeFileSync} from 'node:fs'
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 
-const targets={standing:['standing-idle'],crouch:['crouch-idle','crouch-walk']}
+import {parseMotion,makeMotion} from '../src/authoring/motion-intent.mjs'
+
+const targets={bounce:['crouch-bounce'],standing:['standing-idle'],crouch:['crouch-idle','crouch-walk']}
 const args=process.argv.slice(2),json=args.includes('--json')
 const [target,...extra]=args.filter(arg=>arg!=='--json')
-const usage='npm run pose -- standing | crouch   (machine output: npm run -s pose -- crouch --json)'
-if(!Object.hasOwn(targets,target)||extra.length){
+const usage='npm run pose -- standing | crouch | bounce | text <prompt>   (machine output: npm run -s pose -- crouch --json)'
+let intent
+if(target==='text'){
+ try{
+  intent=parseMotion(extra.join(' '))
+  const clip=makeMotion(intent)
+  clip.id='ttm-'+clip.id
+  mkdirSync('artifacts',{recursive:true})
+  writeFileSync('artifacts/'+clip.id+'.v1.json',JSON.stringify(clip))
+  targets.text=[clip.id]
+ }catch(e){
+  console.log(json?JSON.stringify({status:'fail',error:e.message}):e.message)
+  process.exit(2)
+ }
+}else if(!Object.hasOwn(targets,target)||extra.length){
  const help=!target||target==='--help'
  console.log(json?JSON.stringify({usage,targets}):usage)
  process.exit(help?0:2)
@@ -23,7 +38,7 @@ function run(script,args,allowFail=false){
  return r.stdout
 }
 function measure(id){
- const spec='specs/'+id+'.v1.json',file='artifacts/'+id+'.vrma'
+ const spec=(intent?'artifacts/':'specs/')+id+'.v1.json',file='artifacts/'+id+'.vrma'
  const clip=JSON.parse(readFileSync(spec,'utf8'))
  if(clip.id!==id)throw new Error('Expected id '+id)
  const bake=run('bake-idle-vrma',[spec,'--out',file])
@@ -47,7 +62,7 @@ function measure(id){
 const results=targets[target].map(id=>{
  try{return measure(id)}catch(e){return {id,status:'fail',error:e.message}}
 })
-if(json)console.log(JSON.stringify({scope:'synthetic',results}))
+if(json)console.log(JSON.stringify({scope:'synthetic',intent,results}))
 else for(const r of results){
  console.log(r.status.toUpperCase(),r.id,r.error??('→ '+resolve(r.file)))
  if(r.error)continue

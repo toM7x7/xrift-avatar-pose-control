@@ -1,0 +1,16 @@
+import {parseMotion,makeMotion} from '../src/authoring/motion-intent.mjs'
+import {bakeVrma} from '../src/authoring/bake-vrma.mjs'
+import {reviewLoop} from '../src/authoring/review-loop.mjs'
+
+self.onmessage=({data})=>{
+ try{
+  const intent=parseMotion(data)
+  const clip=makeMotion(intent)
+  const {out,failed}=reviewLoop(clip)
+  const bodies=Object.values(out.bodies)
+  const issues=[...new Set(bodies.flatMap(b=>b.verdicts.filter(v=>['fail','warn'].includes(v.status)).map(v=>v.metric)))]
+  if(failed)throw new Error('品質検査で要修正　'+issues.join('、'))
+  const bytes=bakeVrma(clip)
+  self.postMessage({intent,bytes,id:clip.id,seconds:clip.idle.duration,scores:bodies.map(b=>b.score),issues},[bytes.buffer])
+ }catch(e){self.postMessage({error:e.message})}
+}
