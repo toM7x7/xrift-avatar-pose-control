@@ -1,4 +1,4 @@
-motion-stage and ki-giant-orb
+motion-stage, ki-giant-orb and ki-volley
 MIT License
 
 Copyright (c) 2026 toMo7x7

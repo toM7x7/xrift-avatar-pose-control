@@ -22,6 +22,9 @@ Web単独でVRMAを作成・保存できる。外部AIから使う場合は Node
 | 軽く左右に脇腹を伸ばす | `{"motion":"sidebend","intensity":"soft"}` | 振り幅・速さ |
 | 大きく前屈 | `{"motion":"fold","intensity":"strong"}` | 振り幅・速さ |
 | 両手で大きな玉を頭の上に持ち上げる | `{"motion":"hoist"}` | 振り幅・速さ |
+| 両手を前に押し出す | `{"motion":"push"}` | 振り幅・速さ |
+| 右手から連弾 | `{"motion":"alternate","side":"right"}` | 振り幅・速さ・最初の手 |
+| 雲乗り | `{"motion":"ride"}` | 振り幅・速さ |
 
 大玉を掲げる動きは両手を使う。VRMAに玉のモデルは含まれない。
 

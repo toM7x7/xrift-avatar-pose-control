@@ -9,6 +9,7 @@ import {createDetailedPoseFixture} from '../src/vendor/detailed-fixture.mjs'
 import {prepareRig,inspectHumanoidRigs} from '../src/vendor/render-pose.mjs'
 import {authoringRig} from '../src/authoring/rig.mjs'
 import {resolveKey,lerpFrame} from '../src/authoring/clip.mjs'
+import {sampleGestures} from './sample-gestures.mjs'
 
 const items=resolve(process.argv[2]??'../../items')
 const stage=join(items,'motion-stage'),orb=join(items,'ki-giant-orb')
@@ -24,7 +25,7 @@ const {sampleRoutine}=await import(pathToFileURL(join(stage,'src/motion/taiso.ts
 const scene=new Scene(),fixture=createDetailedPoseFixture()
 scene.add(fixture.mesh)
 scene.updateMatrixWorld(true)
-const info=authoringRig(prepareRig(inspectHumanoidRigs(scene)[0]))
+const rig=prepareRig(inspectHumanoidRigs(scene)[0]),info=authoringRig(rig)
 const {keys}=JSON.parse(readFileSync(join(orb,'src/pose/giant.v1.json'),'utf8'))
 // The raised key takes a step in the item. Freeze the support points before
 // interpolation to avoid learning a lateral weight transfer with no footstep.
@@ -48,7 +49,8 @@ for(const [j,name] of ['stretch','swing','sidebend','fold','hoist'].entries()){
   return row.map(v=>+v.toFixed(6))
  })
 }
+Object.assign(tracks,sampleGestures(items,info,rig,fixture))
 fixture.dispose()
 mkdirSync('artifacts/items',{recursive:true})
 writeFileSync('artifacts/items/tracks.json',JSON.stringify(tracks))
-console.log('Five periodic training sequences, 264 samples each, 12 channels')
+console.log('Eight periodic training sequences, 264 samples each, 12 or 16 channels')

@@ -24,6 +24,7 @@ export function describe(intent){
   rhythm==='even'?'均等に':rhythm==='accent'?'強弱をつけて':'',
   depth==='low'?'深く':depth==='high'?'浅く':'',
   speed,
+  motion==='alternate'&&side?hand+'から':'',
   count?count+'回':'',names[motion]
  ].join('')
 }
@@ -68,7 +69,8 @@ export function interpret(text,current){
   if(dynamic||Object.hasOwn(socialFields,current.motion)){
    const fields=(dynamic?dynamicFields:socialFields)[current.motion]
    if(fields.includes('side')&&/^反対の手(?:で|にして)?$/.test(change)){
-    return applyChanges(current,{side:current.side==='left'?'right':'left'})
+    const first=current.side??(current.motion==='alternate'?'left':'right')
+    return applyChanges(current,{side:first==='left'?'right':'left'})
    }
    if(fields.includes('width')&&change==='腕を広げて')return applyChanges(current,{width:'wide'})
    const cue=change.replace(/^(?:手を)(?=[低高])/,'').replace(/に?して$/,'')

@@ -8,12 +8,14 @@ import assert from 'node:assert/strict'
 import {parseArgs} from 'node:util'
 const {values}=parseArgs({options:{
  url:{type:'string',default:'http://127.0.0.1:5231/service/'},
+ gesturesOnly:{type:'boolean',default:false},
  vrm:{type:'string',multiple:true,default:[]},
  sheetOnly:{type:'boolean',default:false},
  photosOnly:{type:'boolean',default:false}
 }})
 assert.ok(!values.sheetOnly||(!values.photosOnly&&!values.vrm.length),'--sheetOnly reuses a complete set of local photos')
 assert.ok(!values.photosOnly||values.vrm.length,'Choose an approved local avatar with --vrm')
+assert.ok(!values.gesturesOnly||(!values.vrm.length&&!values.sheetOnly),'--gesturesOnly checks the three gestures without photos')
 const url=new URL(values.url)
 assert.ok(['127.0.0.1','localhost','[::1]'].includes(url.hostname)&&url.protocol==='http:'&&!url.username&&!url.password)
 const cases=[
@@ -26,6 +28,9 @@ const cases=[
  ['sidebend','軽く左右に脇腹を伸ばす','intensity pace',{intensity:'soft'}],
  ['fold','大きく前屈','intensity pace',{intensity:'strong'}],
  ['hoist','両手で大きな玉を頭の上に持ち上げる','intensity pace',{}],
+ ['push','ゆっくりかめははめ','intensity pace',{pace:'slow'}],
+ ['alternate','速く右手から連弾','intensity pace side',{pace:'fast',side:'right'}],
+ ['ride','軽く筋斗雲に乗って','intensity pace',{intensity:'soft'}],
  ['compose','右手を上げたまま、ゆっくり左右に揺れる','sway dip bpm leftArm rightArm turn style',{rightArm:'up'}],
  ['wave','左手をゆっくり振って','side pace',{side:'left',pace:'slow'}],
  ['bow','深くゆっくりお辞儀','depth pace',{depth:'low',pace:'slow'}],
@@ -42,7 +47,7 @@ mkdirSync(out,{recursive:true})
 const exe=join(process.env.LOCALAPPDATA??'','ms-playwright','chromium-1243','chrome-win64','chrome.exe')
 const browser=await chromium.launch({executablePath:existsSync(exe)?exe:undefined,args:['--ignore-gpu-blocklist','--enable-gpu','--mute-audio']})
 const desktop={width:1440,height:960}
-const exercisePeaks={stretch:.375,swing:.25,sidebend:.25,fold:.3125,hoist:.5}
+const exercisePeaks={stretch:.375,swing:.25,sidebend:.25,fold:.3125,hoist:.5,push:.62,alternate:.125,ride:.25}
 const views=[['right',-90],['three',-35],['front',0],['left',35],['side',90]]
 const page=await browser.newPage({viewport:desktop,acceptDownloads:true})
 const errors=[],checks=[]
@@ -122,12 +127,12 @@ async function sheet(){
   })
   assert.equal(new Set(images).size,cases.length*3)
   for(const [id] of cases)for(const n of [1,2,3])assert.ok(images.includes('A0'+n+'-'+id+'-'+view+'.png'))
-  for(const [group,prefix] of [['wave','photos'],['dance','new'],['stretch','exercise']]){
+  for(const [group,prefix] of [['wave','photos'],['dance','new'],['stretch','exercise'],['push','gesture']]){
    await local.locator('section').evaluateAll((sections,id)=>{
     for(const s of sections)s.hidden=s.dataset.group!==id
    },group)
    const section=local.locator('section:visible')
-   assert.equal(await section.locator('img').count(),15)
+   assert.equal(await section.locator('img').count(),group==='push'?9:15)
    const height=await section.evaluate(e=>Math.ceil(e.getBoundingClientRect().bottom+12))
    await local.screenshot({path:join(out,prefix+'-'+view+'.png'),clip:{x:0,y:0,width:1440,height}})
   }
@@ -147,6 +152,7 @@ try{
   for(const viewport of [desktop,{width:390,height:844}]){
    await page.setViewportSize(viewport)
    for(const [motion,prompt,fields,expected] of cases){
+    if(values.gesturesOnly&&!['push','alternate','ride'].includes(motion))continue
     await select(motion)
     await verifyFields(fields)
     await $('#prompt').fill(prompt)
@@ -186,9 +192,17 @@ try{
      assert.ok(Math.abs(Number(await $('#seek').inputValue())-t)<.002,motion+' seek after editing')
     }
     if(motion==='compose')await adjustComposition()
+    if(motion==='alternate'){
+     await $('#options [data-key=side] button').first().click()
+     await ready()
+     assert.equal(state().get('side'),'left')
+     assert.equal(state().get('pace'),expected.pace)
+     assert.equal(state().get('intensity'),'strong')
+    }
     checks.push({motion,width:viewport.width,t})
     console.log('ok',motion,viewport.width,t)
    }
+   if(values.gesturesOnly)continue
    await $('#options [data-key=count] button').first().click()
    await ready()
    assert.equal(await $('[data-key=rhythm]').count(),0)
@@ -274,6 +288,6 @@ try{
  }
  throw e
 }finally{
- if(!values.sheetOnly)writeFileSync(join(out,values.photosOnly?'photos.json':'ui.json'),JSON.stringify({checks,errors},null,2))
+ if(!values.sheetOnly)writeFileSync(join(out,values.photosOnly?'photos.json':values.gesturesOnly?'gestures.json':'ui.json'),JSON.stringify({checks,errors},null,2))
  await browser.close()
 }

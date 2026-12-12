@@ -1,4 +1,4 @@
-"""Fit a periodic multi-output ridge regressor to five item motion tracks.
+"""Fit a periodic multi-output ridge regressor to eight item motion tracks.
 Run after sample-item-motion.mjs with tracks.json in the working directory.
 """
 import hashlib
@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 tracks = json.loads(Path("tracks.json").read_text(encoding="utf-8"))
-names = ["stretch", "swing", "sidebend", "fold", "hoist"]
+names = ["stretch", "swing", "sidebend", "fold", "hoist", "push", "alternate", "ride"]
 assert list(tracks) == names
 # Sine and cosine pairs ensure both position and speed close at the seam.
 # More damping at high harmonics suppresses sharp changes in acceleration.
@@ -20,12 +20,13 @@ keep = np.arange(n) % 4 != 1
 weights = {}
 for name, rows in tracks.items():
     y = np.array(rows)
-    assert y.shape == (n, 12) and np.isfinite(y).all()
+    extended = name in ("push", "alternate", "ride")
+    assert y.shape == (n, 16 if extended else 12) and np.isfinite(y).all()
     a, b = x[keep], y[keep]
     w = np.linalg.solve(a.T@a + reg, a.T@b).round(6)
     err = np.abs(x[~keep]@w - y[~keep])
-    mm = err[:, [2, 3, 4, 8, 9, 10, 11]]*1000
-    deg = err[:, [0, 1, 5, 6, 7]]
+    mm = err[:, [2, 3, 4, 8, 9, 10, 11] + ([14, 15] if extended else [])]*1000
+    deg = err[:, [0, 1, 5, 6, 7] + ([12, 13] if extended else [])]
     print("METRIC", name, "mm mean/max", round(mm.mean(), 4), round(mm.max(), 4),
           "deg mean/max", round(deg.mean(), 4), round(deg.max(), 4))
     assert mm.max() < 5 and deg.max() < .5

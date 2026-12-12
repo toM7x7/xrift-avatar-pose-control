@@ -114,14 +114,15 @@ test('dynamic motions preserve direction, amplitude and pace independently',asyn
  assert.deepEqual(standard.draft,kneel)
 })
 
-test('exercise and overhead gestures are editable with amplitude and speed only',async()=>{
+test('exercise gestures expose amplitude and speed, with a starting hand for alternation',async()=>{
  for(const [text,motion] of [
   ['ゆっくり背伸び','stretch'],['ゆっくり腕振り体操','swing'],['ゆっくり左右に脇腹を伸ばす','sidebend'],
-  ['ゆっくり前屈','fold'],['ゆっくり両手で大きな玉を頭の上に持ち上げる','hoist']
+  ['ゆっくり前屈','fold'],['ゆっくり両手で大きな玉を頭の上に持ち上げる','hoist'],
+  ['ゆっくりかめははめ','push'],['ゆっくり連弾','alternate'],['ゆっくり筋斗雲','ride']
  ]){
   const {draft}=await read('motion_suggest',{text})
   assert.deepEqual(draft,{motion,pace:'slow'})
-  assert.deepEqual((await read('motion_options',draft)).fields.map(f=>f.key),['intensity','pace'])
+  assert.deepEqual((await read('motion_options',draft)).fields.map(f=>f.key),motion==='alternate'?['intensity','pace','side']:['intensity','pace'])
   const updated=await read('motion_adjust',{draft,changes:{intensity:'soft'}})
   assert.deepEqual(updated.draft,{...draft,intensity:'soft'})
   assert.equal(decodeDraft(new URL(updated.preview).hash),describe(updated.draft))

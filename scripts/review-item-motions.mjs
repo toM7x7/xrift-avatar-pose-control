@@ -1,4 +1,4 @@
-// node scripts/review-item-motions.mjs [stretch swing sidebend fold hoist]
+// node scripts/review-item-motions.mjs [stretch swing sidebend fold hoist push alternate ride]
 // Synthetic fixtures only. Each selected exercise gets a full 3 x 3 sweep.
 import {spawnSync} from 'node:child_process'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
@@ -13,7 +13,7 @@ import {applyAuthoredPose} from '../src/authoring/solve.mjs'
 import {sampleIdle} from '../src/authoring/idle.mjs'
 import {evaluateTimeline} from '../src/authoring/quality.mjs'
 
-const motions=['stretch','swing','sidebend','fold','hoist']
+const motions=['stretch','swing','sidebend','fold','hoist','push','alternate','ride']
 const selected=[...new Set(process.argv.slice(2))]
 if(selected.some(m=>!motions.includes(m)))throw Error('Choose from '+motions.join(', '))
 const inputs=[]
@@ -22,6 +22,7 @@ for(const motion of selected.length?selected:motions)
   for(const pace of [undefined,'slow','fast']){
    const id=[motion,intensity??'normal',pace??'normal'].join('-')
    inputs.push({id,intent:{motion,intensity,pace}})
+   if(motion==='alternate')inputs.push({id:id+'-right',intent:{motion,intensity,pace,side:'right'}})
   }
 const root=fileURLToPath(new URL('../artifacts/item-motions/',import.meta.url))
 const dir=selected.length?join(root,selected.join('-')):root

@@ -7,6 +7,7 @@ const field=(key,label,items,defaultValue=null)=>({
  key,label,defaultValue,options:items.map(([value,label])=>({value,label}))
 })
 const scale=(key,label,a,b)=>field(key,label,[a,[null,'標準'],b])
+const firstHand=field('side','最初の手',[['left','左手'],['right','右手']],'left')
 const fields={
  side:field('side','手',[['right','右手'],['left','左手']],'right'),
  height:scale('height','手の高さ',['low','低く'],['high','高く']),
@@ -31,7 +32,8 @@ const order={
 export function adjustmentFields(intent){
  if(intent.motion==='compose')return composeFields
  if(!Object.hasOwn(order,intent.motion))throw Error('未対応の動作です')
- return order[intent.motion].filter(key=>key!=='rhythm'||intent.count!==1).map(key=>fields[key])
+ return order[intent.motion].filter(key=>key!=='rhythm'||intent.count!==1)
+  .map(key=>key==='side'&&intent.motion==='alternate'?firstHand:fields[key])
 }
 
 export function applyChanges(intent,changes){

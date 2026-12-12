@@ -27,6 +27,41 @@ test('learned item channels retain the key gestures and heading at the seam',()=
   if(motion==='hoist')assert.ok(left>2.04&&left===right&&row(0)[9]<1.33)
  }
 })
+test('new tracks preserve the load, alternating forward reach and opposing bank',()=>{
+ const load=predictItem('push',.42),reach=predictItem('push',.62)
+ assert.ok(load[12]<-65&&load[10]<0&&reach[10]>.69&&reach[15]>.69)
+ for(const t of [.125,.625]){
+  const left=predictItem('alternate',t),right=predictItem('alternate',t+.25)
+  assert.ok(left[10]-left[15]>.22&&right[15]-right[10]>.22)
+ }
+ const a=predictItem('ride',.25),b=predictItem('ride',.75)
+ assert.ok(a[1]<-8&&b[1]>9&&b[2]-a[2]>.05)
+ for(const name of ['push','alternate','ride']){
+  const start=predictItem(name,0),end=predictItem(name,1)
+  assert.equal(start.length,16)
+  assert.ok(start.every((v,i)=>Math.abs(v-end[i])<1e-8))
+ }
+})
+
+test('switching the first hand changes wrist depth, including after VRMA settings are edited',()=>{
+ const scene=new Scene(),fixture=createDetailedPoseFixture()
+ try{
+  scene.add(fixture.mesh);scene.updateMatrixWorld(true)
+  const info=authoringRig(prepareRig(inspectHumanoidRigs(scene)[0]))
+  for(const side of ['left','right'])for(const pace of ['fast','slow'])for(const intensity of ['soft','strong']){
+   const clip=makeMotion({motion:'alternate',side,pace,intensity})
+   const d=clip.idle.duration,sign=side==='left'?1:-1
+   for(const t of [.125,.375,.625,.875]){
+    const {hands,feet}=sampleIdle(clip,info,d*t)
+    const travel=hands.left.position[2]-hands.right.position[2]
+    assert.ok(travel*sign*(t%0.5<.25?1:-1)>.04,side+' '+t+' '+travel)
+    assert.deepEqual(feet,sampleIdle(clip,info,0).feet)
+   }
+   assert.deepEqual(sampleIdle(clip,info,0),sampleIdle(clip,info,d))
+  }
+ }finally{fixture.dispose()}
+})
+
 test('item controls change amplitude and period independently, with feet fixed',()=>{
  const scene=new Scene(),fixture=createDetailedPoseFixture()
  try{

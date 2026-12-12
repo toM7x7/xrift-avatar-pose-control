@@ -64,7 +64,7 @@ tool('motion_suggest','日本語から動作と調整値を提案',
  })
 
 tool('motion_preview','Motion Note でVRMA候補を確認',
- '動作を検査し、Webで開くリンクと修正用の draft を返す。walk はしゃがみ歩き、bounce は屈伸。ダンス・縦横の揺れ・体操・大玉上げは振り幅と速さを別々に指定できる。hoist は両手の動作のみで玉のモデルは含まない。対応項目は motion_options で確認。保存は利用者がWebで行う。',
+ '動作を検査し、Webで開くリンクと修正用の draft を返す。walk はしゃがみ歩き、bounce は屈伸。ダンス・縦横の揺れ・体操・大玉上げ・両手の押し出し・連弾・雲乗りは振り幅と速さを指定できる。玉や雲、飛行や光の演出は含まない。対応項目は motion_options で確認。保存は利用者がWebで行う。',
  draftSchema,preview)
 
 tool('motion_adjust','設定を部分修正して再検査',
