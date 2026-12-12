@@ -10,6 +10,7 @@ import {makeMotion} from '../src/authoring/motion-intent.mjs'
 import {bakeVrma} from '../src/authoring/bake-vrma.mjs'
 import short from './fixtures/motion-ja-params.json' with {type:'json'}
 import spoken from './fixtures/motion-ja-colloquial.json' with {type:'json'}
+import cliTrial from './fixtures/motion-ja-cli.json' with {type:'json'}
 
 const bytes=readFileSync(new URL('../service/motion-note-ja-v1.json',import.meta.url))
 const model=JSON.parse(bytes)
@@ -18,7 +19,7 @@ const ask=text=>readRequest(text,undefined,learner)
 
 test('Colab v1 coefficients and predictions match the notebook before Web guards',()=>{
  assert.equal(createHash('sha256').update(bytes).digest('hex'),'ca58be19aa541dd2650cdddc531250e23dbb6d85486fb79980905426a84be5ba')
- for(const [text,gold] of short){
+ for(const [text,gold] of [...short,...cliTrial]){
   if(!gold)continue
   const {count,...learned}=gold
   assert.deepEqual(predictParameters(model,text),learned,text)
@@ -29,7 +30,7 @@ test('Colab v1 coefficients and predictions match the notebook before Web guards
  }
 })
 
-for(const [name,rows,min] of [['short',short,32],['spoken',spoken,10]]){
+for(const [name,rows,min] of [['short',short,32],['spoken',spoken,10],['CLI trial',cliTrial,12]]){
  test(name+' prompts keep each setting or abstain; no silently changed requests',t=>{
   let good=0,missed=0,blocked=0
   for(const [text,gold] of rows){

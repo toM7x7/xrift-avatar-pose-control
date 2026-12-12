@@ -1,0 +1,18 @@
+[
+  ["立って待つときの呼吸は控えめにね", {"motion":"standing","breath":"subtle"}],
+  ["腕を両側に広げた立ち姿にして", {"motion":"standing","arms":"open"}],
+  ["そのまま立って、大きく息を吸って吐いて", {"motion":"standing","breath":"full"}],
+  ["浅くしゃがんだところで待ってくれる？", {"motion":"crouch","depth":"high"}],
+  ["ぐっと深くしゃがんだまま、呼吸は小さくね", {"motion":"crouch","depth":"low","breath":"subtle"}],
+  ["両手を横に開いて中腰で待ってて", {"motion":"crouch","arms":"open"}],
+  ["忍び足で、足は低めでお願い", {"motion":"walk","lift":"low"}],
+  ["中腰のまま足を高く上げて歩こう", {"motion":"walk","lift":"high"}],
+  ["かがんで進むときは腕を広げといて", {"motion":"walk","arms":"open"}],
+  ["屈伸を一回だけ、ゆっくり深くね", {"motion":"bounce","count":1,"pace":"slow","depth":"low"}],
+  ["浅めのスクワットを速く４回、全部同じ深さで", {"motion":"bounce","count":4,"pace":"fast","depth":"high","rhythm":"even"}],
+  ["両腕を開いて、強弱をつけて六回屈伸したい", {"motion":"bounce","arms":"open","rhythm":"accent","count":6}],
+  ["今日は屈伸しなくていいよ", null],
+  ["しゃがんでから右手を振って", null],
+  ["立ったまま片足でくるっと回れる？", null],
+  ["スクワットをゆっくり十回やって", null]
+]
