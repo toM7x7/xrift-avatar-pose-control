@@ -94,6 +94,37 @@ test('social commands preserve their own controls from Japanese to the Web previ
   {motion:'present',side:'right'})
 })
 
+test('dynamic motions preserve direction, amplitude and pace independently',async()=>{
+ for(const [text,intent] of [
+  ['激しく上下左右に踊って',{motion:'dance',intensity:'strong'}],
+  ['腕を広げて速く上下に揺れて',{motion:'vertical',arms:'open',pace:'fast'}],
+  ['ゆっくり小さく左右に揺れて',{motion:'lateral',pace:'slow',intensity:'soft'}],
+  ['頭に余裕をもって深くゆっくり土下座',{motion:'dogeza',depth:'low',pace:'slow',headroom:'extra'}]
+ ]){
+  const {draft}=await read('motion_suggest',{text})
+  assert.deepEqual(draft,intent)
+  const result=await read('motion_preview',draft)
+  assert.equal(decodeDraft(new URL(result.preview).hash),describe(intent))
+ }
+ const draft={motion:'lateral',intensity:'strong',pace:'slow'}
+ const adjusted=await read('motion_adjust',{draft,changes:{pace:'fast'}})
+ assert.deepEqual(adjusted.draft,{...draft,pace:'fast'})
+ const kneel={motion:'dogeza',depth:'low',pace:'slow'}
+ const standard=await read('motion_adjust',{draft:{...kneel,headroom:'extra'},changes:{headroom:null}})
+ assert.deepEqual(standard.draft,kneel)
+})
+
+test('composition in MCP round-trips asymmetric arms and precise numeric settings',async()=>{
+ const draft={motion:'compose',sway:70,dip:25,bpm:110,leftArm:'front',rightArm:'up',turn:1}
+ const suggestion=await read('motion_suggest',{text:'合成 左右70 上下25 テンポ110 左腕前 右腕上 顔左'})
+ assert.deepEqual(suggestion.draft,draft)
+ const changed=await read('motion_adjust',{draft,changes:{turn:-1,dip:0,bpm:113,rightArm:null}})
+ const expected={motion:'compose',sway:70,dip:0,bpm:113,leftArm:'front',turn:-1}
+ assert.deepEqual(changed.draft,expected)
+ assert.equal(decodeDraft(new URL(changed.preview).hash),describe(expected))
+ assert.ok(Math.abs(changed.seconds-240/113)<1e-8)
+})
+
 test('unknown names and extra, incompatible or out-of-range controls return errors, without links',async()=>{
  const draft={motion:'standing'}
  const invalid=[
@@ -101,6 +132,11 @@ test('unknown names and extra, incompatible or out-of-range controls return erro
   ['motion_suggest',{text:'しゃがみはやめて'}],['motion_suggest',{text:'100回屈伸'}],['motion_suggest',{text:'屈伸の後でジャンプ'}],
   ['motion_options',{motion:'jump'}],['motion_options',{pace:'fast'}],['motion_options',{motion:'walk',count:2}],
   ['motion_options',{motion:'wave',height:'high'}],['motion_preview',{motion:'cheer',side:'left'}],
+  ['motion_options',{motion:'dogeza',intensity:'strong'}],['motion_preview',{motion:'dance',depth:'high'}],
+  ['motion_options',{motion:'dance',headroom:'extra'}],['motion_preview',{motion:'dogeza',headroom:'more'}],
+  ['motion_preview',{motion:'compose',sway:-1}],['motion_preview',{motion:'compose',bpm:151}],
+  ['motion_preview',{motion:'compose',dip:1.5}],['motion_preview',{motion:'compose',turn:2}],
+  ['motion_adjust',{draft:{motion:'compose'},changes:{leftArm:'wrong'}}],
   ['motion_suggest',{text:'歩きながら手を振って'}],['motion_suggest',{text:'バンザイはしないで'}],
   ['motion_adjust',{draft:{motion:'bow'},changes:{width:'wide'}}],
   ['motion_preview',{motion:'walk',count:3}],['motion_preview',{motion:'bounce',count:100}],

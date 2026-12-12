@@ -1,5 +1,10 @@
 # Changelog
 
+## Motion Note の日本語からの自由合成 — 2026-12-12
+
+- Colabで学習した日本語モデルをブラウザとMCPへ組み込み。腕・顔・腰・テンポを組み合わせてVRMAを生成し、動きに合わせて編集欄を切り替える。
+- ダンス、上下と左右の揺れ、膝をついた土下座を追加。[評価と制約](docs/experiments/free-motion-colab-2026-12-12.md)
+
 ## Motion Note のポーズ比較 — 2026-12-12
 
 手振り・お辞儀・案内・歓迎・バンザイをWebとMCPに追加。Webに見せ場での停止、撮影方向、PNG保存を追加。[検査と既知の課題](docs/experiments/social-poses-2026-12-12.md)

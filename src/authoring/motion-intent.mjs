@@ -7,6 +7,11 @@ import bounce from '../../specs/crouch-bounce.v1.json' with {type:'json'}
 import {makeBow} from './bow.mjs'
 import {makeSocialPose} from './social-poses.mjs'
 import {socialNames,checkSocialIntent,parseSocialMotion} from './social-intent.mjs'
+import {dynamicNames,checkDynamicIntent,parseDynamicMotion} from './dynamic-intent.mjs'
+import {makeDynamicPose} from './dynamic-poses.mjs'
+import {makeDogeza} from './dogeza.mjs'
+import {parseComposition,checkComposedIntent} from './composed-intent.mjs'
+import {makeComposedPose} from './composed-pose.mjs'
 
 const presets={standing,crouch,walk,bounce}
 const words=[
@@ -24,9 +29,12 @@ const words=[
 ]
 export function parseMotion(text){
  const normalized=text.normalize('NFKC')
+ if(normalized.trimStart().startsWith('合成'))return parseComposition(normalized.trim())
  // Sentence punctuation is optional, but must not join two parts of a number.
  if(/\.\s*\d|\d[\s、。,.!]+\d/.test(normalized))throw new Error('回数は1〜8の整数で指定してください')
  let rest=normalized.replace(/[\s、。,.！!]/g,'')
+ const dynamic=parseDynamicMotion(rest)
+ if(dynamic)return dynamic
  const social=parseSocialMotion(rest)
  if(social)return social
  const result={}
@@ -48,6 +56,14 @@ export function parseMotion(text){
 
 export function makeMotion(intent){
  if(!intent||typeof intent.motion!=='string')throw new Error('未対応の動作')
+ if(intent.motion==='compose'){
+  checkComposedIntent(intent)
+  return makeComposedPose(intent)
+ }
+ if(Object.hasOwn(dynamicNames,intent.motion)){
+  checkDynamicIntent(intent)
+  return intent.motion==='dogeza'?makeDogeza(intent):makeDynamicPose(intent)
+ }
  if(Object.hasOwn(socialNames,intent.motion)){
   checkSocialIntent(intent)
   return intent.motion==='bow'?makeBow(intent):makeSocialPose(intent)

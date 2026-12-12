@@ -1,0 +1,22 @@
+[
+  ["手は左を真上、右をまっすぐ前に。顔は右に向けて、のんびり左右に乗ってみて", {"motion":"compose","leftArm":"up","rightArm":"front","turn":-1,"sway":"on","bpm":"slow"}],
+  ["両手を左右に伸ばした格好で、縦にも横にも全体を大きく揺すってくれる？", {"motion":"compose","leftArm":"open","rightArm":"open","dip":"large","sway":"large"}],
+  ["左の腕は下げたまま、右だけ真上に。上下左右の揺れは全体的に小さく、テンポは速くね", {"motion":"compose","leftArm":"down","rightArm":"up","dip":"small","sway":"small","bpm":"fast"}],
+  ["お顔は左に向けたまま、両方の腕を前に出して。上下はゼロ、左右は大きめがいいな", {"motion":"compose","turn":1,"leftArm":"front","rightArm":"front","dip":"off","sway":"large"}],
+  ["右腕を下に垂らして左腕を横に張って、かなりゆっくり腰を深く上下させてほしい", {"motion":"compose","rightArm":"down","leftArm":"open","bpm":"slow","dip":"large"}],
+  ["右手を前へ、左手は横へ伸ばすポーズで、正面向きのまま横にちょっぴり揺れて", {"motion":"compose","rightArm":"front","leftArm":"open","turn":0,"sway":"small"}],
+  ["両手を頭より高く掲げて右の方を見つつ、細かい上下の動きをハイテンポでお願い", {"motion":"compose","leftArm":"up","rightArm":"up","turn":-1,"dip":"small","bpm":"fast"}],
+  ["左は前に突き出して、右は下ろしたままにしよう。左右の動きはゼロで上下に大きくノる感じ", {"motion":"compose","leftArm":"front","rightArm":"down","sway":"off","dip":"large"}],
+  ["両腕を自然に下ろし、顔だけ左を向けて、ゆったりした速さで腰を右左に動かしてください", {"motion":"compose","leftArm":"down","rightArm":"down","turn":1,"sway":"on","bpm":"slow"}],
+  ["右腕は水平に横へ、左腕は天井に向けて伸ばして、速いリズムで横に大きく、縦に小さく動いて", {"motion":"compose","rightArm":"open","leftArm":"up","bpm":"fast","sway":"large","dip":"small"}],
+  ["両膝を床につき、手をそろえて平身低頭でおわびする姿をお願いします", {"motion":"dogeza"}],
+  ["正座から時間をかけて額が畳につくほど深くおわびしていただけますか", {"motion":"dogeza","depth":"low","pace":"slow"}],
+  ["どうかその場でひざをつき、両の手を地につけ、深く頭を垂れて謝ってください", {"motion":"dogeza","depth":"low"}],
+  ["帰り際のお客さんに、左の手でゆるやかにさよならの合図を送ってほしいです", {"motion":"wave","side":"left","pace":"slow"}],
+  ["立った姿勢のまま、ほんの軽い会釈で来客にご挨拶をお願いします", {"motion":"bow","depth":"high"}],
+  ["両腕をめいっぱい広げて、久しぶりに会う仲間をお迎えするポーズにしてもらえる？", {"motion":"welcome","width":"wide"}],
+  ["右手を上げて腰を横に揺らす案は取り消し。代わりに両手で拍手して", null],
+  ["まず正座で深々と謝り、立ち上がったところで左手を振ってほしい", null],
+  ["体は左右に動かしながら、右の親指と人差し指だけで小さな丸を作って", null],
+  ["横に大きく揺れるときだけ顔を右へ、上下に沈むときだけ顔を左へ向けて", null]
+]

@@ -1,0 +1,22 @@
+[
+  ["右手を上げて、顔は正面ね", {"motion":"compose","rightArm":"up","turn":0}],
+  ["左手を前に出して横に揺れて", {"motion":"compose","leftArm":"front","sway":"on"}],
+  ["左腕は真上、右腕は真横で撮りたい", {"motion":"compose","leftArm":"up","rightArm":"open"}],
+  ["両手を前に出して、速めに上下に動いて", {"motion":"compose","leftArm":"front","rightArm":"front","bpm":"fast","dip":"on"}],
+  ["右腕を横に出して左を向いて", {"motion":"compose","rightArm":"open","turn":1}],
+  ["両手を上げて、ゆっくり大きく横揺れして", {"motion":"compose","leftArm":"up","rightArm":"up","bpm":"slow","sway":"large"}],
+  ["右手は下げたまま、少し上下に揺れて", {"motion":"compose","rightArm":"down","dip":"small"}],
+  ["両腕を広げて右向きの顔で一枚！", {"motion":"compose","leftArm":"open","rightArm":"open","turn":-1}],
+  ["上下はゼロで、左腕を上げて左右にノって", {"motion":"compose","dip":"off","leftArm":"up","sway":"on"}],
+  ["右手は前で左手は下、腰を左右に小さく振って", {"motion":"compose","rightArm":"front","leftArm":"down","sway":"small"}],
+  ["もっと派手に踊ってよ", {"motion":"dance","intensity":"strong"}],
+  ["スローテンポでダンスお願い", {"motion":"dance","pace":"slow"}],
+  ["負けたから土下座しとこ", {"motion":"dogeza"}],
+  ["地面にひざをついて、深々と謝って", {"motion":"dogeza","depth":"low"}],
+  ["右手でバイバーイ！", {"motion":"wave","side":"right"}],
+  ["左手で入口を案内して", {"motion":"present","side":"left"}],
+  ["今回は踊らなくていいよ", null],
+  ["手を振るのはなしで", null],
+  ["片足立ちでピースして", null],
+  ["土下座してからジャンプ！", null]
+]

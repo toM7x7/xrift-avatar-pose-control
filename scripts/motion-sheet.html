@@ -41,13 +41,15 @@ aside{color:#50617d;font-size:13px;padding:0 3px;line-height:1.8}
 <nav aria-label="撮影方向"><button data-angle="right">右横</button><button data-angle="three">右前</button><button data-angle="front">正面</button><button data-angle="left">左前</button><button data-angle="side">左横</button></nav>
 </header>
 <main></main>
-<aside>各写真は標準設定の見せ場です。クリックすると元のサイズで開きます。PCとスマホ幅の画面例は、日本語で設定を変えた標準モデルです。<br>実際のアバターの見え方は体格や衣装で変わります。動作中の接触や接地は動画と数値でも確認してください。</aside>
+<aside>各写真は動きの例を選んだときの見せ場です。頭が大きい体型では土下座の「頭の余裕」を自動で増やします。クリックすると元のサイズで開きます。PCとスマホ幅の画面例は、日本語で設定を変えた標準モデルです。<br>実際のアバターの見え方は体格や衣装で変わります。動作中の接触や接地は動画と数値でも確認してください。</aside>
 <script>
 const groups=[
  ['会話とリアクション','手の位置と顔の重なりを比較',[
   ['wave','手振り','左右・速さ'],['bow','お辞儀','深さ・速さ'],['present','片手で案内','左右・高さ'],['welcome','両腕で迎える','腕の幅'],['cheer','バンザイ','腕の幅']]],
  ['待機と移動','腰の高さ、膝と手の距離、足元を比較',[
-  ['standing','立ち待機','呼吸・腕'],['crouch','しゃがみ','深さ・呼吸・腕'],['walk','忍び足','足の高さ・腕'],['bounce','屈伸','回数・速さ ほか']]]
+  ['standing','立ち待機','呼吸・腕'],['crouch','しゃがみ','深さ・呼吸・腕'],['walk','忍び足','足の高さ・腕'],['bounce','屈伸','回数・速さ ほか']]],
+ ['リズムと全身の動き','腰の移動、左右の腕の高さ、床との接触を比較',[
+  ['dance','ダンス','振り幅・速さ・腕'],['vertical','上下に揺れる','振り幅・速さ・腕'],['lateral','左右に揺れる','振り幅・速さ・腕'],['dogeza','土下座','深さ・速さ・頭の余裕'],['compose','自由合成','上下・左右・腕 ほか']]]
 ]
 const avatars=['A01','A02','A03']
 let n=0
@@ -57,6 +59,7 @@ function show(view){
 }
 for(const [name,tip,rows] of groups){
  const section=document.createElement('section')
+ section.dataset.group=rows[0][0]
  section.innerHTML=`<div class="top"><h2>${name}</h2><p>${tip}</p></div><div class="grid" style="--cols:${rows.length}"></div>`
  for(const [id,label,controls] of rows){
   const card=document.createElement('article')

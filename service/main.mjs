@@ -28,16 +28,21 @@ function compile(text){
 }
 function controls(){
  $('generate').disabled=busy||!draft?.intent
- $('create-label').textContent=draft?.source==='suggestion'?'この候補で作る':'モーションを作る'
+ $('create-label').textContent=busy?'生成中…':'モーションを生成'
  prompt.disabled=$('teach').disabled=busy
  $('undo').disabled=busy||!(dirty?generated:previous.length)
  $('undo').textContent=dirty&&generated?'入力を戻す':'元に戻す'
  $('save').disabled=busy||dirty||!generated
  $('photo').disabled=$('peak').disabled=$('save').disabled
  for(const b of $('samples').children)b.setAttribute('aria-pressed',b.dataset.motion===draft?.intent?.motion)
- for(const b of document.querySelectorAll('#options button,#samples button'))b.disabled=busy
+ for(const b of document.querySelectorAll('#options button,#options input,#samples button'))b.disabled=busy
 }
 const tips={
+ compose:'左右と上下を別々に調整できます。腕の「連動」はリズムに合わせて動きます。',
+ dance:'左右に重心を移しながら4拍で踊ります。振り幅と速さは別々に変えられます。',
+ lateral:'正面で左右の振り幅を確認できます。足をつけたまま体重を移します。',
+ vertical:'横から見ると腰の上下と膝の動きが分かります。',
+ dogeza:'膝をついた姿勢から始まります。横から床との重なりを見て、頭が沈む場合は「頭の余裕」を多めにしてください。',
  bow:'横から見ると、背中の傾きと手の位置を比べられます。',
  welcome:'斜めから見ると、手が胴体に重なる位置が分かります。',
  cheer:'頭の大きなアバターは腕の幅を広くすると手が見えやすくなります。',
@@ -49,11 +54,11 @@ const tips={
 function adjust(){
  const {intent,source,error}=draft
  const suggested=source==='suggestion'
- $('name').textContent=intent?names[intent.motion]+'の調整':'動きの調整'
+ $('name').textContent=intent?.motion==='compose'?'動きの組み合わせ':intent?names[intent.motion]+'の調整':'動きの調整'
  $('source').hidden=!intent||!dirty
  $('source').textContent=suggested?'AIの候補':'入力中'
  $('correct').hidden=!(error||suggested)||!prompt.value.trim()
- $('hint').textContent=error||(suggested?'動きと調整値を推定しました。設定を確認して作成してください。':'')
+ $('hint').textContent=error||(suggested?'入力から推定した設定です。生成前にも変更できます。':'')
  $('options').replaceChildren()
  $('review-tip').textContent=intent?tips[intent.motion]:''
  if(!intent)return
@@ -62,48 +67,66 @@ function adjust(){
   $('review-tip').textContent=side+'手を使います。「'+side+'前」と「'+side+'横」で'+
    (intent.motion==='wave'?'顔や髪との重なりを確認できます。':'手のひらの高さと向きを確認できます。')
  }
- for(const {label,key,options,defaultValue,mentioned} of prioritize(intent,draft.text,suggested)){
+ for(const {label,key,options,defaultValue,mentioned,min,max,step} of prioritize(intent,draft.text,suggested)){
   const line=document.createElement('div'),group=document.createElement('div')
   line.className='setting'+(mentioned?' mentioned':'')
   line.dataset.key=key
   line.textContent=label
   group.className='group';group.role='group';group.setAttribute('aria-label',label)
-  for(const {value,label:title} of options){
+  const change=value=>{
+   const next=applyChanges(intent,{[key]:value})
+   if(suggested&&dirty){
+    draft={...draft,intent:next};adjust();controls()
+   }else{
+    draft={intent:next,text:draft.text,source:'direct'}
+    generate()
+   }
+  }
+  if(!options){
+   const slider=document.createElement('input'),output=document.createElement('output')
+   Object.assign(slider,{type:'range',min,max,step,value:intent[key]??defaultValue})
+   slider.setAttribute('aria-label',label)
+   slider.oninput=()=>{
+    output.textContent=slider.value+(key==='bpm'?' BPM':'%')
+    slider.setAttribute('aria-valuetext',output.textContent)
+   }
+   slider.oninput()
+   slider.onchange=()=>change(Number(slider.value))
+   group.classList.add('slider')
+   group.append(slider,output)
+  }
+  for(const {value,label:title} of options??[]){
    const button=document.createElement('button')
    button.textContent=title
    button.setAttribute('aria-pressed',(intent[key]??defaultValue)===value)
-   button.onclick=()=>{
-    const next=applyChanges(intent,{[key]:value})
-    // Suggestions remain editable until explicitly confirmed. Never bake a
-    // classifier guess just because the user adjusted a setting.
-    if(suggested&&dirty){
-     draft={...draft,intent:next};adjust();controls()
-    }else{
-     draft={intent:next,text:draft.text,source:'direct'}
-     generate()
-    }
-   }
+   button.onclick=()=>change(value)
    group.append(button)
   }
   line.append(group);$('options').append(line)
  }
 }
-function edit(){
+function edit(fromLink=false){
  if(busy)return
  dirty=true
  const text=prompt.value
  draft={...readRequest(text,generated?.intent,lessons),text}
+ if(!fromLink&&draft.intent?.motion==='dogeza'&&show.largeHead&&draft.intent.headroom==null&&
+    !/余裕を戻|標準/.test(text)){
+  draft.intent={...draft.intent,headroom:'extra'}
+ }
  adjust();controls()
  status(generated?'プレビュー中　'+describe(generated.intent)+'（変更前）':'希望の動きを選んでください。')
 }
 function ready(){
  const warning=generated.intent.motion==='walk'?'　移動用の試作です。2 m/s固定では体格により足が滑ります。':''
- status('3体格で検査済み ・ '+generated.seconds+'秒 / 1周期'+(generated.issues.length?'　注意 '+generated.issues.join('、'):'')+warning)
+ const issues=generated.intent.motion==='dogeza'?'　膝の深い曲げに注意。体型によって手や腹が床に沈みます。':
+  generated.issues.length?'　注意 '+generated.issues.join('、'):''
+ status('自作骨格3サイズで検査 ・ '+Number(generated.seconds.toFixed(2))+'秒 / 1周期'+issues+warning)
 }
 function showResult(){
  dirty=false
  draft={intent:generated.intent,text:generated.text,source:'direct'}
- prompt.value=describe(generated.intent)
+ prompt.value=generated.text
  adjust();ready();controls()
 }
 async function generate(undo=false){
@@ -117,10 +140,11 @@ async function generate(undo=false){
   await show.load(result)
   if(undo)previous.pop()
   else if(last&&describe(last)!==request){
-   previous.push(last)
+   previous.push({intent:last,text:generated.text})
    if(previous.length>20)previous.shift()
   }
   generated={...result,text:draft.text}
+  $('more-samples').open=false
   showResult()
   history.replaceState(null,'',encodeDraft(result.intent))
  }catch(e){
@@ -128,13 +152,14 @@ async function generate(undo=false){
   status(e.message+'。設定を変えてください。'+(last?' 表示中の動きは変更されていません。':''),true)
  }finally{busy=false;controls()}
 }
-function loadText(text){
+function loadText(text,fromLink=false){
  prompt.value=text
- edit()
+ edit(fromLink)
  return generate()
 }
-for(const [motion,name] of Object.entries({wave:'手を振る',bow:'お辞儀',present:'案内',welcome:'迎える',cheer:'バンザイ',standing:'立ち待機',crouch:'しゃがみ',walk:'忍び足',bounce:'屈伸'})){
- const text=motion==='bounce'?'ゆっくり2回屈伸':names[motion]
+const example='左腕を前に、右手を上げて、音楽に合わせて激しく踊る'
+for(const [motion,name] of Object.entries({compose:'自由合成',dance:'ダンス',vertical:'上下',lateral:'左右',dogeza:'土下座',wave:'手を振る',bow:'お辞儀',present:'案内',welcome:'迎える',cheer:'バンザイ',standing:'立ち待機',crouch:'しゃがみ',walk:'忍び足',bounce:'屈伸'})){
+ const text=motion==='compose'?example:motion==='bounce'?'ゆっくり2回屈伸':names[motion]
  const b=document.createElement('button')
  b.dataset.motion=motion
  b.type='button';b.textContent=name;b.onclick=()=>loadText(text)
@@ -142,9 +167,9 @@ for(const [motion,name] of Object.entries({wave:'手を振る',bow:'お辞儀',p
 }
 $('undo').onclick=()=>{
  if(dirty&&generated){showResult();return}
- const intent=previous.at(-1)
- if(!intent)return
- draft={intent,text:describe(intent),source:'direct'}
+ const prior=previous.at(-1)
+ if(!prior)return
+ draft={...prior,source:'direct'}
  generate(true)
 }
 $('form').onsubmit=e=>{e.preventDefault();generate()}
@@ -152,10 +177,10 @@ prompt.oninput=e=>{
  if(!e.isComposing)edit()
  else{
   dirty=true;draft=null;controls()
-  for(const button of document.querySelectorAll('#options button'))button.disabled=true
+  for(const button of document.querySelectorAll('#options button,#options input'))button.disabled=true
  }
 }
-prompt.oncompositionend=edit
+prompt.oncompositionend=()=>edit()
 function download(blob,filename){
  const url=URL.createObjectURL(blob),link=document.createElement('a')
  link.download=filename;link.href=url;link.click()
@@ -178,7 +203,7 @@ $('photo').onclick=async()=>{
 notebook($,lessons,()=>{if(dirty)edit()},download)
 function loadLink(){
  if(busy)return
- try{return loadText(location.hash?decodeDraft(location.hash):'ゆっくり2回屈伸')}
+ try{return loadText(location.hash?decodeDraft(location.hash):example,!!location.hash)}
  catch(e){
   prompt.value='';edit()
   status(e.message+'。例から作り直せます。',true)

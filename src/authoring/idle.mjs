@@ -7,6 +7,7 @@ import {clamp,finite} from './math.mjs'
 import {lerpFrame,resolveKey} from './clip.mjs'
 import {sampleGait,gaitLoopErrors} from './gait.mjs'
 import {mergeKey} from './merge-key.mjs'
+import {dogezaWeight,sampleDogeza} from './dogeza.mjs'
 export {mergeKey}
 
 const TAU=Math.PI*2
@@ -23,6 +24,7 @@ export function breathCurve(u,inhaleShare=.42){
 /** Layer weights at loop time t (seconds). Every period must divide the loop duration. */
 export function idleWeights(clip,t){
  const I=clip.idle,D=finite(I.duration,8),time=((t%D)+D)%D
+ if(I.dogeza)return {time,breath:dogezaWeight(time/D),sway:.5}
  let breath=0
  if(I.breath){
   const p=finite(I.breath.period,4),depths=I.breath.depths?.length?I.breath.depths:[1]
@@ -36,6 +38,7 @@ export function idleWeights(clip,t){
 
 /** Check that every layer closes on the loop (periods divide the duration, breath depths fit). */
 export function idleLoopErrors(clip){
+ if(clip.idle?.dogeza&&(clip.idle.gait||clip.idle.sway||!clip.idle.breath?.key))return ['dogeza needs a bow key, without gait or sway']
  if(clip.idle?.gait!==undefined)return gaitLoopErrors(clip)  // a walk cycle (see gait.mjs)
  const I=clip.idle,D=finite(I?.duration,0),errors=[]
  if(!(D>0))errors.push('idle.duration must be > 0')
@@ -75,6 +78,7 @@ function addDelta(target,a,b,w){
 export function sampleIdle(clip,info,t){
  if(clip.idle.gait)return sampleGait(clip,info,t)
  const k=idleKeys(clip,info),w=idleWeights(clip,t)
+ if(clip.idle.dogeza)return sampleDogeza(k,w,clip.idle.duration,lerpFrame)
  let frame=k.from&&k.to?lerpFrame(k.from,k.to,w.sway):structuredClone(k.base)
  if(k.inhale&&w.breath){
   frame=addDelta(frame,k.base,k.inhale,w.breath)

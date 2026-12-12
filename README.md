@@ -4,7 +4,7 @@ VRMアバターの待機・歩行をVRMAに書き出し、全身の動作や乗�
 
 **[目的別の入口](docs/START.md)** から、使う画面、編集するJSON、検査コマンドを選べます。
 
-[Motion Note](http://127.0.0.1:5228/service/) で「左手をゆっくり振って」「深くお辞儀」など9種類の動作を調整して、写真とVRMAを保存できます。[ポーズ比較とUIの検査手順](docs/experiments/social-poses-2026-12-12.md)
+[Motion Note を開く](https://tom7x7.github.io/xrift-avatar-pose-control/)。「左腕を前に、右手を上げて、音楽に合わせて激しく踊る」のような日本語から動きを作り、部位やテンポを調整して写真とVRMAを保存できます。[学習と検査の記録](docs/experiments/free-motion-colab-2026-12-12.md)・[ローカル版](http://127.0.0.1:5228/service/)
 
 [日本語入力・連打](http://127.0.0.1:5228/idle.html?preset=ttm) はブラウザで「ゆっくり3回屈伸」などの短い指示からVRMAを作成。CLI は `npm run -s ttm -- "ゆっくり3回屈伸" --json`。[対応表現・検査範囲](docs/experiments/ttm-2026-12-12.md)。
 

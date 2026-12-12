@@ -53,7 +53,7 @@ function checkedText(text){
  // Check the whole phrase before extracting settings. Otherwise a one-arm
  // request such as 「片手を広げて」 could silently become a two-arm operation.
  if(/頭|目線|視線|首を|顔を|頷|うなず|振り向|寝そべ|あいさつ|挨拶|お茶を飲/.test(s))return ''
- if(/[片左右](?:腕|手|足|膝|ひざ)|指[差さ]|手[をは](?:合わ|重ね|たた|叩|つな|腰|胸)|腕を組/.test(s))return ''
+ if(/[片左右](?:腕|手|足|脚|膝|ひざ)|指[差さ]|手[をは](?:合わ|重ね|たた|叩|つな|腰|胸)|腕を組/.test(s))return ''
  if(/(?:腕|手|脇)(?:は|を)?(?:閉|下ろ|戻|たた|畳|引|上げ|挙げ|体に|体の前|くっつ)/.test(s))return ''
  if(/後ろ[にへ歩]|後退|後ずさ|横移動|[左右]に曲が|その場で回/.test(s))return ''
  // Treat a trailing question mark as politeness. Sentence breaks are allowed

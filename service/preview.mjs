@@ -36,15 +36,16 @@ export function preview($){
  const loader=new GLTFLoader(manager).register(p=>new VRMLoaderPlugin(p)).register(p=>new VRMAnimationLoaderPlugin(p))
  const standard=robot()
  let actor=standard,height=1.77,angle=0,mixer,animation,action,t=0,playing=true,loop=true
- let peakTime=0,raised=false,atPeak=false,motion
+ let peakTime=0,raised=false,atPeak=false,motion,largeHead=false
  scene.add(actor.scene)
  function view(a){
   angle=a
   for(const b of $('views').children)b.setAttribute('aria-pressed',Number(b.dataset.angle)===a)
-  const r=a*Math.PI/180,d=height*(el.clientHeight<430?2.95:2.68)*Math.max(1,.91/camera.aspect)*(raised?1.13:1)
-  const y=height*(raised?.555:.49)
-  controls.target.set(0,y,0)
-  camera.position.set(d*Math.sin(r),y+.12*d,d*Math.cos(r))
+  const kneel=motion==='dogeza'
+  const r=a*Math.PI/180,d=height*(el.clientHeight<430?2.95:2.68)*Math.max(1,.91/camera.aspect)*(kneel?.85:raised?1.13:1)
+  const y=height*(kneel?.32:raised?.555:.49),z=kneel?height*.075:0
+  controls.target.set(0,y,z)
+  camera.position.set(d*Math.sin(r),y+(kneel?.16:.12)*d,z+d*Math.cos(r))
   controls.update()
  }
  controls.addEventListener('start',()=>{for(const b of $('views').children)b.setAttribute('aria-pressed',false)})
@@ -87,6 +88,10 @@ export function preview($){
    fill.intensity=robotLight?1.65:1.5
    fill.groundColor.setHex(robotLight?0xc6d5ff:0x8a8f99)
    height=actor===standard?1.77:Math.max(.3,new T.Box3().setFromObject(actor.scene).max.y)
+   // Estimate once, in the imported rest pose. Hair and headwear also count
+   // toward the clearance a kneeling bow may need.
+   const head=actor.humanoid.getNormalizedBoneNode('head')
+   largeHead=!robotLight&&!!head&&head.getWorldPosition(new T.Vector3()).y/height<.75
    view(angle)
   }
   animation=anim
@@ -141,7 +146,7 @@ export function preview($){
   bind(actor,anim);t=0;peakTime=peak;motion=intent.motion
   if(compare)seek(peakTime)
   else pause(false)
-  raised=intent.motion==='cheer'||intent.motion==='wave'
+  raised=intent.motion==='cheer'||intent.motion==='wave'||intent.leftArm==='up'||intent.rightArm==='up'
   if($('views').querySelector('[aria-pressed="true"]'))view(angle)
   if(!$('file').disabled)$('choose').disabled=false
  }
@@ -157,5 +162,5 @@ export function preview($){
   ctx.drawImage(renderer.domElement,0,0)
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('PNG')),'image/png'))
  }
- return {load,peak:()=>{atPeak=true;seek(peakTime)},photo}
+ return {load,peak:()=>{atPeak=true;seek(peakTime)},photo,get largeHead(){return largeHead}}
 }

@@ -128,7 +128,7 @@ export function summarize(frames,thresholdsIn=DEFAULT_THRESHOLDS){
  const both=(stem,pick,set=full)=>{const a=worst('left'+stem,pick,set),b=worst('right'+stem,pick,set);if(a.value==null)return b;if(b.value==null)return a;return pick(a.value,b.value)===a.value?{...a,side:'left'}:{...b,side:'right'}}
  const absMax=stem=>{const a=worst('left'+stem,Math.max),b=worst('left'+stem,Math.min),c=worst('right'+stem,Math.max),d=worst('right'+stem,Math.min);return [a,b,c,d].filter(x=>x.value!=null).reduce((m,x)=>m.value==null||Math.abs(x.value)>Math.abs(m.value)?x:m,{value:null})}
  const fast=new Set(Object.keys(thresholds.fastPhases??{})),slow=frames.filter(f=>!fast.has(f.phase))
- const neck=[worst('neckTwistDeg',Math.max),worst('neckTwistDeg',Math.min)].filter(x=>x.value!=null).reduce((m,x)=>Math.abs(x.value)>Math.abs(m.value??0)?x:m,{value:null,at:null})
+ const neck=[worst('neckTwistDeg',Math.max),worst('neckTwistDeg',Math.min)].filter(x=>x.value!=null).reduce((m,x)=>m.value==null||Math.abs(x.value)>Math.abs(m.value)?x:m,{value:null,at:null})
  const ext=both('WristFlexDeg',Math.min),flex=both('WristFlexDeg',Math.max)
  const rows=[
   ['wristExtensionDeg',ext.value==null?null:-ext.value,ext.at,'max'],

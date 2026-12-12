@@ -17,6 +17,11 @@ assert.ok(!values.photosOnly||values.vrm.length,'Choose an approved local avatar
 const url=new URL(values.url)
 assert.ok(['127.0.0.1','localhost','[::1]'].includes(url.hostname)&&url.protocol==='http:'&&!url.username&&!url.password)
 const cases=[
+ ['dance','腕を広げて激しく速くダンス','intensity pace arms',{arms:'open',intensity:'strong',pace:'fast'}],
+ ['vertical','ゆっくり大きく上下に揺れる','intensity pace arms',{intensity:'strong',pace:'slow'}],
+ ['lateral','小さく左右に揺れる','intensity pace arms',{intensity:'soft'}],
+ ['dogeza','頭に余裕をもって深くゆっくり土下座','depth pace headroom',{depth:'low',pace:'slow',headroom:'extra'}],
+ ['compose','右手を上げたまま、ゆっくり左右に揺れる','sway dip bpm leftArm rightArm turn',{rightArm:'up'}],
  ['wave','左手をゆっくり振って','side pace',{side:'left',pace:'slow'}],
  ['bow','深くゆっくりお辞儀','depth pace',{depth:'low',pace:'slow'}],
  ['present','左手で高めに案内','side height',{side:'left',height:'high'}],
@@ -54,6 +59,8 @@ async function save(button,path){
  }else assert.equal(data.subarray(0,4).toString(),'glTF')
 }
 async function select(id){
+ const more=$('#more-samples:not([open]) > summary')
+ if(await more.count())await more.click()
  await $('#samples [data-motion="'+id+'"]').click()
  await ready()
  assert.equal(state().get('motion'),id)
@@ -69,9 +76,30 @@ async function peak(){
 async function verifyFields(fields){
  const actual=await $('#options .setting').evaluateAll(rows=>rows.map(r=>r.dataset.key))
  assert.deepEqual(actual.sort(),fields.split(' ').sort())
- assert.equal(await $('#options [aria-pressed=true]').count(),actual.length)
+ const ranges=await $('#options input[type=range]').evaluateAll(sliders=>sliders.map(s=>s.closest('.setting').dataset.key))
+ assert.deepEqual(ranges.sort(),actual.includes('bpm')?['bpm','dip','sway']:[])
+ for(const key of actual.filter(k=>!ranges.includes(k))){
+  assert.equal(await $('#options [data-key="'+key+'"] button[aria-pressed=true]').count(),1,key)
+ }
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth||
   [...document.querySelectorAll('#options button,#samples button,#views button')].some(e=>e.scrollWidth>e.clientWidth+1)),false)
+}
+async function adjustComposition(){
+ const before=state()
+ assert.ok(Number(before.get('sway'))>0)
+ const bpm=Number(before.get('bpm'))
+ assert.ok(bpm>=75&&bpm<105)
+ for(const key of ['sway','dip','bpm']){
+  const slider=$('#options [data-key="'+key+'"] input[type=range]')
+  const current=Number(await slider.inputValue())
+  const delta=current===Number(await slider.getAttribute('max'))?-1:1
+  await slider.press(delta<0?'ArrowLeft':'ArrowRight')
+  await page.waitForFunction(([k,v])=>new URLSearchParams(location.hash.slice(1)).get(k)===String(v),[key,current+delta],{timeout:18000})
+  await ready()
+  assert.equal(Number(await slider.inputValue()),current+delta)
+  assert.equal(state().get('rightArm'),'up')
+  assert.equal(await $('#play').getAttribute('aria-label'),'再生')
+ }
 }
 async function sheet(){
  const dest=join(out,'review.html')
@@ -88,7 +116,16 @@ async function sheet(){
   })
   assert.equal(new Set(images).size,cases.length*3)
   for(const [id] of cases)for(const n of [1,2,3])assert.ok(images.includes('A0'+n+'-'+id+'-'+view+'.png'))
-  await local.screenshot({path:join(out,'photos-'+view+'.png'),clip:{x:0,y:0,width:1440,height:await local.locator('section').first().evaluate(e=>Math.ceil(e.getBoundingClientRect().bottom+12))}})
+  for(const [group,prefix] of [['wave','photos'],['dance','new']]){
+   await local.locator('section').evaluateAll((sections,id)=>{
+    for(const s of sections)s.hidden=s.dataset.group!==id
+   },group)
+   const section=local.locator('section:visible')
+   assert.equal(await section.locator('img').count(),15)
+   const height=await section.evaluate(e=>Math.ceil(e.getBoundingClientRect().bottom+12))
+   await local.screenshot({path:join(out,prefix+'-'+view+'.png'),clip:{x:0,y:0,width:1440,height}})
+  }
+  await local.locator('section').evaluateAll(sections=>{for(const s of sections)s.hidden=false})
   await local.screenshot({path:join(out,'all-'+view+'.png'),fullPage:true})
  }
  await local.setViewportSize({width:390,height:844})
@@ -125,9 +162,10 @@ try{
       const preview=box('.stage'),fields=box('#options')
       return preview.top>=0&&preview.bottom<=fields.top&&fields.bottom<=window.innerHeight
      }),motion+' preview and adjustments must be visible together')
-     if(motion==='bounce'||motion==='wave')await page.screenshot({path:join(out,'editing-'+motion+'.png')})
+     if(['bounce','wave','compose','dance','dogeza'].includes(motion))await page.screenshot({path:join(out,'editing-'+motion+'.png')})
     }
     if(viewport===desktop)await save('#save',motion+'.vrma')
+    if(motion==='compose')await adjustComposition()
     checks.push({motion,width:viewport.width,t})
     console.log('ok',motion,viewport.width,t)
    }
@@ -171,7 +209,7 @@ try{
     assert.equal(await $('#views [aria-pressed=true]').getAttribute('data-angle'),String(angle))
     await save('#photo',prefix+'-'+motion+'-'+view+'.png')
    }
-   checks.push({avatar:prefix,motion,t})
+   checks.push({avatar:prefix,motion,t,settings:Object.fromEntries(state())})
    console.log('photo',prefix,motion,t)
   }
   await $('#reset').click()

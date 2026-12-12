@@ -4,11 +4,11 @@
 
 ## 今すぐ試せる範囲
 
-仮称 Motion Note。[入力に応じた調整と学習](../experiments/motion-note-2026-12-12.md) を試作。短い日本語から9動作を選び、調整・再生・写真とVRMAの保存までWeb単独で行える。[会話とリアクションの5動作](../experiments/social-poses-2026-12-12.md)は日本語の規則で解釈する。従来の4動作は[Colabで学習したモデル](../experiments/motion-parameters-colab.md) が動作と6種類の調整値を提案し、回数は明記された値を読む。[端末内の学習器](../experiments/motion-learner.md) は従来の4動作について利用者が教えた言い換えを扱う。未知の動きの自動生成、手持ちVRMAの再編集、一般公開、XRiftへの登録は未実装。
+[Motion Note](https://tom7x7.github.io/xrift-avatar-pose-control/) は日本語から動きを作り、調整・再生・写真とVRMAの保存までWeb単独で行う。[Colabで学習したモデルと自由合成](../experiments/free-motion-colab-2026-12-12.md)で左右の腕や腰の動き、テンポを組み合わせる。[会話とリアクション](../experiments/social-poses-2026-12-12.md)や土下座にも対応。待機・歩き・屈伸は[従来のモデル](../experiments/motion-parameters-colab.md)と[端末内の言い換え学習](../experiments/motion-learner.md)を併用。任意の全身軌道の学習、手持ちVRMAの再編集、XRiftへの登録は未実装。
 
 「腕を横に広げて、のんびり浅めに3回スクワット」と入力すると、屈伸の腕・速さ・深さ・回数が入力済みの候補になる。MCPでも `motion_suggest({text})` で同じ提案を得て、利用者の確認後に `draft` を `motion_preview` に渡せる。ブラウザに保存した個人の教材はMCPへ渡さない。
 
-「腰を落としてじっとしていたい」と入力し、しゃがみ待機の候補が出たら深さと呼吸を選んで「この候補で作る」。新しい言い方は「AIに教える」で保存できる。保存先は同じブラウザ、同じサイト（ポート番号を含む）。「未対応のリクエスト」は開発候補として分けて記録する。選んだ例文をJSONに書き出すときは原文が入るので、共有前に内容を確認する。
+「腰を落としてじっとしていたい」と入力し、しゃがみ待機の候補が出たら深さと呼吸を選んで「モーションを生成」。新しい言い方は「AIに教える」で保存できる。保存先は同じブラウザ、同じサイト（ポート番号を含む）。「未対応のリクエスト」は開発候補として分けて記録する。選んだ例文をJSONに書き出すときは原文が入るので、共有前に内容を確認する。
 
 - Webのみならルートで `npm ci`、`npm run dev` 後に [制作画面](http://127.0.0.1:5228/service/) を開く。単体配信用は `npm run build:service` で生成する `artifacts/motion-note/`。ルートで配信する。再ビルド時はこの出力先を初期化する。
 - [任意のMCPツール](../../integrations/mcp/README.md) は `motion_options` で対応項目を確認し、`motion_preview` で候補を作り、`motion_adjust` で部分修正する。別途 `npm ci --prefix integrations/mcp` で用意。`npm test --prefix integrations/mcp` で検証する。標準入出力で動かし、Webの依存関係には加えない。クライアントに登録する場合の設定例を示す。`args` は手元の絶対パスに合わせる。

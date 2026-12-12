@@ -1,0 +1,20 @@
+[
+  ["右手は頭の上、左手は前に出して、顔だけ左を向けてくれる？", {"motion":"compose","rightArm":"up","leftArm":"front","turn":1}],
+  ["左腕を真横に伸ばしたまま、腰を左右に大きく振ってほしいな", {"motion":"compose","leftArm":"open","sway":"large"}],
+  ["両腕を上げた格好でちょこっと上下に弾んで。テンポはゆっくりで", {"motion":"compose","leftArm":"up","rightArm":"up","dip":"small","bpm":"slow"}],
+  ["右を向いて左手を高く上げて、右腕は下ろしといてね", {"motion":"compose","turn":-1,"leftArm":"up","rightArm":"down"}],
+  ["腰を上下にも左右にも動かしながら、両手を前に突き出す感じで", {"motion":"compose","leftArm":"front","rightArm":"front","sway":"on","dip":"on"}],
+  ["両腕を横に開いて正面を見たまま、速いテンポで腰を上下させたい", {"motion":"compose","leftArm":"open","rightArm":"open","turn":0,"bpm":"fast","dip":"on"}],
+  ["左手は下に、右手は横に伸ばして、体を少しだけ左右に揺らしてみて", {"motion":"compose","leftArm":"down","rightArm":"open","sway":"small"}],
+  ["上半身は右腕を前、左腕を上にしてね。腰の上下は思いっきり大きく！", {"motion":"compose","rightArm":"front","leftArm":"up","dip":"large"}],
+  ["顔を右に向けつつ両腕をだらんと下げて、ゆっくり横揺れして", {"motion":"compose","turn":-1,"leftArm":"down","rightArm":"down","bpm":"slow","sway":"on"}],
+  ["右手を上にピンと伸ばして、横揺れはゼロで縦にノってほしい", {"motion":"compose","rightArm":"up","sway":"off","dip":"on"}],
+  ["左腕は前に伸ばして右腕は横。顔は左向きで、テンポはかなり速めがいい", {"motion":"compose","leftArm":"front","rightArm":"open","turn":1,"bpm":"fast"}],
+  ["両手を上げて、左右には派手に揺れて、上下の動きはほんのちょっとにして", {"motion":"compose","leftArm":"up","rightArm":"up","sway":"large","dip":"small"}],
+  ["右手を上げて左手を前に出すのだけはやめてね", null],
+  ["顔を左に向けながら横に揺れる動きはしないでほしい", null],
+  ["両手を前に伸ばして、その場でバク転を決めて", null],
+  ["顔だけ右向きで、左手の指でハートを作って", null],
+  ["まず右腕を上げて、そのあと左腕を上げて、最後に両方下ろして", null],
+  ["大きく横揺れを二回やったら土下座に移ってくれる？", null]
+]

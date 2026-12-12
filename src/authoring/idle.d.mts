@@ -4,6 +4,8 @@ export interface IdleSpec{
  fps?:number
  /** Reuse the recorded first pose for the final sample. Always enabled for gait. */
  repeatFirstFrame?:boolean
+ /** Kneeling cycle, including the bow hold and fixed knee contacts. */
+ dogeza?:boolean
  base:string
  breath?:{key:string;period?:number;inhaleShare?:number;depths?:number[]}
  sway?:{from:string;to:string;period?:number;amount?:number;phase?:number}

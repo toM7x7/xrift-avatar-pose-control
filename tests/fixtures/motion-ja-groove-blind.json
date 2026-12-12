@@ -1,0 +1,17 @@
+[
+ ["曲に合わせて楽しく踊ってほしい",{"motion":"dance"}],
+ ["両腕を広げながらゆったりダンスして",{"motion":"dance","arms":"open","pace":"slow"}],
+ ["テンポ速めで激しく踊ってみて",{"motion":"dance","pace":"fast","intensity":"strong"}],
+ ["ちょっと控えめにダンスしてくれる？",{"motion":"dance","intensity":"soft"}],
+ ["その場で上下にノッてる感じで",{"motion":"vertical"}],
+ ["腕を広げて体を上下に大きく揺らして",{"motion":"vertical","arms":"open","intensity":"strong"}],
+ ["小刻みに速く縦に揺れて",{"motion":"vertical","intensity":"soft","pace":"fast"}],
+ ["ゆっくり上下にリズムを取ってみて",{"motion":"vertical","pace":"slow"}],
+ ["横にゆらゆらしてみて",{"motion":"lateral"}],
+ ["両手を広げて左右に激しく揺れてほしい",{"motion":"lateral","arms":"open","intensity":"strong"}],
+ ["左右に少しだけ体重移動、テンポはゆっくり",{"motion":"lateral","intensity":"soft","pace":"slow"}],
+ ["体を素早く右へ左へ揺らして",{"motion":"lateral","pace":"fast"}],
+ ["激しいダンスはやめといて",null],
+ ["横揺れしながら一回転ジャンプ",null],
+ ["上下にノったあとで左右に振って",null]
+]

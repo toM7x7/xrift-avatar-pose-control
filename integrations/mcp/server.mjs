@@ -17,15 +17,15 @@ if(!['http:','https:'].includes(origin.protocol)||origin.username||origin.passwo
 // available fields depends on the draft and is checked again by the editor.
 const settings={},patch={}
 for(const motion of Object.keys(names)){
- for(const {key,label,options} of adjustmentFields({motion})){
-  const values=options.map(o=>o.value).filter(v=>v!==null)
-  const field=z.literal(values).describe(label)
+ for(const {key,label,options,min,max} of adjustmentFields({motion})){
+  const field=(options?z.literal(options.map(o=>o.value).filter(v=>v!==null)):
+   z.number().int().min(min).max(max)).describe(label)
   settings[key]=field.optional()
   patch[key]=field.nullable().optional()
  }
 }
 const draftSchema=z.strictObject({motion:z.enum(Object.keys(names)),...settings})
-const server=new McpServer({name:'motion-note',version:'0.4.0'})
+const server=new McpServer({name:'motion-note',version:'0.5.0'})
 const learner=createLearner()
 function tool(name,title,description,inputSchema,run){
  server.registerTool(name,{title,description,inputSchema,
@@ -48,7 +48,7 @@ function preview(draft){
 }
 
 tool('motion_options','対応する動作と調整項目を調べる',
- '空の引数で動作一覧。motion または前回の draft を渡すと、その動作で選べる値と既定値を返す。未知の動作や否定を別の動作に置き換えない。',
+ '空の引数で動作一覧。motion または前回の draft を渡すと、選択肢または数値範囲と既定値を返す。compose は左右・上下・テンポ・左右の腕・顔の向きを個別指定。未知の動作や否定を別の動作に置き換えない。',
  draftSchema.partial({motion:true}),draft=>{
   if(!Object.keys(draft).length)return {motions:names}
   describe(draft)
@@ -64,7 +64,7 @@ tool('motion_suggest','日本語から動作と調整値を提案',
  })
 
 tool('motion_preview','Motion Note でVRMA候補を確認',
- '動作を検査し、Webで開くリンクと修正用の draft を返す。walk はしゃがみ歩き、bounce は屈伸。対応項目は motion_options で確認。保存は利用者がWebで行う。',
+ '動作を検査し、Webで開くリンクと修正用の draft を返す。walk はしゃがみ歩き、bounce は屈伸。dance・vertical・lateral は振り幅と速さを別々に指定できる。対応項目は motion_options で確認。保存は利用者がWebで行う。',
  draftSchema,preview)
 
 tool('motion_adjust','設定を部分修正して再検査',
