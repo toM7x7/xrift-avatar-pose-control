@@ -4,6 +4,7 @@ import model from './motion-note-ja-v1.json' with {type:'json'}
 import {modifiers} from './modifiers.mjs'
 import {suggestParameters} from './parameter-model.mjs'
 import {hasMotionStyle,suggestFreeMotion} from './motion-language.mjs'
+import {moodSuggestion} from './mood.mjs'
 import {socialNames,socialCues} from '../src/authoring/social-intent.mjs'
 import {dynamicNames,dynamicCues} from '../src/authoring/dynamic-intent.mjs'
 
@@ -43,6 +44,6 @@ export function readRequest(text,current,learner){
  }
  if(hasMotionStyle(value))return {error:'動き方を1つ選び、腕の向きや腰の動きを指定してください。'}
  const intent=suggestParameters(model,value,learner)
- if(!intent)return {error:'まだ動きに変換できません。腕の向き、腰の揺れ、速さなどを指定してください。'}
+ if(!intent)return moodSuggestion(value,learner)??{error:'まだ動きに変換できません。腕の向き、腰の揺れ、速さなどを指定してください。'}
  return {intent,source:'suggestion'}
 }

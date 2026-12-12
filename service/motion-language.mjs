@@ -8,6 +8,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,Math.round(v)))
 const sequence=/から|終わ|その後|あとで|後で|後に|たあと|次に|次は|それから|[→/]|または|それとも|もしくは|代わり|交互|順番|して[、,]?から|続けて/
 const invalid=/無い|ない|やめ|やらず|しなく|なくて|不要|キャンセル|しな[いく]|しません|[らまけれせがかず]ず|ずに|振るな|上げるな|するな|禁止|しちゃだめ|嫌|パス|無し|なし|ダメ|違う|以外|止めて|中止|取消|しない|ジャンプ|飛[ぶんび]|跳[ぶんびね]|前転|後転|バク転|回転|拍手|走[るっり]|片足|逆立ち|転が|側転|宙返り|ターン|ブレイクダンス|バレエ|寝[るて]|ピース|片膝|蹴|パンチ|キック|スピン|スキップ|ムーンウォーク|回って|転ん|ステップ|足踏み|倒立|腕立て|挙手しない/
 const axis=/ダンス|踊|おど[るっり]|左右|右[へに]左|右左|上下|縦[揺ノに]|横[揺ノに]|ゆらゆら|ユラユラ|スウェー|リズム|ビート|バウンド|ノリノリ|腰を振|体重移動|弾[むん]|グルーヴ|振り子/
+export const unsupportedAction=text=>invalid.test(text)||/バク宙|バック転|バック宙|ばくてん|でんぐり|ハイタッチ/.test(text)
 const hand=/([右左両])(?:の)?(?:手|腕)/
 const bowFloor=/土下座|どげざ|ひれ伏|跪|ひざま[ずづ]|平伏|正座|(?:床|地面|膝|ひざ).*(?:頭|額|謝|つ[いく])|額を(?:床|地面)/
 const active=/^(?:dance|vertical|lateral)$/
@@ -158,7 +159,7 @@ export function suggestFreeMotion(value){
  if(/(?:顔|目線|視線|頭).{0,4}(?:左と右|右と左|左右両方|右か左|左か右)/.test(text))return null
  // A reason can precede an action. Keep the ordering guard for 〜してから.
  const instruction=value.replace(/^(?:[一-龠ぁ-んァ-ン]{0,12}(?:負けた|失敗した|勝った|嬉しい|うれしい|楽しい|やらかした)|せっかくだ)から[、,]?/,'')
- if(!instruction||sequence.test(instruction)||invalid.test(text)||/[左右]脚|^(?:合成|テンポ\d+$)/.test(text))return null
+ if(!instruction||sequence.test(instruction)||unsupportedAction(text)||/[左右]脚|^(?:合成|テンポ\d+$)/.test(text))return null
  if(/[-+−.]\d|\d[.,、]\d|[一二三四五六七八九十百]+(?:回|秒|度)|\d+(?:回|秒|度)/.test(value))return null
  if(fast.test(text)&&slow.test(text)||high.test(text)&&low.test(text)&&!(/左右|横に/.test(text)&&/上下|縦に/.test(text)))return null
  if(/深/.test(text)&&/浅|会釈/.test(text)||/広/.test(text)&&/狭/.test(text))return null

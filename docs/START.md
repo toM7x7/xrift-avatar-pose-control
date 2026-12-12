@@ -6,6 +6,7 @@ Node 22以上。初回は `npm ci`。画面は `npm run dev`（通常5228、別�
 |---|---|---|
 | XRift向けVRMA制作 | `npm run dev` | [Motion Note](http://127.0.0.1:5228/service/)・[企画とMCP](plans/xrift-ttm.md) |
 | 自由入力とサイト内AI | `node --test tests/language-v2.test.mjs` | [Colabの実行と評価](experiments/free-motion-colab-2026-12-12.md)・[公開版](https://tom7x7.github.io/xrift-avatar-pose-control/) |
+| 雰囲気の提案・入力のやり直し | `node --test tests/mood.test.mjs tests/request-options.test.mjs` | [生成ボタンと学習結果](experiments/free-input-2026-12-12.md) |
 | ダンスの時系列モデル | `node --test tests/trajectory.test.mjs` | [Colabでの運動学習・軌道評価](experiments/trajectory-colab-2026-12-12.md) |
 | 動作ごとの数値・写真・画面検査 | `npm run review:gallery` | [14種類と自由合成](experiments/free-motion-colab-2026-12-12.md)・[撮影手順](experiments/social-poses-2026-12-12.md) |
 | 日本語から調整値を提案 | `node --test tests/colab-parameters.test.mjs` | [学習結果と再現手順](experiments/motion-parameters-colab.md)・[Colabノート](plans/motion-note-parameters-v1.ipynb) |

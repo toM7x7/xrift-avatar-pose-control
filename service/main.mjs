@@ -2,18 +2,20 @@ import {preview} from './preview.mjs'
 import {names,describe,decodeDraft,encodeDraft} from './draft.mjs'
 import {applyChanges} from './controls.mjs'
 import {readRequest,prioritize} from './request.mjs'
+import {requestOptions} from './request-options.mjs'
 import {createLessons} from './lessons.mjs'
 import {notebook} from './notebook.mjs'
 
 const $=id=>document.getElementById(id)
 const prompt=$('prompt')
 $('help').onclick=()=>$('guide').showModal()
-const worker=new Worker(new URL('../demo/ttm-worker.mjs',import.meta.url),{type:'module'})
+let worker,cancelCompile
 let storage
 try{storage=window.localStorage}catch{/* Private browsing may disable storage. */}
 const lessons=createLessons(storage)
 const previous=[]
 let generated=null,draft=null,busy=false,show,dirty=true
+let composing=false,submitted=null,queued=null
 
 function status(text,error=false){
  $('status').classList.toggle('error',error)
@@ -21,21 +23,41 @@ function status(text,error=false){
 }
 function compile(text){
  return new Promise((resolve,reject)=>{
-  worker.onmessage=({data})=>data.error?reject(Error(data.error)):resolve(data)
-  worker.onerror=()=>reject(Error('生成に失敗しました。ページを再読み込みしてください。'))
-  worker.postMessage(text)
+  const reset=message=>{
+   clearTimeout(timer)
+   cancelCompile=null
+   worker?.terminate()
+   worker=null
+   reject(Error(message))
+  }
+  const timer=setTimeout(()=>reset('生成に時間がかかりすぎました。もう一度お試しください'),45000)
+  cancelCompile=()=>reset('新しい入力に切り替えました')
+  try{
+   worker??=new Worker(new URL('../demo/ttm-worker.mjs',import.meta.url),{type:'module'})
+   worker.onmessage=({data})=>{
+    clearTimeout(timer)
+    cancelCompile=null
+    if(data?.error)reject(Error(data.error))
+    else if(data?.bytes&&data.intent)resolve(data)
+    else reset('生成結果を受け取れませんでした。もう一度お試しください')
+   }
+   worker.onerror=worker.onmessageerror=()=>reset('生成に失敗しました。もう一度お試しください')
+   worker.postMessage(text)
+  }catch{reset('生成処理を開始できませんでした。もう一度お試しください')}
  })
 }
 function controls(){
- $('generate').disabled=busy||!draft?.intent
- $('create-label').textContent=busy?'生成中…':'モーションを生成'
- prompt.disabled=$('teach').disabled=busy
+ $('length').textContent=prompt.value.length+' / 80'
+ $('length').classList.toggle('over',prompt.value.length>80)
+ $('generate').disabled=!prompt.value.trim()
+ $('create-label').textContent=busy&&(draft===submitted||queued)?'生成中…':'モーションを生成'
+ $('teach').disabled=busy
  $('undo').disabled=busy||!(dirty?generated:previous.length)
  $('undo').textContent=dirty&&generated?'入力を戻す':'元に戻す'
  $('save').disabled=busy||dirty||!generated
- $('photo').disabled=$('peak').disabled=$('save').disabled
+ $('photo').disabled=$('peak').disabled=!show||$('save').disabled
  for(const b of $('samples').children)b.setAttribute('aria-pressed',b.dataset.motion===draft?.intent?.motion)
- for(const b of document.querySelectorAll('#options button,#options input,#samples button'))b.disabled=busy
+ for(const b of document.querySelectorAll('#options button,#options input,#samples button'))b.disabled=busy||composing
 }
 const tips={
  compose:'「動き方」で上体と腕の軌道を変えられます。動かしたい腕を「連動」にしてください。',
@@ -58,7 +80,7 @@ function adjust(){
  $('source').hidden=!intent||!dirty
  $('source').textContent=suggested?'AIの候補':'入力中'
  $('correct').hidden=!(error||suggested)||!prompt.value.trim()
- $('hint').textContent=error||(suggested?'入力から推定した設定です。生成前にも変更できます。':'')
+ $('hint').textContent=draft.note||(suggested?'入力から推定した設定です。生成前にも変更できます。':'')
  $('options').replaceChildren()
  $('review-tip').textContent=intent?tips[intent.motion]:''
  if(!intent)return
@@ -78,7 +100,7 @@ function adjust(){
    if(suggested&&dirty){
     draft={...draft,intent:next};adjust();controls()
    }else{
-    draft={intent:next,text:draft.text,source:'direct'}
+    draft={...draft,intent:next,source:'direct',example:false}
     generate()
    }
   }
@@ -105,17 +127,52 @@ function adjust(){
   line.append(group);$('options').append(line)
  }
 }
+function hideFeedback(){
+ $('feedback').hidden=true
+ $('alternatives').replaceChildren()
+}
+function feedback(message){
+ $('explanation').textContent=message
+ const box=$('feedback')
+ box.hidden=false
+ box.focus({preventScroll:true})
+ box.scrollIntoView({block:'nearest'})
+}
+function offerAlternatives(){
+ hideFeedback()
+ const text=prompt.value
+ const {message,choices}=text.length>80
+  ?{message:'80文字まで入力できます。あと'+(text.length-80)+'文字減らしてください。',choices:[]}
+  :requestOptions(text,generated?.intent,lessons)
+ for(const {label,intent} of choices){
+  const button=document.createElement('button')
+  button.type='button'
+  button.textContent=label
+  button.onclick=()=>{
+   if(text!==prompt.value||composing)return
+   hideFeedback()
+   draft={text,intent,note:'選んだ部分だけを生成　'+label,source:'direct'}
+   adjust()
+   generate()
+  }
+  $('alternatives').append(button)
+ }
+ feedback(message)
+}
 function edit(fromLink=false){
- if(busy)return
+ hideFeedback()
+ queued=null
  dirty=true
  const text=prompt.value
- draft={...readRequest(text,generated?.intent,lessons),text}
- if(!fromLink&&draft.intent?.motion==='dogeza'&&show.largeHead&&draft.intent.headroom==null&&
+ draft=text.length>80?{text,error:'80文字以内で入力してください。'}:
+  {...readRequest(text,generated?.intent,lessons),text}
+ if(draft.mood)draft.note='雰囲気からの提案　'+draft.mood
+ if(!fromLink&&draft.intent?.motion==='dogeza'&&show?.largeHead&&draft.intent.headroom==null&&
     !/余裕を戻|標準/.test(text)){
   draft.intent={...draft.intent,headroom:'extra'}
  }
  adjust();controls()
- status(generated?'プレビュー中　'+describe(generated.intent)+'（変更前）':'希望の動きを選んでください。')
+ status(generated?'変更前の動き　'+describe(generated.intent):'作りたい動きを入力してください。')
 }
 function ready(){
  const warning=generated.intent.motion==='walk'?'　移動用の試作です。2 m/s固定では体格により足が滑ります。':''
@@ -124,33 +181,59 @@ function ready(){
  status('自作骨格3サイズで検査 ・ '+Number(generated.seconds.toFixed(2))+'秒 / 1周期'+issues+warning)
 }
 function showResult(){
+ hideFeedback()
  dirty=false
- draft={intent:generated.intent,text:generated.text,source:'direct'}
+ draft={intent:generated.intent,text:generated.text,note:generated.note,source:'direct'}
  prompt.value=generated.text
  adjust();ready();controls()
 }
 async function generate(undo=false){
- if(busy||!draft?.intent)return
+ if(!draft?.intent||composing)return
+ hideFeedback()
+ if(busy){
+  if(draft===submitted||draft===queued)return
+  queued=draft
+  cancelCompile?.()
+  controls()
+  return
+ }
+ const requestDraft=submitted=draft
  busy=dirty=true;controls()
  status('動きを作り、3体格で検査しています…')
  const last=generated?.intent
  try{
-  const request=describe(draft.intent)
+  const request=describe(requestDraft.intent)
   const result=await compile(request)
-  await show.load(result)
+  if(draft!==requestDraft&&generated)return
+  if(show){
+   try{await show.load(result)}catch{disablePreview()}
+  }
   if(undo)previous.pop()
   else if(last&&describe(last)!==request){
-   previous.push({intent:last,text:generated.text})
+   previous.push({intent:last,text:generated.text,note:generated.note})
    if(previous.length>20)previous.shift()
   }
-  generated={...result,text:draft.text}
+  generated={...result,text:requestDraft.text,note:requestDraft.note}
+  // The preview can finish loading after the user has started another
+  // sentence. Never put the previous sentence back into an active IME.
+  if(draft!==requestDraft)return
   $('more-samples').open=false
   showResult()
-  history.replaceState(null,'',encodeDraft(result.intent))
+  if(!requestDraft.example)history.replaceState(null,'',encodeDraft(result.intent))
  }catch(e){
+  if(draft!==requestDraft)return
   adjust()
-  status(e.message+'。設定を変えてください。'+(last?' 表示中の動きは変更されていません。':''),true)
- }finally{busy=false;controls()}
+  const message=e.message+'。'+(last?'前の動きは保持しています。':'')
+  status(message,true)
+  feedback(message)
+ }finally{
+  busy=false
+  submitted=null
+  const next=queued
+  queued=null
+  if(next&&next===draft)generate()
+  else controls()
+ }
 }
 function loadText(text,fromLink=false){
  prompt.value=text
@@ -172,15 +255,34 @@ $('undo').onclick=()=>{
  draft={...prior,source:'direct'}
  generate(true)
 }
-$('form').onsubmit=e=>{e.preventDefault();generate()}
-prompt.oninput=e=>{
- if(!e.isComposing)edit()
- else{
-  dirty=true;draft=null;controls()
-  for(const button of document.querySelectorAll('#options button,#options input'))button.disabled=true
- }
+$('form').onsubmit=e=>{
+ e.preventDefault()
+ // Mobile keyboards may keep the last word in composition until the
+ // textarea loses focus. Let the tap finish that word before parsing it.
+ prompt.blur()
+ if(!prompt.value.trim())return
+ if(composing){composing=false;edit()}
+ if(draft?.text!==prompt.value)edit()
+ if(!draft?.intent){offerAlternatives();return}
+ generate()
 }
-prompt.oncompositionend=()=>edit()
+prompt.addEventListener('compositionstart',()=>{
+ hideFeedback()
+ composing=true
+ dirty=true
+ draft=queued=null
+ controls()
+})
+prompt.oninput=e=>{
+ if(e.isComposing||composing){controls();return}
+ if(draft?.text===prompt.value&&!draft.example)return
+ edit()
+}
+prompt.addEventListener('compositionend',()=>{
+ if(!composing&&draft?.text===prompt.value)return
+ composing=false
+ edit()
+})
 function download(blob,filename){
  const url=URL.createObjectURL(blob),link=document.createElement('a')
  link.download=filename;link.href=url;link.click()
@@ -190,9 +292,9 @@ $('save').onclick=()=>{
  if(!generated||busy||dirty)return
  download(new Blob([generated.bytes],{type:'model/gltf-binary'}),'motion-'+generated.id+'.vrma')
 }
-$('peak').onclick=()=>show.peak()
+$('peak').onclick=()=>show?.peak()
 $('photo').onclick=async()=>{
- if(!generated||busy||dirty)return
+ if(!show||!generated||busy||dirty)return
  const id=generated.id
  try{
   const blob=await show.photo()
@@ -202,18 +304,27 @@ $('photo').onclick=async()=>{
 }
 notebook($,lessons,()=>{if(dirty)edit()},download)
 function loadLink(){
- if(busy)return
- try{return loadText(location.hash?decodeDraft(location.hash):example,!!location.hash)}
+ if(composing)return
+ try{
+  if(location.hash)return loadText(decodeDraft(location.hash),true)
+  prompt.value=''
+  draft={...readRequest(example),text:'',example:true,note:'見本　'+example}
+  adjust()
+  return generate()
+ }
  catch(e){
   prompt.value='';edit()
   status(e.message+'。例から作り直せます。',true)
  }
 }
-try{
- show=preview($)
- window.addEventListener('hashchange',loadLink)
- await loadLink()
-}catch{
- busy=true;controls()
- status('3D表示を開始できません。WebGL 2対応ブラウザでお試しください。',true)
+function disablePreview(){
+ show=null
+ for(const b of document.querySelectorAll('.left button,.left input'))b.disabled=true
+ document.querySelector('.stage').style.display='none'
+ $('local').textContent='3D表示は利用できません。日本語での生成とVRMAのダウンロードはできます。'
 }
+try{show=preview($)}catch{disablePreview()}
+window.addEventListener('hashchange',loadLink)
+// Do not erase text entered before the module and 3D dependencies loaded.
+if(prompt.value)edit()
+else await loadLink()
