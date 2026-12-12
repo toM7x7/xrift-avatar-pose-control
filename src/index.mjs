@@ -10,6 +10,7 @@ export {resolveKey,resolvedKeys,sampleAction,sampleKey,lerpFrame,releaseDuration
 export {evaluateAction,evaluateTimeline,evaluateTracks,summarize,frameChannels,DEFAULT_THRESHOLDS} from './authoring/quality.mjs'
 export {sampleTracks,strikeEnvelope,finaleEnvelope,startTracks,hitHand,finaleAt,scriptedTracks,tracksOf,DEFAULT_TRACKS} from './authoring/tracks.mjs'
 export {sampleIdle,idleWeights,idleKeys,idleLoopErrors,breathCurve,mergeKey} from './authoring/idle.mjs'
+export {sampleGait,gaitParams,footAt,gaitLoopErrors} from './authoring/gait.mjs'
 export {fitPairAxes,keyCost} from './authoring/fit.mjs'
 export {solveArm,ARM_LIMITS,humeralRotation} from './authoring/arm.mjs'
 export {pairTargets,poseFingers,handFrame} from './authoring/hand.mjs'

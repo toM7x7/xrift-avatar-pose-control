@@ -18,7 +18,9 @@ import {sampleIdle,idleLoopErrors} from '../src/authoring/idle.mjs'
 
 const args=process.argv.slice(2)
 const specPath=args.find(a=>a.endsWith('.json'))??'specs/standing-idle.v1.json'
-const outIndex=args.indexOf('--out'),out=outIndex>=0?args[outIndex+1]:'exports/vrma/standing_idle.vrma'
+const outIndex=args.indexOf('--out')
+if(outIndex<0&&specPath!=='specs/standing-idle.v1.json')throw new Error('Specify --out for a custom clip')
+const out=outIndex>=0?args[outIndex+1]:'exports/vrma/standing_idle.vrma'
 const clip=JSON.parse(readFileSync(specPath,'utf8'))
 const errors=idleLoopErrors(clip);if(errors.length){console.error(errors.join('\n'));process.exit(1)}
 
@@ -48,7 +50,13 @@ function solveAt(t){restoreBones(rest);rig.skeleton.update();const frame=sampleI
 for(let i=0;i<N;i++)solveAt(i/fps)
 const samples=[]
 for(let i=0;i<=N;i++){
- const t=i===N?D:i/fps,{result}=solveAt(i===N?0:t)  // the last sample is the first pose: the loop closes exactly
+ if(i===N&&(clip.idle.gait||clip.idle.repeatFirstFrame)){
+  // The solver can retain IK history. Close on the recorded pose, allowing
+  // independent quaternion signs for the shortest path into the final key.
+  samples.push({...samples[0],t:D,q:samples[0].q.map(q=>q.clone())})
+  break
+ }
+ const t=i===N?D:i/fps,{result}=solveAt(i===N?0:t)
  samples.push({t,q:bones.map(({bone})=>bone.quaternion.clone()),hips:hips.getWorldPosition(new Vector3()),metrics:result})
 }
 restoreBones(rest)
@@ -106,7 +114,7 @@ console.log(`${out}  ${total} bytes  ${samples.length} samples @${fps}fps  ${D}s
 console.log(`arms at t=0  L abd ${a0.left.abd.toFixed(1)}° flex ${a0.left.flex.toFixed(1)}° elbow ${a0.left.elbow.toFixed(1)}°  R abd ${a0.right.abd.toFixed(1)}° flex ${a0.right.flex.toFixed(1)}° elbow ${a0.right.elbow.toFixed(1)}°`)
 console.log(`hips x ${range(hx)}  y ${range(hy)} (rest ${(restHips.y*100).toFixed(1)})  z ${range(hz)}   knee flex max ${Math.max(...knees).toFixed(1)}°`)
 console.log(`hand reach error max ${Math.max(...samples.flatMap(s=>['left','right'].map(x=>s.metrics.arms?.[x]?.reachErrorMm??0))).toFixed(2)} mm`)
-restoreBones(rest);f.dispose?.()
+restoreBones(rest)
 {const m=solveAt(0).result;for(const s of ['left','right']){const a=m.arms[s];console.log(`${s} wrist flex ${a.wristFlexDeg.toFixed(1)} dev ${a.wristDeviationDeg.toFixed(1)} pron ${a.pronationDeg.toFixed(1)} humeral ${a.humeralRotationDeg.toFixed(1)} limited ${a.wristLimitedDeg.toFixed(1)} elbowClear ${a.elbowClearanceMm?.toFixed(0)} (${a.elbowNearest})  knee ${m.legs[s].kneeFlexDeg.toFixed(1)}`)}
  const hc=m.handClearance;console.log('hand clearance',JSON.stringify(hc))}
-restoreBones(rest)
+restoreBones(rest);f.dispose?.()

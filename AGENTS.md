@@ -1,6 +1,6 @@
 # xrift-avatar-pose-control
 
-- README.md、docs/EXPERIMENTS.md、docs/NEXT_THREAD.md、docs/STATUS.mdを先に読む。
+- 最初に docs/START.md で対象を選び、該当する仕様と実験記録を読む。README は全体像、docs/STATUS.md・docs/NEXT_THREAD.md は履歴、docs/EXPERIMENTS.md は乗り姿勢の検証時に参照。待機と歩きは npm run -s pose -- crouch --json（立ちは standing）で要約を見て、必要な詳細だけを読む。
 - N02の採用基準はdocs/specs/N02_NORMAL_FLIGHT_V1.mdとspecs/n02-normal-flight.v1.json。設定と14秒コースは共有profileを参照する。挙動を変える時はprofile版・再現結果・前後差分を更新する。
 - 全身の動作（構える・溜める・放つ等のキーとタイムライン）を作る・直す・アイテムへ渡すときは`.claude/skills/authored-pose/SKILL.md`の手順に従う。
 - XRiftの上で動かすもの（アイテムへ渡す動作、乗り姿勢、持ち物、カメラに関わるもの）は、作り始める前に公式（`@xrift/world-components`のGrabbable・Seat・Vehicle・useViewpoint）の今の仕様を確かめる。手順は同じSKILL.mdの「最初に：公式の今の仕様を確かめる」。この仕組みは公式の約束ではなく本体のふるまいに乗っており、公式が変わるとビルドは通ったまま実機で壊れる。

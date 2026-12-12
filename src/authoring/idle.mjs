@@ -5,18 +5,12 @@
 import {Quaternion} from 'three'
 import {clamp,finite} from './math.mjs'
 import {lerpFrame,resolveKey} from './clip.mjs'
+import {sampleGait,gaitLoopErrors} from './gait.mjs'
+import {mergeKey} from './merge-key.mjs'
+export {mergeKey}
 
 const TAU=Math.PI*2
 const isPlain=v=>v&&typeof v==='object'&&!Array.isArray(v)
-
-/** Deep merge of authored keys: objects merge, arrays and numbers replace. */
-export function mergeKey(base,over){
- if(!isPlain(base))return structuredClone(over)
- if(!isPlain(over))return over===undefined?structuredClone(base):structuredClone(over)
- const out={}
- for(const k of new Set([...Object.keys(base),...Object.keys(over)]))out[k]=k in over?(isPlain(base[k])&&isPlain(over[k])?mergeKey(base[k],over[k]):structuredClone(over[k])):structuredClone(base[k])
- return out
-}
 
 /** Smooth breath: 0 (exhaled) → 1 (inhaled) over inhaleShare of the cycle, back to 0 over the rest. C1 at every joint. */
 export function breathCurve(u,inhaleShare=.42){
@@ -42,12 +36,15 @@ export function idleWeights(clip,t){
 
 /** Check that every layer closes on the loop (periods divide the duration, breath depths fit). */
 export function idleLoopErrors(clip){
+ if(clip.idle?.gait!==undefined)return gaitLoopErrors(clip)  // a walk cycle (see gait.mjs)
  const I=clip.idle,D=finite(I?.duration,0),errors=[]
  if(!(D>0))errors.push('idle.duration must be > 0')
+ if(I?.fps!==undefined&&(!Number.isFinite(I.fps)||I.fps<=0))errors.push('idle.fps must be > 0')
+ if(!I?.base)errors.push('idle.base is required')
  const divides=(p,name)=>{const n=D/p;if(!(p>0)||Math.abs(n-Math.round(n))>1e-9)errors.push(`${name} period ${p} does not divide the loop ${D}`);return Math.round(n)}
  if(I?.breath){const n=divides(finite(I.breath.period,4),'breath'),m=I.breath.depths?.length??1;if(n%m)errors.push(`breath depths (${m}) do not fit the ${n} breaths of the loop`)}
  if(I?.sway)divides(finite(I.sway.period,D),'sway')
- for(const name of [I?.base,I?.breath?.key,I?.sway?.from,I?.sway?.to].filter(Boolean))if(!clip.keys[name])errors.push(`missing key ${name}`)
+ for(const name of [I?.base,I?.breath?.key,I?.sway?.from,I?.sway?.to].filter(Boolean))if(!Object.hasOwn(clip.keys??{},name))errors.push(`missing key ${name}`)
  return errors
 }
 
@@ -76,6 +73,7 @@ function addDelta(target,a,b,w){
 
 /** Solver frame of the idle at loop time t (seconds). */
 export function sampleIdle(clip,info,t){
+ if(clip.idle.gait)return sampleGait(clip,info,t)
  const k=idleKeys(clip,info),w=idleWeights(clip,t)
  let frame=k.from&&k.to?lerpFrame(k.from,k.to,w.sway):structuredClone(k.base)
  if(k.inhale&&w.breath){

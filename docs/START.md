@@ -1,0 +1,20 @@
+# ポーズラボの入口
+
+Node 22以上。初回は `npm ci`。画面は `npm run dev`（通常5228、別ポートなら末尾に `-- --port 5231`）。手元のVRMは画面で選ぶ。
+
+| 目的 | 最初の実行 | 画面・入力 |
+|---|---|---|
+| しゃがみ待機と歩き | `npm run pose -- crouch` | [比較](http://127.0.0.1:5228/idle.html?preset=crouch)・[待機](../specs/crouch-idle.v1.json)・[歩き](../specs/crouch-walk.v1.json) |
+| 立ち待機 | `npm run pose -- standing` | [比較](http://127.0.0.1:5228/idle.html)・[配布候補](../exports/vrma/README.md) |
+| キーと時間で動作を作る | `npm run review:charge-wave` | [Studio](http://127.0.0.1:5228/studio.html)・[仕様](specs/AUTHORED_ACTIONS_V1.md) |
+| 採用済みの通常飛行を再現 | `npm run replay:n02` | [デモ](http://127.0.0.1:5228/)・[基準](specs/N02_NORMAL_FLIGHT_V1.md) |
+| 他の乗り姿勢を比較 | `npm run replay:patterns` | [比較](http://127.0.0.1:5228/patterns.html)・[条件](experiments/pose-patterns-2026-10-25.md) |
+
+### ループを直す
+
+1. `npm run -s pose -- crouch --json` で要約を取得。自作骨格の判定。失敗は終了値1、警告は0。詳細は該当する `review`（関節と時刻）か `detail`（読み戻しと体型差）だけを開く。
+2. 共通の姿勢は両方の `keys.base`、呼吸は待機の部分キー、歩幅と足運びは歩きの `idle.gait` を調整。再実行で `artifacts/` に出力。配布物は変更しない。
+3. 比較ページを再読み込み。左は待機、右は歩き。着地・足運びの4時点で止め、正面と横から指・袖・膝を見る。「止まる / 歩く」はラボ内の0.3秒補間。既定の立ち比較の左側は手元に公式ファイルが必要。
+4. [実験結果と残件](experiments/crouch-2026-12-12.md)を参照。品質を確かめる時は `npm run verify` と `npm run replay:n02`。履歴は [STATUS](STATUS.md)、引き継ぎは [NEXT_THREAD](NEXT_THREAD.md)、乗り姿勢の検証は [EXPERIMENTS](EXPERIMENTS.md)。
+
+[構成とサービス化の案](plans/pose-lab-service.md)・[ライセンス](../LICENSE)

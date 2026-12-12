@@ -1,6 +1,12 @@
 # XRift Avatar Pose Control
 
-rideで特殊な乗り物へ搭乗するときのアバター姿勢を調整する、Three.jsベースの実験用コアです。頭上プロペラv9と鳥人間の調査・不具合再現を起点に分離しました。
+VRMアバターの待機・歩行をVRMAに書き出し、全身の動作や乗り姿勢をThree.jsで検証するポーズラボです。頭上プロペラv9と鳥人間の調査から始まりました。
+
+**[目的別の入口](docs/START.md)** から、使う画面、編集するJSON、検査コマンドを選べます。
+
+日常のしゃがみを試すには Node 22 以上で初回に `npm ci`、続いて `npm run pose -- crouch` → `npm run dev`。[待機と歩きの比較](http://127.0.0.1:5228/idle.html?preset=crouch)で手元のVRMを選び、「止まる / 歩く」を押します。生成先は `artifacts/`。固定速度での体格差に[既知の足滑り](docs/experiments/crouch-2026-12-12.md)があります。
+
+AIや自動実行では `npm run -s pose -- crouch --json`。全ログを読まずに警告と詳細ファイルの場所が分かります。[構成とサービス化の検討](docs/plans/pose-lab-service.md)も参照。
 
 ## 採用基準：N02 通常飛行 1.0.0
 
@@ -92,7 +98,7 @@ driver.dispose()
 
 元の低レベルモジュールも残っていますが、既存standing／proneの別々の描画フックを同じ身体へ混ぜず、新しいattachPoseDriverを入口にしてください。src/reproの旧版は意図的に不具合を残した比較用で、公開APIからはexportしません。
 
-`npm run verify`で単体195件・型の利用例・デモビルドを確認します。1体あたりの時間・行列の掛け算・確保量は`node --expose-gc scripts/bench-pose.mjs`（[計測と改善の記録](docs/experiments/engine-performance-2026-11-11.md)）。`npm run replay:n02`は採用profileで1740フレームと16checkpointを検査します。傾斜14条件と、傾斜OFFで従来の上下14・走行10・旧頭優先22条件を確認。実VRM2体×8状態×3視点をON/OFFで96枚比較しました。低／負荷重のZMP・足荷重比はnullと理由を返すため、利用側は有効性を確認してください。力・近似バランスとIKの連動実験であり、全身の剛体接触や回転点の加速度を解いたものではありません。前段階の実験記録も残し、小型×大型の肩車や太い衣服の干渉は未完です。
+`npm run verify`で単体テスト・型の利用例・デモビルドを確認します。1体あたりの時間・行列の掛け算・確保量は`node --expose-gc scripts/bench-pose.mjs`（[計測と改善の記録](docs/experiments/engine-performance-2026-11-11.md)）。`npm run replay:n02`は採用profileで1740フレームと16checkpointを検査します。傾斜14条件と、傾斜OFFで従来の上下14・走行10・旧頭優先22条件を確認。実VRM2体×8状態×3視点をON/OFFで96枚比較しました。低／負荷重のZMP・足荷重比はnullと理由を返すため、利用側は有効性を確認してください。力・近似バランスとIKの連動実験であり、全身の剛体接触や回転点の加速度を解いたものではありません。前段階の実験記録も残し、小型×大型の肩車や太い衣服の干渉は未完です。
 
 - [乗り物・姿勢・VRMの実験指針](docs/EXPERIMENTS.md)
 - [N02の走行・胸腰足・重心feedback](docs/experiments/n02-ride-loop-2026-10-25.md)

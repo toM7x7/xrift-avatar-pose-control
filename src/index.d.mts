@@ -25,6 +25,8 @@ export {evaluateAction,evaluateTimeline,evaluateTracks,summarize,frameChannels,D
 export {sampleTracks,strikeEnvelope,finaleEnvelope,startTracks,hitHand,finaleAt,scriptedTracks,tracksOf,DEFAULT_TRACKS} from './authoring/tracks.mjs'
 export {sampleIdle,idleWeights,idleKeys,idleLoopErrors,breathCurve,mergeKey} from './authoring/idle.mjs'
 export type {IdleClip,IdleSpec,IdleLayers} from './authoring/idle.mjs'
+export {sampleGait,gaitParams,footAt,gaitLoopErrors} from './authoring/gait.mjs'
+export type {GaitSpec,GaitParams} from './authoring/gait.mjs'
 export type {Verdict,EvaluatedFrame} from './authoring/quality.mjs'
 export {fitPairAxes,keyCost} from './authoring/fit.mjs'
 export {solveArm,ARM_LIMITS,humeralRotation} from './authoring/arm.mjs'

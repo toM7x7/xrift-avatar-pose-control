@@ -1,5 +1,9 @@
 # 次のスレッドへ
 
+## 日常のしゃがみ待機と歩き — 2026-12-12
+
+[入口](START.md)と[実験記録](experiments/crouch-2026-12-12.md)から。会話中の自然さを優先。次は太い服で斜めから奥の指が隠れる点と体格別の接地を確認する。停止の0.3秒は仮定。実XRift・Quest・他者視点・VRM 1.0は未確認。
+
 ## 2026-12-07：立ち待機の VRMA
 
 [実験記録](experiments/standing-idle-2026-12-07.md)と[説明](../exports/vrma/README.md)から。`npm run check:idle` と `npm run review:idle` で数値を再現してから触る。spec を変えたら `npm run bake:idle`（テストが書き出し済みの .vrma と焼き直しのバイト一致を見る）。見た目は `idle.html`（`node scripts/idle-capture.mjs --vrm <手元VRM> ...`、撮影は非公開）。残り：本番（エモートとして入れて PC・VR・他者視点）、VRM 1.0 の実アバター、走り・しゃがみ・着席との切り替え、公式への渡し方。
