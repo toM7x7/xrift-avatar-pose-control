@@ -1,10 +1,14 @@
 import {makeMotion} from '../src/authoring/motion-intent.mjs'
+import {socialFields} from '../src/authoring/social-intent.mjs'
 
 const field=(key,label,items,defaultValue=null)=>({
  key,label,defaultValue,options:items.map(([value,label])=>({value,label}))
 })
 const scale=(key,label,a,b)=>field(key,label,[a,[null,'標準'],b])
 const fields={
+ side:field('side','手',[['right','右手'],['left','左手']],'right'),
+ height:scale('height','手の高さ',['low','低く'],['high','高く']),
+ width:scale('width','腕の幅',['narrow','狭く'],['wide','広く']),
  count:field('count','回数',Array.from({length:8},(_,i)=>[i+1,String(i+1)]),2),
  pace:scale('pace','速さ',['slow','ゆっくり'],['fast','速く']),
  depth:scale('depth','深さ',['high','浅く'],['low','深く']),
@@ -14,6 +18,7 @@ const fields={
  rhythm:scale('rhythm','強弱',['even','均等に'],['accent','強めに'])
 }
 const order={
+ ...socialFields,
  standing:['breath','arms'],crouch:['depth','breath','arms'],
  walk:['lift','arms'],bounce:['count','pace','depth','rhythm','arms']
 }

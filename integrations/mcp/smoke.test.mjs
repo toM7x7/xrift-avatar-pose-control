@@ -75,12 +75,34 @@ test('the new breathing and foot lift controls reach the preview and walking ret
  }
 })
 
+test('social commands preserve their own controls from Japanese to the Web preview',async()=>{
+ for(const [text,intent] of [
+  ['左手をゆっくり振って',{motion:'wave',side:'left',pace:'slow'}],
+  ['深くお辞儀',{motion:'bow',depth:'low'}],
+  ['右手で高めに案内',{motion:'present',side:'right',height:'high'}],
+  ['狭めに両腕を広げて迎える',{motion:'welcome',width:'narrow'}],
+  ['大きくバンザイ',{motion:'cheer',width:'wide'}]
+ ]){
+  const {draft,source}=await read('motion_suggest',{text})
+  assert.deepEqual(draft,intent)
+  assert.equal(source,'direct')
+  const {preview}=await read('motion_preview',draft)
+  assert.equal(decodeDraft(new URL(preview).hash),describe(intent))
+ }
+ const draft={motion:'present',height:'high',side:'left'}
+ assert.deepEqual((await read('motion_adjust',{draft,changes:{side:'right',height:null}})).draft,
+  {motion:'present',side:'right'})
+})
+
 test('unknown names and extra, incompatible or out-of-range controls return errors, without links',async()=>{
  const draft={motion:'standing'}
  const invalid=[
   ['motion_suggest',{text:'  '}],['motion_suggest',{text:'あ'.repeat(81)}],['motion_suggest',{text:'屈伸',count:2}],
   ['motion_suggest',{text:'しゃがみはやめて'}],['motion_suggest',{text:'100回屈伸'}],['motion_suggest',{text:'屈伸の後でジャンプ'}],
-  ['motion_options',{motion:'wave'}],['motion_options',{pace:'fast'}],['motion_options',{motion:'walk',count:2}],
+  ['motion_options',{motion:'jump'}],['motion_options',{pace:'fast'}],['motion_options',{motion:'walk',count:2}],
+  ['motion_options',{motion:'wave',height:'high'}],['motion_preview',{motion:'cheer',side:'left'}],
+  ['motion_suggest',{text:'歩きながら手を振って'}],['motion_suggest',{text:'バンザイはしないで'}],
+  ['motion_adjust',{draft:{motion:'bow'},changes:{width:'wide'}}],
   ['motion_preview',{motion:'walk',count:3}],['motion_preview',{motion:'bounce',count:100}],
   ['motion_preview',{motion:'crouch',url:'invalid'}],['motion_preview',{motion:'bounce',count:1,rhythm:'even'}],
   ['motion_adjust',{draft,changes:{}}],['motion_adjust',{draft,changes:{count:null}}],

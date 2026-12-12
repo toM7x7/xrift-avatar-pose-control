@@ -1,17 +1,24 @@
 import {makeMotion,parseMotion} from '../src/authoring/motion-intent.mjs'
+import {socialNames,socialCues,socialFields} from '../src/authoring/social-intent.mjs'
 import {applyChanges} from './controls.mjs'
 
-export const names={standing:'立ち待機',crouch:'しゃがみ待機',walk:'しゃがみ歩き',bounce:'屈伸'}
+export const names={standing:'立ち待機',crouch:'しゃがみ待機',walk:'しゃがみ歩き',bounce:'屈伸',...socialNames}
 export function describe(intent){
  makeMotion(intent)
- const {motion,count,pace,depth,arms,breath,lift,rhythm}=intent
+ const {motion,count,pace,depth,arms,breath,lift,rhythm,side,height,width}=intent
+ const hand=side==='left'?'左手':side==='right'?'右手':''
+ const speed=pace==='fast'?'速く':pace==='slow'?'ゆっくり':''
+ if(motion==='wave')return (hand||'手')+'を'+speed+'振る'
+ if(motion==='present')return (hand||'片手')+'で'+(height==='low'?'低めに':height==='high'?'高めに':'')+'案内'
+ if(motion==='welcome'&&width)return (width==='wide'?'大きく':'小さく')+'両腕を広げて迎える'
  return [
+  width==='narrow'?'狭めに':width==='wide'?'広めに':'',
   arms?'腕を広げて':'',
   breath==='subtle'?'呼吸を小さく':breath==='full'?'呼吸を大きく':'',
   lift==='low'?'足を低く':lift==='high'?'足を高く':'',
   rhythm==='even'?'均等に':rhythm==='accent'?'強弱をつけて':'',
   depth==='low'?'深く':depth==='high'?'浅く':'',
-  pace==='fast'?'速く':pace==='slow'?'ゆっくり':'',
+  speed,
   count?count+'回':'',names[motion]
  ].join('')
 }
@@ -41,7 +48,19 @@ export function interpret(text,current){
   .replace(/しゃがみたい$/,'しゃがむ').replace(/(?:両?手|両腕)を広げて/g,'腕を広げて')
  if(current){
   const change=value.replace(/^(もう少し|もうちょっと|もっと)/,'')
+  if(Object.hasOwn(socialFields,current.motion)){
+   const fields=socialFields[current.motion]
+   if(fields.includes('side')&&/^反対の手(?:で|にして)?$/.test(change)){
+    return applyChanges(current,{side:current.side==='left'?'right':'left'})
+   }
+   if(fields.includes('width')&&change==='腕を広げて')return applyChanges(current,{width:'wide'})
+   const cue=change.replace(/^(?:手を)(?=[低高])/,'').replace(/に?して$/,'')
+   for(const [key,re,setting] of socialCues){
+    if(fields.includes(key)&&cue.match(re)?.[0]===cue)return applyChanges(current,{[key]:setting})
+   }
+  }
   const adjustments=new Map([
+   ['腕の幅を戻して',{width:null}],['手の高さを戻して',{height:null}],
    ['浅く',{depth:'high'}],['深く',{depth:'low'}],['ゆっくり',{pace:'slow'}],
    ['速く',{pace:'fast'}],['腕を広げて',{arms:'open'}],['手を広げて',{arms:'open'}],
    ['呼吸を小さく',{breath:'subtle'}],['呼吸を大きく',{breath:'full'}],

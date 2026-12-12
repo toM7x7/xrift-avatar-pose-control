@@ -4,6 +4,8 @@ VRMアバターの待機・歩行をVRMAに書き出し、全身の動作や乗�
 
 **[目的別の入口](docs/START.md)** から、使う画面、編集するJSON、検査コマンドを選べます。
 
+[Motion Note](http://127.0.0.1:5228/service/) で「左手をゆっくり振って」「深くお辞儀」など9種類の動作を調整して、写真とVRMAを保存できます。[ポーズ比較とUIの検査手順](docs/experiments/social-poses-2026-12-12.md)
+
 [日本語入力・連打](http://127.0.0.1:5228/idle.html?preset=ttm) はブラウザで「ゆっくり3回屈伸」などの短い指示からVRMAを作成。CLI は `npm run -s ttm -- "ゆっくり3回屈伸" --json`。[対応表現・検査範囲](docs/experiments/ttm-2026-12-12.md)。
 
 日常のしゃがみを試すには Node 22 以上で初回に `npm ci`、続いて `npm run pose -- crouch` → `npm run dev`。[待機と歩きの比較](http://127.0.0.1:5228/idle.html?preset=crouch)で手元のVRMを選び、「止まる / 歩く」を押します。生成先は `artifacts/`。固定速度での体格差に[既知の足滑り](docs/experiments/crouch-2026-12-12.md)があります。

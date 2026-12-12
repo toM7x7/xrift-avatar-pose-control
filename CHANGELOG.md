@@ -1,5 +1,9 @@
 # Changelog
 
+## Motion Note のポーズ比較 — 2026-12-12
+
+手振り・お辞儀・案内・歓迎・バンザイをWebとMCPに追加。Webに見せ場での停止、撮影方向、PNG保存を追加。[検査と既知の課題](docs/experiments/social-poses-2026-12-12.md)
+
 ## Text to Motion と二連屈伸 — 2026-12-12
 
 [日本語入力と連打](docs/experiments/ttm-2026-12-12.md)を追加。ブラウザとCLIで検査・生成を共有。

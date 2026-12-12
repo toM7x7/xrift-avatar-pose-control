@@ -22,7 +22,8 @@ export function preview($){
  sun.shadow.normalBias=.008
  const rim=new T.DirectionalLight(0xcedfff,2.5)
  rim.position.set(-3,3,-3)
- scene.add(new T.HemisphereLight(0xffffff,0xc6d5ff,1.65),sun,rim)
+ const fill=new T.HemisphereLight(0xffffff,0xc6d5ff,1.65)
+ scene.add(fill,sun,rim)
  const floor=new T.Mesh(new T.PlaneGeometry(12,12),new T.ShadowMaterial({opacity:.17,color:0x243b7a}))
  floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor)
  const grid=new T.GridHelper(12,48,0x90a7cf,0x90a7cf)
@@ -34,14 +35,16 @@ export function preview($){
  })
  const loader=new GLTFLoader(manager).register(p=>new VRMLoaderPlugin(p)).register(p=>new VRMAnimationLoaderPlugin(p))
  const standard=robot()
- let actor=standard,height=1.77,angle=32,mixer,animation,action,t=0,playing=true,loop=true
+ let actor=standard,height=1.77,angle=0,mixer,animation,action,t=0,playing=true,loop=true
+ let peakTime=0,raised=false,atPeak=false,motion
  scene.add(actor.scene)
  function view(a){
   angle=a
   for(const b of $('views').children)b.setAttribute('aria-pressed',Number(b.dataset.angle)===a)
-  const r=a*Math.PI/180,d=height*(el.clientHeight<430?2.9:2.62)*Math.max(1,.85/camera.aspect)
-  controls.target.set(0,height*.49,0)
-  camera.position.set(d*Math.sin(r),height*.49+.15*d,d*Math.cos(r))
+  const r=a*Math.PI/180,d=height*(el.clientHeight<430?2.95:2.68)*Math.max(1,.91/camera.aspect)*(raised?1.13:1)
+  const y=height*(raised?.555:.49)
+  controls.target.set(0,y,0)
+  camera.position.set(d*Math.sin(r),y+.12*d,d*Math.cos(r))
   controls.update()
  }
  controls.addEventListener('start',()=>{for(const b of $('views').children)b.setAttribute('aria-pressed',false)})
@@ -55,12 +58,18 @@ export function preview($){
  }).observe(el)
  function pause(value){
   playing=!value
+  if(playing)atPeak=false
   $('play').textContent=playing?'Ⅱ':'▶'
   $('play').setAttribute('aria-label',playing?'一時停止':'再生')
  }
  $('play').onclick=()=>{if(t>=Number($('seek').max))t=0;pause(playing)}
  $('loop').onclick=()=>{loop=!loop;$('loop').setAttribute('aria-pressed',loop)}
- $('seek').oninput=()=>{pause(true);t=Number($('seek').value)}
+ function seek(time){
+  pause(true);t=time
+  action.time=t;mixer.update(0);actor.update(0)
+  $('seek').value=t;$('current').textContent=t.toFixed(2)
+ }
+ $('seek').oninput=()=>{atPeak=false;if(action)seek(Number($('seek').value))}
  function bind(next,anim){
   const clip=createVRMAnimationClip(anim,next)
   if(!clip.tracks.length||!(clip.duration>0))throw Error('再生できる動きがありません')
@@ -69,6 +78,14 @@ export function preview($){
    scene.remove(actor.scene)
    if(actor!==standard)VRMUtils.deepDispose(actor.scene)
    actor=next;scene.add(actor.scene)
+   // Toon shaders can add the rim to the whole face. Keep the extra light
+   // for the standard robot only, and match the lab's softer VRM lighting.
+   const robotLight=actor===standard
+   rim.visible=robotLight
+   sun.intensity=robotLight?2.12:1.75
+   sun.color.setHex(robotLight?0xfff8ed:0xffffff)
+   fill.intensity=robotLight?1.65:1.5
+   fill.groundColor.setHex(robotLight?0xc6d5ff:0x8a8f99)
    height=actor===standard?1.77:Math.max(.3,new T.Box3().setFromObject(actor.scene).max.y)
    view(angle)
   }
@@ -116,11 +133,29 @@ export function preview($){
  }
  $('reset').onclick=()=>{bind(standard,animation);$('avatar').textContent='標準モデル';$('reset').hidden=true;$('local').textContent='標準モデルに戻しました。'}
  $('choose').disabled=true
- return async bytes=>{
+ async function load({bytes,intent,peak}){
   const g=await loader.parseAsync(bytes.buffer,'')
   const anim=g.userData.vrmAnimations?.[0]
   if(!anim)throw Error('VRMAを読み戻せませんでした')
-  bind(actor,anim);t=0;pause(false)
+  const compare=atPeak&&motion===intent.motion
+  bind(actor,anim);t=0;peakTime=peak;motion=intent.motion
+  if(compare)seek(peakTime)
+  else pause(false)
+  raised=intent.motion==='cheer'||intent.motion==='wave'
+  if($('views').querySelector('[aria-pressed="true"]'))view(angle)
   if(!$('file').disabled)$('choose').disabled=false
  }
+ // Render again immediately before copying the frame. WebGL may discard its
+ // drawing buffer between frames. No private pixels leave this page.
+ function photo(){
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
+  const w=canvas.width=renderer.domElement.width,h=canvas.height=renderer.domElement.height
+  const bg=ctx.createRadialGradient(w*.5,h*.42,0,w*.5,h*.42,Math.hypot(w*.5,h*.58))
+  bg.addColorStop(0,'#fcfeff');bg.addColorStop(1,'#dae6fa')
+  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h)
+  renderer.render(scene,camera)
+  ctx.drawImage(renderer.domElement,0,0)
+  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('PNG')),'image/png'))
+ }
+ return {load,peak:()=>{atPeak=true;seek(peakTime)},photo}
 }

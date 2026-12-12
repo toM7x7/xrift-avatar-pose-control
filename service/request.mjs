@@ -3,10 +3,13 @@ import {describe,interpret} from './draft.mjs'
 import model from './motion-note-ja-v1.json' with {type:'json'}
 import {modifiers} from './modifiers.mjs'
 import {suggestParameters} from './parameter-model.mjs'
+import {socialNames,socialCues} from '../src/authoring/social-intent.mjs'
 
 export function prioritize(intent,text,suggested=false){
  const keys=[]
- for(const [key,re] of modifiers){
+ const cues=Object.hasOwn(socialNames,intent.motion)?socialCues:modifiers
+ if(intent.motion==='bow'&&/会釈|ぺこり/.test(text))keys.push({key:'depth',at:text.search(/会釈|ぺこり/)})
+ for(const [key,re] of cues){
   const at=text.search(re)
   if(at>=0)keys.push({key,at})
  }

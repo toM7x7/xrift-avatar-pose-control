@@ -1,0 +1,191 @@
+// Usage: node scripts/review-motion-ui.mjs [--url http://127.0.0.1:5231/service/] [--vrm path ...]
+// Run against the local Motion Note editor. All screenshots and downloads stay git-ignored.
+import {chromium} from 'playwright'
+import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
+import {resolve,join,basename} from 'node:path'
+import {pathToFileURL} from 'node:url'
+import assert from 'node:assert/strict'
+import {parseArgs} from 'node:util'
+const {values}=parseArgs({options:{
+ url:{type:'string',default:'http://127.0.0.1:5231/service/'},
+ vrm:{type:'string',multiple:true,default:[]},
+ sheetOnly:{type:'boolean',default:false},
+ photosOnly:{type:'boolean',default:false}
+}})
+assert.ok(!values.sheetOnly||(!values.photosOnly&&!values.vrm.length),'--sheetOnly reuses a complete set of local photos')
+assert.ok(!values.photosOnly||values.vrm.length,'Choose an approved local avatar with --vrm')
+const url=new URL(values.url)
+assert.ok(['127.0.0.1','localhost','[::1]'].includes(url.hostname)&&url.protocol==='http:'&&!url.username&&!url.password)
+const cases=[
+ ['wave','左手をゆっくり振って','side pace',{side:'left',pace:'slow'}],
+ ['bow','深くゆっくりお辞儀','depth pace',{depth:'low',pace:'slow'}],
+ ['present','左手で高めに案内','side height',{side:'left',height:'high'}],
+ ['welcome','大きく両腕を広げて迎える','width',{width:'wide'}],
+ ['cheer','広めにバンザイ','width',{width:'wide'}],
+ ['standing','呼吸を小さくして立ち待機','breath arms',{breath:'subtle'}],
+ ['crouch','浅くしゃがみ待機','depth breath arms',{depth:'high'}],
+ ['walk','足を高くして忍び足','lift arms',{lift:'high'}],
+ ['bounce','腕を横に広げて、のんびり浅めに3回スクワット','count depth pace arms rhythm',{arms:'open',depth:'high',pace:'slow',count:'3'}]
+]
+const out=resolve('local-assets','motion-ui')
+mkdirSync(out,{recursive:true})
+const exe=join(process.env.LOCALAPPDATA??'','ms-playwright','chromium-1243','chrome-win64','chrome.exe')
+const browser=await chromium.launch({executablePath:existsSync(exe)?exe:undefined,args:['--ignore-gpu-blocklist','--enable-gpu','--mute-audio']})
+const desktop={width:1440,height:960}
+const views=[['right',-90],['three',-35],['front',0],['left',35],['side',90]]
+const page=await browser.newPage({viewport:desktop,acceptDownloads:true})
+const errors=[],checks=[]
+page.on('pageerror',e=>errors.push(e.message))
+await page.route('**/*',route=>{
+ const u=new URL(route.request().url())
+ return (u.origin===url.origin||['blob:','data:'].includes(u.protocol))?route.continue():route.abort()
+})
+const $=q=>page.locator(q)
+const snap=file=>page.screenshot({path:join(out,file+'.png'),fullPage:true})
+const ready=()=>$('#save:enabled').waitFor({timeout:18000})
+const state=()=>new URLSearchParams(new URL(page.url()).hash.slice(1))
+async function save(button,path){
+ const [dl]=await Promise.all([page.waitForEvent('download',{timeout:6000}),$(button).click()])
+ await dl.saveAs(join(out,path))
+ const data=readFileSync(join(out,path))
+ if(button==='#photo'){
+  assert.equal(data.subarray(1,4).toString(),'PNG')
+  assert.ok(data.length>6000&&data.readUInt32BE(16)>200)
+ }else assert.equal(data.subarray(0,4).toString(),'glTF')
+}
+async function select(id){
+ await $('#samples [data-motion="'+id+'"]').click()
+ await ready()
+ assert.equal(state().get('motion'),id)
+ assert.equal(await $('#samples button[aria-pressed=true]').getAttribute('data-motion'),id)
+}
+async function peak(){
+ await $('#peak').click()
+ assert.equal(await $('#play').getAttribute('aria-label'),'再生')
+ const t=Number(await $('#seek').inputValue())
+ assert.ok(t>0&&t<Number(await $('#seek').getAttribute('max')))
+ return t
+}
+async function verifyFields(fields){
+ const actual=await $('#options .setting').evaluateAll(rows=>rows.map(r=>r.dataset.key))
+ assert.deepEqual(actual.sort(),fields.split(' ').sort())
+ assert.equal(await $('#options [aria-pressed=true]').count(),actual.length)
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth||
+  [...document.querySelectorAll('#options button,#samples button,#views button')].some(e=>e.scrollWidth>e.clientWidth+1)),false)
+}
+async function sheet(){
+ const dest=join(out,'review.html')
+ writeFileSync(dest,readFileSync(new URL('./motion-sheet.html',import.meta.url)))
+ const local=await browser.newPage({viewport:{width:1440,height:1000}})
+ local.on('pageerror',e=>errors.push(e.message))
+ await local.route('**/*',route=>route.request().url().startsWith(pathToFileURL(out).href+'/')?route.continue():route.abort())
+ await local.goto(pathToFileURL(dest).href)
+ for(const [view] of views){
+  await local.locator('[data-angle="'+view+'"]').click()
+  const images=await local.locator('img').evaluateAll(async imgs=>{
+   await Promise.all(imgs.map(i=>i.decode()))
+   return imgs.map(i=>i.getAttribute('src'))
+  })
+  assert.equal(new Set(images).size,cases.length*3)
+  for(const [id] of cases)for(const n of [1,2,3])assert.ok(images.includes('A0'+n+'-'+id+'-'+view+'.png'))
+  await local.screenshot({path:join(out,'photos-'+view+'.png'),clip:{x:0,y:0,width:1440,height:await local.locator('section').first().evaluate(e=>Math.ceil(e.getBoundingClientRect().bottom+12))}})
+  await local.screenshot({path:join(out,'all-'+view+'.png'),fullPage:true})
+ }
+ await local.setViewportSize({width:390,height:844})
+ assert.ok(await local.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ await local.close()
+ console.log(cases.length*3*views.length,'photos verified')
+}
+try{
+ if(!values.sheetOnly){
+ await page.goto(url.href)
+ await ready()
+ if(!values.photosOnly){
+  for(const viewport of [desktop,{width:390,height:844}]){
+   await page.setViewportSize(viewport)
+   for(const [motion,prompt,fields,expected] of cases){
+    await select(motion)
+    await verifyFields(fields)
+    await $('#prompt').fill(prompt)
+    assert.ok(await $('#generate').isEnabled(),prompt)
+    assert.ok(await $('#save').isDisabled()&&await $('#photo').isDisabled())
+    await verifyFields(fields)
+    await $('#generate').click()
+    await ready()
+    assert.equal(state().get('motion'),motion)
+    for(const [k,v] of Object.entries(expected))assert.equal(state().get(k),v,prompt+' '+k)
+    if(expected.side==='left')assert.match(await $('#review-tip').textContent(),/左手.*左前.*左横/)
+    const t=await peak()
+    await page.evaluate(()=>window.scrollTo(0,0))
+    await snap(viewport.width+'-'+motion)
+    if(viewport.width===390){
+     await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight))
+     assert.ok(await page.evaluate(()=>{
+      const box=q=>document.querySelector(q).getBoundingClientRect()
+      const preview=box('.stage'),fields=box('#options')
+      return preview.top>=0&&preview.bottom<=fields.top&&fields.bottom<=window.innerHeight
+     }),motion+' preview and adjustments must be visible together')
+     if(motion==='bounce'||motion==='wave')await page.screenshot({path:join(out,'editing-'+motion+'.png')})
+    }
+    if(viewport===desktop)await save('#save',motion+'.vrma')
+    checks.push({motion,width:viewport.width,t})
+    console.log('ok',motion,viewport.width,t)
+   }
+   await $('#options [data-key=count] button').first().click()
+   await ready()
+   assert.equal(await $('[data-key=rhythm]').count(),0)
+   await $('#undo').click()
+   await ready()
+   assert.equal(state().get('count'),'3')
+   for(const bad of ['しゃがまず普通に歩く','屈伸を10回','お辞儀してから手を振る']){
+    await $('#prompt').fill(bad)
+    assert.ok(await $('#generate').isDisabled()&&await $('#photo').isDisabled()&&await $('#save').isDisabled(),bad)
+   }
+   await $('#undo').click()
+   await ready()
+  }
+  await page.setViewportSize(desktop)
+  await select('wave')
+  await $('#options [data-key=side] button').last().click()
+  await ready();assert.equal(state().get('side'),'left')
+  await peak()
+  await $('#options [data-key=pace] button').first().click()
+  await ready()
+  assert.equal(await $('#play').getAttribute('aria-label'),'再生')
+  assert.equal(await $('#current').textContent(),'0.30')
+  assert.equal(state().get('pace'),'slow')
+  await page.reload();await ready()
+  assert.equal(state().get('side'),'left')
+  await peak();await save('#photo','standard.png')
+ }
+ await page.setViewportSize(desktop)
+ for(const [i,path] of values.vrm.entries()){
+  const prefix='A0'+(i+1)
+  await $('#file').setInputFiles(resolve(path))
+  await page.waitForFunction(name=>document.querySelector('#avatar').textContent===name,basename(path),{timeout:60000})
+  for(const [motion] of cases){
+   await select(motion)
+   const t=await peak()
+   for(const [view,angle] of views){
+    await $('#views [data-angle="'+angle+'"]').click()
+    assert.equal(await $('#views [aria-pressed=true]').getAttribute('data-angle'),String(angle))
+    await save('#photo',prefix+'-'+motion+'-'+view+'.png')
+   }
+   checks.push({avatar:prefix,motion,t})
+   console.log('photo',prefix,motion,t)
+  }
+  await $('#reset').click()
+ }
+ }
+ if(values.sheetOnly||values.vrm.length===3)await sheet()
+ assert.deepEqual(errors,[])
+} catch(e){
+ if(!values.sheetOnly){
+  console.error('State:',await $('#status').textContent(),await $('#hint').textContent(),errors)
+  await snap('failure')
+ }
+ throw e
+}finally{
+ if(!values.sheetOnly)writeFileSync(join(out,values.photosOnly?'photos.json':'ui.json'),JSON.stringify({checks,errors},null,2))
+ await browser.close()
+}

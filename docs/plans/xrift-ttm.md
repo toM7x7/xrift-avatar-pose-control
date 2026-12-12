@@ -4,7 +4,7 @@
 
 ## 今すぐ試せる範囲
 
-仮称 Motion Note。[入力に応じた調整と学習](../experiments/motion-note-2026-12-12.md) を試作。短い日本語から4動作を選び、調整・再生・VRMA保存までWeb単独で行える。[Colabで学習したモデル](../experiments/motion-parameters-colab.md) が動作と6種類の調整値を提案し、回数は明記された値を読む。[端末内の学習器](../experiments/motion-learner.md) は利用者が教えた動作名を扱う。未知の動きの自動生成、手持ちVRMAの再編集、一般公開、XRiftへの登録は未実装。
+仮称 Motion Note。[入力に応じた調整と学習](../experiments/motion-note-2026-12-12.md) を試作。短い日本語から9動作を選び、調整・再生・写真とVRMAの保存までWeb単独で行える。[会話とリアクションの5動作](../experiments/social-poses-2026-12-12.md)は日本語の規則で解釈する。従来の4動作は[Colabで学習したモデル](../experiments/motion-parameters-colab.md) が動作と6種類の調整値を提案し、回数は明記された値を読む。[端末内の学習器](../experiments/motion-learner.md) は従来の4動作について利用者が教えた言い換えを扱う。未知の動きの自動生成、手持ちVRMAの再編集、一般公開、XRiftへの登録は未実装。
 
 「腕を横に広げて、のんびり浅めに3回スクワット」と入力すると、屈伸の腕・速さ・深さ・回数が入力済みの候補になる。MCPでも `motion_suggest({text})` で同じ提案を得て、利用者の確認後に `draft` を `motion_preview` に渡せる。ブラウザに保存した個人の教材はMCPへ渡さない。
 

@@ -4,6 +4,9 @@ import standing from '../../specs/standing-idle.v1.json' with {type:'json'}
 import crouch from '../../specs/crouch-idle.v1.json' with {type:'json'}
 import walk from '../../specs/crouch-walk.v1.json' with {type:'json'}
 import bounce from '../../specs/crouch-bounce.v1.json' with {type:'json'}
+import {makeBow} from './bow.mjs'
+import {makeSocialPose} from './social-poses.mjs'
+import {socialNames,checkSocialIntent,parseSocialMotion} from './social-intent.mjs'
 
 const presets={standing,crouch,walk,bounce}
 const words=[
@@ -24,6 +27,8 @@ export function parseMotion(text){
  // Sentence punctuation is optional, but must not join two parts of a number.
  if(/\.\s*\d|\d[\s、。,.!]+\d/.test(normalized))throw new Error('回数は1〜8の整数で指定してください')
  let rest=normalized.replace(/[\s、。,.！!]/g,'')
+ const social=parseSocialMotion(rest)
+ if(social)return social
  const result={}
  while(rest){
   let found=false
@@ -42,7 +47,12 @@ export function parseMotion(text){
 }
 
 export function makeMotion(intent){
- if(!intent||!Object.hasOwn(presets,intent.motion)||typeof intent.motion!=='string')throw new Error('未対応の動作')
+ if(!intent||typeof intent.motion!=='string')throw new Error('未対応の動作')
+ if(Object.hasOwn(socialNames,intent.motion)){
+  checkSocialIntent(intent)
+  return intent.motion==='bow'?makeBow(intent):makeSocialPose(intent)
+ }
+ if(!Object.hasOwn(presets,intent.motion))throw new Error('未対応の動作')
  const {motion,pace,arms,depth,count,breath,lift,rhythm}=intent
  for(const key of Object.keys(intent))if(!['motion','pace','arms','depth','count','breath','lift','rhythm'].includes(key))throw new Error('未対応の指定　'+key)
  if(count!==undefined&&(!Number.isInteger(count)||count<1||count>8||motion!=='bounce'))throw new Error('回数は屈伸の1〜8回に指定できます')

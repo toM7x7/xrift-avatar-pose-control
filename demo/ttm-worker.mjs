@@ -11,6 +11,8 @@ self.onmessage=({data})=>{
   const issues=[...new Set(bodies.flatMap(b=>b.verdicts.filter(v=>['fail','warn'].includes(v.status)).map(v=>v.metric)))]
   if(failed)throw new Error('品質検査で要修正　'+issues.join('、'))
   const bytes=bakeVrma(clip)
-  self.postMessage({intent,bytes,id:clip.id,seconds:clip.idle.duration,scores:bodies.map(b=>b.score),issues},[bytes.buffer])
+  const {duration:seconds,sway,breath,gait}=clip.idle
+  const peak=gait?seconds*.375:intent.motion==='wave'?sway.period/4:breath.period*breath.inhaleShare
+  self.postMessage({intent,bytes,id:clip.id,seconds,peak,scores:bodies.map(b=>b.score),issues},[bytes.buffer])
  }catch(e){self.postMessage({error:e.message})}
 }

@@ -25,7 +25,7 @@ for(const motion of Object.keys(names)){
  }
 }
 const draftSchema=z.strictObject({motion:z.enum(Object.keys(names)),...settings})
-const server=new McpServer({name:'motion-note',version:'0.3.0'})
+const server=new McpServer({name:'motion-note',version:'0.4.0'})
 const learner=createLearner()
 function tool(name,title,description,inputSchema,run){
  server.registerTool(name,{title,description,inputSchema,
@@ -56,7 +56,7 @@ tool('motion_options','対応する動作と調整項目を調べる',
  })
 
 tool('motion_suggest','日本語から動作と調整値を提案',
- '日本語の指示を80文字以内で指定。候補だけを返す。利用者に設定を示して確認後、draft を motion_preview または motion_adjust に渡す。見送り時は別の動作に置き換えない。',
+ '日本語で1動作を80文字以内で指定。左右は本人基準。利用者に候補を示して確認後、draft を motion_preview または motion_adjust に渡す。見送り時は別の動作に置き換えない。',
  z.strictObject({text:z.string().max(80).trim().min(1)}),({text})=>{
   const {intent,source,error}=readRequest(text,undefined,learner)
   if(!intent)throw Error(error)
