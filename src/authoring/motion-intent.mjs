@@ -7,7 +7,8 @@ import bounce from '../../specs/crouch-bounce.v1.json' with {type:'json'}
 import {makeBow} from './bow.mjs'
 import {makeSocialPose} from './social-poses.mjs'
 import {socialNames,checkSocialIntent,parseSocialMotion} from './social-intent.mjs'
-import {dynamicNames,checkDynamicIntent,parseDynamicMotion} from './dynamic-intent.mjs'
+import {dynamicNames,exerciseNames,checkDynamicIntent,parseDynamicMotion} from './dynamic-intent.mjs'
+import {makeExercise} from './item-motion.mjs'
 import {makeDynamicPose} from './dynamic-poses.mjs'
 import {makeDogeza} from './dogeza.mjs'
 import {parseComposition,checkComposedIntent} from './composed-intent.mjs'
@@ -62,6 +63,7 @@ export function makeMotion(intent){
  }
  if(Object.hasOwn(dynamicNames,intent.motion)){
   checkDynamicIntent(intent)
+  if(Object.hasOwn(exerciseNames,intent.motion))return makeExercise(intent)
   return intent.motion==='dogeza'?makeDogeza(intent):makeDynamicPose(intent)
  }
  if(Object.hasOwn(socialNames,intent.motion)){

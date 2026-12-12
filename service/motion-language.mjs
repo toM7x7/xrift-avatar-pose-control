@@ -6,6 +6,7 @@ import {dynamicFields} from '../src/authoring/dynamic-intent.mjs'
 const normalize=text=>text.normalize('NFKC').replace(/[\s、。,.！!？?]/gu,'')
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,Math.round(v)))
 const sequence=/から|終わ|その後|あとで|後で|後に|たあと|次に|次は|それから|[→/]|または|それとも|もしくは|代わり|交互|順番|して[、,]?から|続けて/
+export const hasSequence=text=>sequence.test(text)
 const invalid=/無い|ない|やめ|やらず|しなく|なくて|不要|キャンセル|しな[いく]|しません|[らまけれせがかず]ず|ずに|振るな|上げるな|するな|禁止|しちゃだめ|嫌|パス|無し|なし|ダメ|違う|以外|止めて|中止|取消|しない|ジャンプ|飛[ぶんび]|跳[ぶんびね]|前転|後転|バク転|回転|拍手|走[るっり]|片足|逆立ち|転が|側転|宙返り|ターン|ブレイクダンス|バレエ|寝[るて]|ピース|片膝|蹴|パンチ|キック|スピン|スキップ|ムーンウォーク|回って|転ん|ステップ|足踏み|倒立|腕立て|挙手しない/
 const axis=/ダンス|踊|おど[るっり]|左右|右[へに]左|右左|上下|縦[揺ノに]|横[揺ノに]|ゆらゆら|ユラユラ|スウェー|リズム|ビート|バウンド|ノリノリ|腰を振|体重移動|弾[むん]|グルーヴ|振り子/
 export const unsupportedAction=text=>invalid.test(text)||/バク宙|バック転|バック宙|ばくてん|でんぐり|ハイタッチ/.test(text)

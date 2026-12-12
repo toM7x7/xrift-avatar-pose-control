@@ -6,6 +6,7 @@ export interface IdleSpec{
  repeatFirstFrame?:boolean
  /** Kneeling cycle, including the bow hold and fixed knee contacts. */
  dogeza?:boolean
+ exercise?:{motion:'stretch'|'swing'|'sidebend'|'fold'|'hoist';power:number;peak:number}
  /** Learned shoulder-frame motion for a four-beat composition. */
  trajectory?:{style:'groove'|'wave'|'robot'|'circle';leftArm?:string;rightArm?:string;sway:number;dip:number;bpm:number}
  base:string

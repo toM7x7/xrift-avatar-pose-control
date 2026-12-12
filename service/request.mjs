@@ -7,6 +7,7 @@ import {hasMotionStyle,suggestFreeMotion} from './motion-language.mjs'
 import {moodSuggestion} from './mood.mjs'
 import {socialNames,socialCues} from '../src/authoring/social-intent.mjs'
 import {dynamicNames,dynamicCues} from '../src/authoring/dynamic-intent.mjs'
+import {exerciseSuggestion} from './exercise-suggestion.mjs'
 
 export function prioritize(intent,text,suggested=false){
  const keys=[]
@@ -18,7 +19,8 @@ export function prioritize(intent,text,suggested=false){
  if(intent.motion==='bow'&&/会釈|ぺこり/.test(text))keys.push({key:'depth',at:text.search(/会釈|ぺこり/)})
  for(const [key,re] of cues){
   const at=text.search(re)
-  if(at>=0)keys.push({key,at})
+  if(key==='intensity'&&intent.motion==='hoist'&&!intent.intensity)continue
+  if(at>=0)keys.push({key:key==='depth'&&['sidebend','fold'].includes(intent.motion)?'intensity':key,at})
  }
  const priority=[...new Set(keys.sort((a,b)=>a.at-b.at).map(f=>f.key))]
  // Highlight settings that the model picked up from paraphrases, too.
@@ -35,6 +37,10 @@ export function readRequest(text,current,learner){
   describe(intent)
   return {intent,source:'direct'}
  }catch(e){
+  if(e.message.startsWith('未対応の表現')&&!value.startsWith('合成')){
+   const exercise=exerciseSuggestion(value,learner)
+   if(exercise)return exercise
+  }
   // Never reinterpret an explicit, invalid setting as a successful prediction.
   if(!value.startsWith('合成')&&learner?.lookup(value)!=='reject'){
    const proposal=suggestFreeMotion(value)

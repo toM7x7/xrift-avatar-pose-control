@@ -1,0 +1,89 @@
+// node scripts/review-item-motions.mjs [stretch swing sidebend fold hoist]
+// Synthetic fixtures only. Each selected exercise gets a full 3 x 3 sweep.
+import {spawnSync} from 'node:child_process'
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {Scene} from 'three'
+import {createDetailedPoseFixture} from '../src/vendor/detailed-fixture.mjs'
+import {inspectHumanoidRigs,prepareRig} from '../src/vendor/render-pose.mjs'
+import {makeMotion} from '../src/authoring/motion-intent.mjs'
+import {authoringRig} from '../src/authoring/rig.mjs'
+import {applyAuthoredPose} from '../src/authoring/solve.mjs'
+import {sampleIdle} from '../src/authoring/idle.mjs'
+import {evaluateTimeline} from '../src/authoring/quality.mjs'
+
+const motions=['stretch','swing','sidebend','fold','hoist']
+const selected=[...new Set(process.argv.slice(2))]
+if(selected.some(m=>!motions.includes(m)))throw Error('Choose from '+motions.join(', '))
+const inputs=[]
+for(const motion of selected.length?selected:motions)
+ for(const intensity of [undefined,'soft','strong'])
+  for(const pace of [undefined,'slow','fast']){
+   const id=[motion,intensity??'normal',pace??'normal'].join('-')
+   inputs.push({id,intent:{motion,intensity,pace}})
+  }
+const root=fileURLToPath(new URL('../artifacts/item-motions/',import.meta.url))
+const dir=selected.length?join(root,selected.join('-')):root
+mkdirSync(dir,{recursive:true})
+const spec=join(dir,'intents.json')
+writeFileSync(spec,JSON.stringify(inputs,null,2)+'\n')
+const gallery=fileURLToPath(new URL('review-gallery.mjs',import.meta.url))
+const run=spawnSync(process.execPath,[gallery,spec,dir],{stdio:'inherit'})
+if(run.error)throw run.error
+if(![0,1].includes(run.status))throw Error(run.signal||'Gallery failed')
+const {results}=JSON.parse(readFileSync(join(dir,'gallery.json'),'utf8'))
+if(results.length!==inputs.length||results.some((r,i)=>r.id!==inputs[i].id))throw Error('Incomplete gallery')
+
+const fps=240
+function inspect(intent){
+ const clip=makeMotion(intent),scene=new Scene(),fixture=createDetailedPoseFixture()
+ try{
+  scene.add(fixture.mesh)
+  scene.updateMatrixWorld(true)
+  const rig=prepareRig(inspectHumanoidRigs(scene)[0]),info=authoringRig(rig),state={}
+  // Run past the seam to measure the first two transitions on the next lap.
+  const {score,verdicts,maxSpeed,maxSpeedStep,maxSlide}=evaluateTimeline(rig,clip,{
+   fps,total:clip.idle.duration+2/fps,hostPose:()=>fixture.idle(0),
+   solve(t){
+    const frame=sampleIdle(clip,info,t)
+    return {frame,result:applyAuthoredPose(rig,frame,{headMode:'body',state})}
+   }
+  })
+  return {score,verdicts,maxSpeed,maxSpeedStep,maxSlide}
+ }finally{fixture.dispose()}
+}
+
+const trials=results.map(({id,intent,status,error,bodies,check})=>{
+ if(error)return {id,status:'fail',error}
+ const fast=inspect(intent)
+ const all={...bodies,standard240:fast}
+ const alerts=Object.entries(all).flatMap(([body,b])=>
+  b.verdicts.filter(v=>v.status==='fail'||v.status==='warn').map(v=>({body,...v})))
+ const severity=[status,...alerts.map(v=>v.status)]
+ return {
+  id,status:severity.includes('fail')?'fail':severity.includes('warn')?'warn':'pass',
+  fast,alerts,readBackMm:check.worstMm,
+  maxSlideMm:Math.max(...Object.values(all).map(b=>b.maxSlide)),
+  maxSeamMm:Math.max(...Object.values(check.shapes).map(s=>s.seamMm)),
+  maxDriftMm:Math.max(...Object.values(check.shapes).map(s=>s.driftMm))
+ }
+})
+const counts=Object.fromEntries(['pass','warn','fail'].map(s=>[s,trials.filter(t=>t.status===s).length]))
+const valid=trials.filter(t=>t.fast)
+const summary={counts}
+if(valid.length){
+ const peak=valid.reduce((a,b)=>a.fast.maxSpeed.value>b.fast.maxSpeed.value?a:b)
+ summary.peak240Hz={id:peak.id,...peak.fast.maxSpeed}
+ for(const key of ['maxSlideMm','maxSeamMm','maxDriftMm','readBackMm']){
+  summary[key]=Math.max(...valid.map(t=>t[key]))
+  if(!Number.isFinite(summary[key]))throw Error('Invalid '+key)
+ }
+}
+writeFileSync(join(dir,'report.json'),JSON.stringify({scope:'synthetic',fps,gallery:'gallery.json',summary,trials},null,2)+'\n')
+console.log(JSON.stringify(summary))
+for(const row of trials.filter(t=>t.status!=='pass')){
+ const metrics=[...new Set(row.alerts?.map(v=>v.metric))]
+ console.log(row.status,row.id,row.error||metrics.join(',')||'VRMA read-back or drift')
+}
+if(run.status||counts.fail)process.exitCode=1

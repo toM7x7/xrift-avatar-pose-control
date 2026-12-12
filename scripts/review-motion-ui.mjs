@@ -21,6 +21,11 @@ const cases=[
  ['vertical','ゆっくり大きく上下に揺れる','intensity pace arms',{intensity:'strong',pace:'slow'}],
  ['lateral','小さく左右に揺れる','intensity pace arms',{intensity:'soft'}],
  ['dogeza','頭に余裕をもって深くゆっくり土下座','depth pace headroom',{depth:'low',pace:'slow',headroom:'extra'}],
+ ['stretch','ゆっくり背伸び','intensity pace',{pace:'slow'}],
+ ['swing','速く両腕を振りながら膝を曲げ伸ばし','intensity pace',{pace:'fast'}],
+ ['sidebend','軽く左右に脇腹を伸ばす','intensity pace',{intensity:'soft'}],
+ ['fold','大きく前屈','intensity pace',{intensity:'strong'}],
+ ['hoist','両手で大きな玉を頭の上に持ち上げる','intensity pace',{}],
  ['compose','右手を上げたまま、ゆっくり左右に揺れる','sway dip bpm leftArm rightArm turn style',{rightArm:'up'}],
  ['wave','左手をゆっくり振って','side pace',{side:'left',pace:'slow'}],
  ['bow','深くゆっくりお辞儀','depth pace',{depth:'low',pace:'slow'}],
@@ -37,6 +42,7 @@ mkdirSync(out,{recursive:true})
 const exe=join(process.env.LOCALAPPDATA??'','ms-playwright','chromium-1243','chrome-win64','chrome.exe')
 const browser=await chromium.launch({executablePath:existsSync(exe)?exe:undefined,args:['--ignore-gpu-blocklist','--enable-gpu','--mute-audio']})
 const desktop={width:1440,height:960}
+const exercisePeaks={stretch:.375,swing:.25,sidebend:.25,fold:.3125,hoist:.5}
 const views=[['right',-90],['three',-35],['front',0],['left',35],['side',90]]
 const page=await browser.newPage({viewport:desktop,acceptDownloads:true})
 const errors=[],checks=[]
@@ -116,7 +122,7 @@ async function sheet(){
   })
   assert.equal(new Set(images).size,cases.length*3)
   for(const [id] of cases)for(const n of [1,2,3])assert.ok(images.includes('A0'+n+'-'+id+'-'+view+'.png'))
-  for(const [group,prefix] of [['wave','photos'],['dance','new']]){
+  for(const [group,prefix] of [['wave','photos'],['dance','new'],['stretch','exercise']]){
    await local.locator('section').evaluateAll((sections,id)=>{
     for(const s of sections)s.hidden=s.dataset.group!==id
    },group)
@@ -153,6 +159,10 @@ try{
     for(const [k,v] of Object.entries(expected))assert.equal(state().get(k),v,prompt+' '+k)
     if(expected.side==='left')assert.match(await $('#review-tip').textContent(),/左手.*左前.*左横/)
     const t=await peak()
+    if(Object.hasOwn(exercisePeaks,motion)){
+     assert.ok(Math.abs(t-Number(await $('#seek').getAttribute('max'))*exercisePeaks[motion])<.002,motion+' peak')
+     if(motion==='hoist')assert.match(await $('#review-tip').textContent(),/玉は表示されません/)
+    }
     await page.evaluate(()=>window.scrollTo(0,0))
     await snap(viewport.width+'-'+motion)
     if(viewport.width===390){
@@ -165,6 +175,16 @@ try{
      if(['bounce','wave','compose','dance','dogeza'].includes(motion))await page.screenshot({path:join(out,'editing-'+motion+'.png')})
     }
     if(viewport===desktop)await save('#save',motion+'.vrma')
+    if(Object.hasOwn(exercisePeaks,motion)){
+     const target=expected.intensity==='strong'?'soft':'strong'
+     const intensity=$('#options [data-key=intensity] button')
+     await intensity.nth(target==='soft'?0:2).click()
+     await ready()
+     assert.equal(state().get('intensity'),target)
+     assert.equal(state().get('pace'),expected.pace??null)
+     assert.equal(await $('#play').getAttribute('aria-label'),'再生')
+     assert.ok(Math.abs(Number(await $('#seek').inputValue())-t)<.002,motion+' seek after editing')
+    }
     if(motion==='compose')await adjustComposition()
     checks.push({motion,width:viewport.width,t})
     console.log('ok',motion,viewport.width,t)

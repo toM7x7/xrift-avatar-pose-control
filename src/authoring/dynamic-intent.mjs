@@ -1,6 +1,12 @@
-export const dynamicNames={dance:'ダンス',vertical:'上下に揺れる',lateral:'左右に揺れる',dogeza:'土下座'}
+export const exerciseNames={
+ stretch:'伸び体操',swing:'腕振り体操',sidebend:'側屈',fold:'前屈体操',hoist:'大玉を掲げる'
+}
+export const dynamicNames={dance:'ダンス',vertical:'上下に揺れる',lateral:'左右に揺れる',dogeza:'土下座',...exerciseNames}
 const moving=['intensity','pace','arms']
-export const dynamicFields={dance:moving,vertical:moving,lateral:moving,dogeza:['depth','pace','headroom']}
+export const dynamicFields={
+ dance:moving,vertical:moving,lateral:moving,dogeza:['depth','pace','headroom'],
+ ...Object.fromEntries(Object.keys(exerciseNames).map(k=>[k,['intensity','pace']]))
+}
 
 // Amplitude and pace are separate controls, including in follow-up instructions.
 export const dynamicCues=[
@@ -23,12 +29,26 @@ export function checkDynamicIntent(intent){
  }
 }
 
+// Keep a complete exercise request together. A stray "左右" in a rejected
+// side bend should not be handed off to the generic side-to-side dance.
+export const hasExercise=text=>/体操|ストレッチ|背伸び|伸び(?:る|て|の?運動|$)|(?:背筋|全身|体)を[^手腕]*伸ば|前屈|側屈|脇腹|わき腹|わきばら|体側|腕振り|腕.*[振ふ].*(?:膝|ひざ)|(?:膝|ひざ).*腕.*[振ふ]|(?:体|腰).*(?:前|横|左右).*(?:倒[すしさ]|曲げ)|玉|球|ボール/.test(text)
+
+const exercisePhrases={
+ stretch:/^(?:(?:両手|両腕)を(?:頭の)?上に(?:上げて|伸ばして))?(?:(?:背)?伸び(?:の?(?:体操|運動))?|(?:背筋|全身|体|身体)を(?:上に)?伸ばす(?:体操|運動)?|(?:背筋|全身|体|身体)を(?:上に)?伸ばして|(?:両腕|両手)を(?:頭の)?上に伸ばす(?:体操|運動))$/,
+ swing:/^(?:腕振り(?:の?(?:体操|運動))?|両?腕を[振ふ]る(?:体操|運動)|両?腕を[振ふ]りながら(?:膝|ひざ)[をの]?曲げ伸ばし(?:する|して)?|(?:膝|ひざ)[をの]?曲げ伸ばし(?:を)?しながら両?腕を[振ふ](?:る|って))$/,
+ sidebend:/^(?:側屈(?:の?(?:体操|運動))?|(?:左右に)?(?:脇腹|わき腹|わきばら|体側)を?(?:左右に)?(?:伸ばす|伸ばして|ストレッチ)(?:体操|運動)?|(?:体|身体|上体)を(?:左右|横)に(?:倒す|倒して|曲げる|曲げて)(?:体操|運動)?)$/,
+ fold:/^(?:前屈(?:の?(?:体操|運動))?|(?:体|身体|上体|腰)を前(?:に|へ)(?:倒す|倒して|曲げる|曲げて)(?:体操|運動)?)$/,
+ hoist:/^(?:両手で)?(?:大玉|大きな(?:球|玉|ボール)|ボール|玉|球)を(?:両手で)?(?:頭の上(?:まで|に|へ)|頭上(?:まで|に|へ)|高く|上に)?(?:持ち[上あ]げ|掲げ|かかげ|[上あ]げ)(?:る|て)$/
+}
+
 // Recognize only complete requests. Leave unfamiliar wording to the language
 // model, which must offer a candidate for confirmation before generation.
 export function parseDynamicMotion(text){
- if(!/踊|ダンス|上下|左右|[縦横]揺れ|土下座/.test(text))return null
+ const exercise=hasExercise(text)
+ if(!exercise&&!/踊|ダンス|上下|左右|[縦横]揺れ|土下座/.test(text))return null
  let phrase=text.replace(/^その場で/,'').replace(/[!?]+$/,'')
   .replace(/(?:ください|下さい|ほしい|欲しい|もらえる|お願い(?:します)?|したい)$/,'')
+ if(exercise)phrase=phrase.replace(/大きい(?=玉|球|ボール)/g,'大きな')
  const intent={}
  for(const [key,re,value] of dynamicCues){
   phrase=phrase.replace(re,match=>{
@@ -37,7 +57,19 @@ export function parseDynamicMotion(text){
    return ''
   })
  }
- if(/^土下座(?:を?して|を?する)?$/.test(phrase))intent.motion='dogeza'
+ if(exercise){
+  const action=phrase.replace(/^(?:ラジオ体操(?:のように|みたいに|の)|準備体操の)/,'')
+  const noun=action.replace(/を?(?:して|する)$/,'')
+  const match=Object.entries(exercisePhrases).find(([,re])=>re.test(action)||re.test(noun))
+  if(!match)return null
+  intent.motion=match[0]
+  if(intent.depth&&['fold','sidebend'].includes(intent.motion)){
+   if(intent.intensity)throw Error('振り幅の指定は1つにしてください')
+   intent.intensity=intent.depth==='low'?'strong':'soft'
+   delete intent.depth
+  }
+ }
+ else if(/^土下座(?:を?して|を?する)?$/.test(phrase))intent.motion='dogeza'
  else if(/^(?:上下左右[にへ]?)?(?:踊る|踊って|踊りたい|ダンス(?:を?して|を?する)?)$/.test(phrase))intent.motion='dance'
  else if(/^[縦横]揺れ(?:して|する)?$/.test(phrase))intent.motion=phrase[0]==='縦'?'vertical':'lateral'
  else{

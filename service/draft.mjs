@@ -73,7 +73,11 @@ export function interpret(text,current){
    if(fields.includes('width')&&change==='腕を広げて')return applyChanges(current,{width:'wide'})
    const cue=change.replace(/^(?:手を)(?=[低高])/,'').replace(/に?して$/,'')
    for(const [key,re,setting] of dynamic?dynamicCues:socialCues){
-    if(fields.includes(key)&&(change.match(re)?.[0]===change||cue.match(re)?.[0]===cue))return applyChanges(current,{[key]:setting})
+    if(change.match(re)?.[0]!==change&&cue.match(re)?.[0]!==cue)continue
+    if(key==='depth'&&['sidebend','fold'].includes(current.motion)){
+     return applyChanges(current,{intensity:setting==='low'?'strong':'soft'})
+    }
+    if(fields.includes(key))return applyChanges(current,{[key]:setting})
    }
   }
   const adjustments=new Map([

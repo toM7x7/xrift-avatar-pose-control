@@ -64,6 +64,11 @@ const tips={
  dance:'左右に重心を移しながら4拍で踊ります。振り幅と速さは別々に変えられます。',
  lateral:'正面で左右の振り幅を確認できます。足をつけたまま体重を移します。',
  vertical:'横から見ると腰の上下と膝の動きが分かります。',
+ stretch:'両腕を上に伸ばします。正面から手と頭の間隔を確認できます。',
+ swing:'腕振りに膝の曲げ伸ばしを合わせます。斜めから腕と膝の動きを確認できます。',
+ sidebend:'正面から左右に体を倒したときの角度と、手と頭の重なりを確認できます。',
+ fold:'横から上体の傾きと、手と脚の間隔を確認できます。',
+ hoist:'両手で大玉を掲げる仕草です。玉は表示されません。斜めから手と顔の間隔を確認できます。',
  dogeza:'膝をついた姿勢から始まります。横から床との重なりを見て、頭が沈む場合は「頭の余裕」を多めにしてください。',
  bow:'横から見ると、背中の傾きと手の位置を比べられます。',
  welcome:'斜めから見ると、手が胴体に重なる位置が分かります。',
@@ -241,7 +246,12 @@ function loadText(text,fromLink=false){
  return generate()
 }
 const example='波のようにしなやかに踊る'
-for(const [motion,name] of Object.entries({compose:'自由合成',dance:'ダンス',vertical:'上下',lateral:'左右',dogeza:'土下座',wave:'手を振る',bow:'お辞儀',present:'案内',welcome:'迎える',cheer:'バンザイ',standing:'立ち待機',crouch:'しゃがみ',walk:'忍び足',bounce:'屈伸'})){
+for(const [motion,name] of Object.entries({
+ compose:'自由合成',dance:'ダンス',vertical:'上下',lateral:'左右',dogeza:'土下座',
+ stretch:'伸び',swing:'腕振り',sidebend:'側屈',fold:'前屈',hoist:'大玉上げ',
+ wave:'手を振る',bow:'お辞儀',present:'案内',welcome:'迎える',cheer:'バンザイ',
+ standing:'立ち待機',crouch:'しゃがみ',walk:'忍び足',bounce:'屈伸'
+})){
  const text=motion==='compose'?example:motion==='bounce'?'ゆっくり2回屈伸':names[motion]
  const b=document.createElement('button')
  b.dataset.motion=motion

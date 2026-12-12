@@ -114,6 +114,20 @@ test('dynamic motions preserve direction, amplitude and pace independently',asyn
  assert.deepEqual(standard.draft,kneel)
 })
 
+test('exercise and overhead gestures are editable with amplitude and speed only',async()=>{
+ for(const [text,motion] of [
+  ['ゆっくり背伸び','stretch'],['ゆっくり腕振り体操','swing'],['ゆっくり左右に脇腹を伸ばす','sidebend'],
+  ['ゆっくり前屈','fold'],['ゆっくり両手で大きな玉を頭の上に持ち上げる','hoist']
+ ]){
+  const {draft}=await read('motion_suggest',{text})
+  assert.deepEqual(draft,{motion,pace:'slow'})
+  assert.deepEqual((await read('motion_options',draft)).fields.map(f=>f.key),['intensity','pace'])
+  const updated=await read('motion_adjust',{draft,changes:{intensity:'soft'}})
+  assert.deepEqual(updated.draft,{...draft,intensity:'soft'})
+  assert.equal(decodeDraft(new URL(updated.preview).hash),describe(updated.draft))
+ }
+})
+
 test('composition in MCP round-trips asymmetric arms and precise numeric settings',async()=>{
  const draft={motion:'compose',sway:70,dip:25,bpm:110,leftArm:'front',rightArm:'up',turn:1}
  const suggestion=await read('motion_suggest',{text:'合成 左右70 上下25 テンポ110 左腕前 右腕上 顔左'})
@@ -144,6 +158,7 @@ test('unknown names and extra, incompatible or out-of-range controls return erro
   ['motion_options',{motion:'wave',height:'high'}],['motion_preview',{motion:'cheer',side:'left'}],
   ['motion_options',{motion:'dogeza',intensity:'strong'}],['motion_preview',{motion:'dance',depth:'high'}],
   ['motion_options',{motion:'dance',headroom:'extra'}],['motion_preview',{motion:'dogeza',headroom:'more'}],
+  ['motion_preview',{motion:'sidebend',arms:'open'}],['motion_suggest',{text:'右手で大玉を掲げて'}],
   ['motion_preview',{motion:'compose',sway:-1}],['motion_preview',{motion:'compose',bpm:151}],
   ['motion_preview',{motion:'compose',dip:1.5}],['motion_preview',{motion:'compose',turn:2}],
   ['motion_adjust',{draft:{motion:'compose'},changes:{leftArm:'wrong'}}],

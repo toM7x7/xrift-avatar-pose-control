@@ -17,6 +17,13 @@ Web単独でVRMAを作成・保存できる。外部AIから使う場合は Node
 | 腕を広げて速く上下に揺れて | `{"motion":"vertical","arms":"open","pace":"fast"}` | 振り幅・速さ・腕 |
 | ゆっくり小さく左右に揺れて | `{"motion":"lateral","pace":"slow","intensity":"soft"}` | 振り幅・速さ・腕 |
 | 頭に余裕をもって深くゆっくり土下座 | `{"motion":"dogeza","depth":"low","pace":"slow","headroom":"extra"}` | 深さ・速さ・頭の余裕 |
+| ゆっくり背伸び | `{"motion":"stretch","pace":"slow"}` | 振り幅・速さ |
+| 両腕を振りながら膝を曲げ伸ばし | `{"motion":"swing"}` | 振り幅・速さ |
+| 軽く左右に脇腹を伸ばす | `{"motion":"sidebend","intensity":"soft"}` | 振り幅・速さ |
+| 大きく前屈 | `{"motion":"fold","intensity":"strong"}` | 振り幅・速さ |
+| 両手で大きな玉を頭の上に持ち上げる | `{"motion":"hoist"}` | 振り幅・速さ |
+
+大玉を掲げる動きは両手を使う。VRMAに玉のモデルは含まれない。
 
 頭が大きいアバターには `headroom` を `"extra"` に指定し、横から見て床と頭の間隔を確認する。標準に戻すには `motion_adjust` の `changes` に `{"headroom":null}` を渡す。
 

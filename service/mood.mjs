@@ -1,4 +1,5 @@
 import model from './motion-mood-ja-v1.json' with {type:'json'}
+import {classifyPhrase} from './character-model.mjs'
 import {predictMotionText,unsupportedAction} from './motion-language.mjs'
 
 // A mood can suggest an editable starting point when no concrete action was
@@ -18,19 +19,8 @@ export function moodSuggestion(text,lessons){
  if(unsupportedAction(instruction)||/好きだな|楽しかった|面白かった|曲が好き|曲は好き/.test(value))return
  if(/せず|ません|なく|だめ|[動振踊回走]くな|したく|しろよ|次に|それから|あとで|てから|後に|その後|[→/]|続けて|[0-9]|[一二三四五六七八九十]回/.test(instruction))return
  if(/手|腕|足|腰|指|脚|膝|頭|ピース|座|飛|跳|立つ|走|空中|前転|後転|回転|回って|回す|回し|転が|ジャンプ|スピン|ターン|ブレイク|スキップ|ステップ|踊|ダンス|寝|蹴|パンチ|キック|屈伸|しゃが|歩|映像|画像|動画|[左右上下]に|土下座|お辞儀/.test(value))return
- const grams=new Set()
- for(let n=1;n<=3;n++)for(let i=0;i+n<=value.length;i++)grams.add(value.slice(i,i+n))
- const scores=model.bias.slice()
- let matches=0
- for(const key of grams){
-  if(!Object.hasOwn(model.weights,key))continue
-  if(key.length>=2)matches++
-  model.weights[key].forEach((weight,i)=>{scores[i]+=weight/1000})
- }
- const top=Math.max(...scores)
- const label=model.classes[scores.indexOf(top)]
- const confidence=1/scores.reduce((s,x)=>s+Math.exp(x-top),0)
- if(!plans[label]||matches<1||confidence<.7)return
+ const label=classifyPhrase(model,value)
+ if(!plans[label])return
  const [name,style]=plans[label]
  const [x,y,b]=model.defaults[label]
  const {power,bpm}=predictMotionText(value)
