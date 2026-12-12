@@ -3,8 +3,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Motion Note ｜ XRift向けVRMA制作</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='11' fill='%23305cf4'/%3E%3Cpath d='M7 24 14 12 18 21 24 12 28 24' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
-  <script type="module" crossorigin src="/xrift-avatar-pose-control/assets/index-CL05U8Au.js"></script>
-  <link rel="stylesheet" crossorigin href="/xrift-avatar-pose-control/assets/index-CZrQ0r5o.css">
+  <script type="module" crossorigin src="/xrift-avatar-pose-control/assets/index-DBA7qv-E.js"></script>
+  <link rel="stylesheet" crossorigin href="/xrift-avatar-pose-control/assets/index-DAuiO8Cj.css">
 </head><body>
 <header><div class="bar">
 <strong class="logo"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#305cf4" rx="11"/><path d="M7 24 14 12 18 21 24 12 28 24" stroke="white" stroke-width="3.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>Motion Note</strong>
@@ -34,12 +34,16 @@
 </section>
 <section class="right">
 <form id="form">
-<h1>どんな動きにする？</h1>
-<textarea id="prompt" aria-label="動きの指示" rows="2" maxlength="80" placeholder="例　左腕を前に、右手を上げて、音楽に合わせて激しく踊る" required></textarea>
+<div class="prompt-title"><h1><label for="prompt">どんな動きにする？</label></h1><span id="length">0 / 80</span></div>
+<textarea id="prompt" aria-label="動きの指示" aria-describedby="length" rows="2" placeholder="例　ライブで会場を盛り上げる感じ" required></textarea>
 <details id="more-samples"><summary>動きの例から試す</summary>
 <div id="samples" role="group" aria-label="動作を選んで再生"></div>
 </details>
-<button class="primary" id="generate"><span id="create-label">モーションを作る</span><span aria-hidden="true">→</span></button>
+<button class="primary" id="generate" type="submit" disabled><span id="create-label">モーションを生成</span><span aria-hidden="true">→</span></button>
+<div id="feedback" role="status" tabindex="-1" hidden>
+<p id="explanation"></p>
+<div id="alternatives"></div>
+</div>
 </form>
 <section id="edit">
 <div class="title"><h2 id="name">動きの調整</h2><span id="source" hidden></span><button id="undo" disabled>元に戻す</button></div>
@@ -67,6 +71,7 @@
 <div id="lessons"></div>
 </dialog>
 <dialog id="guide"><form method="dialog"><h2>Motion Note の使い方</h2>
+<p>入力欄には80文字までの日本語を自由に書けます。「ライブで会場を盛り上げる感じ」など、雰囲気からも動きを提案します。未対応の動作が含まれる場合は、生成ボタンの下に理由や作れる部分が表示されます。</p>
 <p>日本語で動きを入力し、生成ボタンを押します。たとえば「右手を上げたまま、ゆっくり左右に揺れる」「左腕を前に、顔は右、激しく上下左右に踊る」。左右はアバターから見た向きです。</p>
 <p>「見せ場で停止」でポーズを止め、撮影方向や時間を調整できます。「写真を保存」は画面のボタンを除いた現在の姿をPNGで保存します。自分のVRMも写真も外部には送信しません。</p>
 <p>入力内容に合わせて調整項目が変わります。「呼吸を小さくして立ち待機」「足を高くして忍び足」「均等に3回屈伸」などを試してください。屈伸は1〜8回、強弱は2回以上で調整できます。</p>
