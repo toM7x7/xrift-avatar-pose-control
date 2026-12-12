@@ -42,10 +42,10 @@ function adjust(){
  $('source').hidden=!intent||!dirty
  $('source').textContent=suggested?'AIの候補':'入力中'
  $('correct').hidden=!(error||suggested)||!prompt.value.trim()
- $('hint').textContent=error||(suggested?'動きの種類を推定しました。設定を確認して作成してください。':'')
+ $('hint').textContent=error||(suggested?'動きと調整値を推定しました。設定を確認して作成してください。':'')
  $('options').replaceChildren()
  if(!intent)return
- for(const {label,key,options,defaultValue,mentioned} of prioritize(intent,draft.text)){
+ for(const {label,key,options,defaultValue,mentioned} of prioritize(intent,draft.text,suggested)){
   const line=document.createElement('div'),group=document.createElement('div')
   line.className='setting'+(mentioned?' mentioned':'')
   line.textContent=label

@@ -3,6 +3,8 @@ import {StdioServerTransport} from '@modelcontextprotocol/sdk/server/stdio.js'
 import {z} from 'zod'
 import {names,describe,encodeDraft} from '../../service/draft.mjs'
 import {adjustmentFields,applyChanges} from '../../service/controls.mjs'
+import {createLearner} from '../../service/learner.mjs'
+import {readRequest} from '../../service/request.mjs'
 import {makeMotion} from '../../src/authoring/motion-intent.mjs'
 import {reviewLoop} from '../../src/authoring/review-loop.mjs'
 
@@ -23,7 +25,8 @@ for(const motion of Object.keys(names)){
  }
 }
 const draftSchema=z.strictObject({motion:z.enum(Object.keys(names)),...settings})
-const server=new McpServer({name:'motion-note',version:'0.2.0'})
+const server=new McpServer({name:'motion-note',version:'0.3.0'})
+const learner=createLearner()
 function tool(name,title,description,inputSchema,run){
  server.registerTool(name,{title,description,inputSchema,
   annotations:{readOnlyHint:true,openWorldHint:false}
@@ -50,6 +53,14 @@ tool('motion_options','対応する動作と調整項目を調べる',
   if(!Object.keys(draft).length)return {motions:names}
   describe(draft)
   return {draft,fields:adjustmentFields(draft)}
+ })
+
+tool('motion_suggest','日本語から動作と調整値を提案',
+ '日本語の指示を80文字以内で指定。候補だけを返す。利用者に設定を示して確認後、draft を motion_preview または motion_adjust に渡す。見送り時は別の動作に置き換えない。',
+ z.strictObject({text:z.string().max(80).trim().min(1)}),({text})=>{
+  const {intent,source,error}=readRequest(text,undefined,learner)
+  if(!intent)throw Error(error)
+  return {motion:describe(intent),draft:intent,source,requiresConfirmation:true}
  })
 
 tool('motion_preview','Motion Note でVRMA候補を確認',

@@ -26,7 +26,14 @@ const evaluation=rows.map(([group,gold,text])=>{
  // model was never called (the grammar or a guard made the decision).
  let rest=''
  const allowed=Object.keys(examples).filter(motion=>{
-  const probe={lookup:()=>undefined,predict:q=>{rest=q;return {motion}}}
+  // A known label overrides the motion, leaving the Web model's settings
+  // in place. Capture the second lookup (the phrase without modifiers).
+  let calls=0
+  const probe={lookup:q=>{
+   if(++calls===1)return undefined
+   rest=q
+   return motion
+  }}
   return readRequest(text,undefined,probe).intent?.motion===motion
  })
  return [group,gold,text,current,rest,allowed]

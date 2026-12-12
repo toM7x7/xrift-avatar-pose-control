@@ -7,6 +7,7 @@ export function normalizeExample(text){
  if(typeof text!=='string'||text.length>160)return ''
  const value=text.normalize('NFKC').replace(/\s+/gu,'').replace(/[。!]+$/u,'')
  if(!value||value.length>80)return ''
+ if(/パス(?:で|する|して|$)|取り消|取消|中止|マイナス|プラス|セット|回目|回おき|度おき|回ずつ/.test(value))return ''
  // Never learn an unsafe fallback from a correction. Prefer abstaining when
  // negation, sequencing or an incompatible action can change the meaning.
  if(/ない|ナイ|無い|ぬ$|いらん|まんで|せんで|なく|やらん|無く|禁止|イヤ|嫌|ません|ずに|ず$|やめ|止めてほしい|せず|なし|ダメ|だめ|不要|違う|以外|キャンセル|したくな|べからず|するな|歩くな|立つな|むな$|伸な$/.test(value))return ''
@@ -33,6 +34,7 @@ function grams(text){
 
 export function createLearner(extra=[]){
  const labels=new Map()
+ const personal=new Set()
  for(const [motion,phrases] of Object.entries(examples)){
   for(const phrase of phrases){
    const text=normalizeExample(phrase)
@@ -41,9 +43,11 @@ export function createLearner(extra=[]){
  }
  if(Array.isArray(extra))for(const item of extra){
   const text=normalizeExample(item?.text)
-  if(text&&typeof item.motion==='string'&&Object.hasOwn(examples,item.motion))labels.set(text,item.motion)
+  if(text&&typeof item.motion==='string'&&Object.hasOwn(examples,item.motion)){
+   labels.set(text,item.motion);personal.add(text)
+  }
  }
- const docs=[...labels].map(([text,motion])=>({motion,terms:grams(text)}))
+ const docs=[...labels].map(([text,motion])=>({motion,terms:grams(text),custom:personal.has(text)}))
  const df=new Map()
  for(const {terms} of docs)for(const key of terms.keys())df.set(key,(df.get(key)??0)+1)
  function weight(terms){
@@ -65,16 +69,18 @@ export function createLearner(extra=[]){
   if(known)return known==='reject'?reject:{motion:known,score:1}
   const query=weight(grams(text))
   const best=new Map()
-  for(const {terms,motion} of docs){
+  let closest=0,personalMatch=false
+  for(const {terms,motion,custom} of docs){
    let cosine=0
    for(const [key,v] of terms)cosine+=v*(query.get(key)??0)
+   if(cosine>closest){closest=cosine;personalMatch=custom}
    best.set(motion,Math.max(cosine,best.get(motion)??0))
   }
   const [[motion,score],[,second]=[null,0]]=[...best].sort((a,b)=>b[1]-a[1])
   if(motion==='reject'||score<.29||score-second<.065)return reject
   // Do not silently turn a request to move into a stationary pose.
   if(motion!=='walk'&&moves(text))return reject
-  return {motion,score:Math.min(1,score)}
+  return {motion,score:Math.min(1,score),personal:personalMatch}
  }
  return {predict,lookup:text=>labels.get(normalizeExample(text))}
 }

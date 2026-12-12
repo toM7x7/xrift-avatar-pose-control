@@ -25,12 +25,25 @@ async function read(name,args){
 
 test('stdio lists only the supported tools and mirrors the applicable web controls',async()=>{
  const {tools}=await client.listTools()
- assert.deepEqual(tools.map(tool=>tool.name).sort(),['motion_adjust','motion_options','motion_preview'])
+ assert.deepEqual(tools.map(tool=>tool.name).sort(),['motion_adjust','motion_options','motion_preview','motion_suggest'])
  assert.deepEqual((await read('motion_options',{})).motions,names)
  for(const draft of [...Object.keys(names).map(motion=>({motion})),{motion:'bounce',count:1}]){
   const {fields}=await read('motion_options',draft)
   assert.deepEqual(fields,adjustmentFields(draft))
  }
+})
+
+test('a Japanese suggestion returns only a candidate reusable after confirmation',async()=>{
+ const result=await read('motion_suggest',{text:'腕を横に広げて、のんびり浅めに3回スクワット'})
+ const draft={motion:'bounce',arms:'open',pace:'slow',count:3,depth:'high'}
+ assert.deepEqual(result.draft,draft)
+ assert.equal(result.requiresConfirmation,true)
+ assert.equal(result.motion,describe(draft))
+ assert.ok(!('preview' in result))
+ const preview=await read('motion_preview',result.draft)
+ assert.equal(decodeDraft(new URL(preview.preview).hash),result.motion)
+ const adjusted=await read('motion_adjust',{draft:result.draft,changes:{count:2}})
+ assert.deepEqual(adjusted.draft,{...draft,count:2})
 })
 
 test('original preview returns the existing label, duration and web URL plus a reusable draft',async()=>{
@@ -65,6 +78,8 @@ test('the new breathing and foot lift controls reach the preview and walking ret
 test('unknown names and extra, incompatible or out-of-range controls return errors, without links',async()=>{
  const draft={motion:'standing'}
  const invalid=[
+  ['motion_suggest',{text:'  '}],['motion_suggest',{text:'あ'.repeat(81)}],['motion_suggest',{text:'屈伸',count:2}],
+  ['motion_suggest',{text:'しゃがみはやめて'}],['motion_suggest',{text:'100回屈伸'}],['motion_suggest',{text:'屈伸の後でジャンプ'}],
   ['motion_options',{motion:'wave'}],['motion_options',{pace:'fast'}],['motion_options',{motion:'walk',count:2}],
   ['motion_preview',{motion:'walk',count:3}],['motion_preview',{motion:'bounce',count:100}],
   ['motion_preview',{motion:'crouch',url:'invalid'}],['motion_preview',{motion:'bounce',count:1,rhythm:'even'}],
