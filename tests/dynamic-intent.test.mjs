@@ -95,7 +95,7 @@ test('composition keeps both arms, signed gaze, exact tempo and zero values acro
 
 test('composition fields expose the exact accepted range and reject unsafe or incompatible settings',()=>{
  const base={motion:'compose'},fields=adjustmentFields(base)
- assert.deepEqual(fields.map(f=>f.key),['sway','dip','bpm','leftArm','rightArm','turn'])
+ assert.deepEqual(fields.map(f=>f.key),['sway','dip','bpm','leftArm','rightArm','turn','style'])
  for(const {key,label,min,max,step,defaultValue,options} of fields){
   if(!options){
    assert.equal(step,1)

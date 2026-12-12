@@ -3,13 +3,14 @@ import {describe,interpret} from './draft.mjs'
 import model from './motion-note-ja-v1.json' with {type:'json'}
 import {modifiers} from './modifiers.mjs'
 import {suggestParameters} from './parameter-model.mjs'
-import {suggestFreeMotion} from './motion-language.mjs'
+import {hasMotionStyle,suggestFreeMotion} from './motion-language.mjs'
 import {socialNames,socialCues} from '../src/authoring/social-intent.mjs'
 import {dynamicNames,dynamicCues} from '../src/authoring/dynamic-intent.mjs'
 
 export function prioritize(intent,text,suggested=false){
  const keys=[]
  const rows=adjustmentFields(intent)
+ if(intent.motion==='compose'&&hasMotionStyle(text))keys.push({key:'style',at:-1})
  const cues=intent.motion==='compose'?rows.map(({key,label})=>[key,label]):
   Object.hasOwn(dynamicNames,intent.motion)?dynamicCues:
   Object.hasOwn(socialNames,intent.motion)?socialCues:modifiers
@@ -40,6 +41,7 @@ export function readRequest(text,current,learner){
   }
   if(!e.message.startsWith('未対応の表現'))return {error:e.message}
  }
+ if(hasMotionStyle(value))return {error:'動き方を1つ選び、腕の向きや腰の動きを指定してください。'}
  const intent=suggestParameters(model,value,learner)
  if(!intent)return {error:'まだ動きに変換できません。腕の向き、腰の揺れ、速さなどを指定してください。'}
  return {intent,source:'suggestion'}

@@ -48,6 +48,7 @@ textarea{display:block;margin:16px 0 12px;border:1px solid #cbd3e2;border-radius
 .setting[data-key=bpm] output{min-width:59px;font-size:12px}
 #options .setting .group button{padding-block:7px}
 #options [data-key$=Arm] button{font-size:12px;padding-inline:1px}
+#options [data-key=style] button{flex:auto}
 #options .setting.mentioned .slider{color:#2446a4}
 #prompt{min-height:88px}
 @media(min-width:761px){main{align-items:start}.left{position:sticky;top:12px;min-height:min(745px,calc(100svh - 108px))}}

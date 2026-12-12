@@ -2,3 +2,4 @@
 *.png binary
 service/motion-note-ja-v1.json linguist-generated=true -diff
 service/motion-note-ja-v2.json linguist-generated=true -diff
+src/authoring/motion-trajectory-v1.json linguist-generated=true -diff

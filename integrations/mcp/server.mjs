@@ -48,7 +48,7 @@ function preview(draft){
 }
 
 tool('motion_options','対応する動作と調整項目を調べる',
- '空の引数で動作一覧。motion または前回の draft を渡すと、選択肢または数値範囲と既定値を返す。compose は左右・上下・テンポ・左右の腕・顔の向きを個別指定。未知の動作や否定を別の動作に置き換えない。',
+ '空の引数で動作一覧。motion または前回の draft を渡すと、選択肢または数値範囲と既定値を返す。compose は左右・上下・テンポ・左右の腕・顔の向き・動き方を個別指定。style は上体と auto の腕に適用。未知の動作や否定を別の動作に置き換えない。',
  draftSchema.partial({motion:true}),draft=>{
   if(!Object.keys(draft).length)return {motions:names}
   describe(draft)

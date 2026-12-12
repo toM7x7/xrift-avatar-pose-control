@@ -125,6 +125,16 @@ test('composition in MCP round-trips asymmetric arms and precise numeric setting
  assert.ok(Math.abs(changed.seconds-240/113)<1e-8)
 })
 
+test('Japanese trajectories in MCP keep the selected arms when changing the style',async()=>{
+ const {draft}=await read('motion_suggest',{text:'右手を上げたまま、左腕で円を描いて、腰を左右に揺らして'})
+ assert.equal(draft.style,'circle')
+ assert.equal(draft.leftArm,'auto')
+ assert.equal(draft.rightArm,'up')
+ const changed=await read('motion_adjust',{draft,changes:{style:'wave'}})
+ assert.deepEqual(changed.draft,{...draft,style:'wave'})
+ assert.equal(decodeDraft(new URL(changed.preview).hash),describe(changed.draft))
+})
+
 test('unknown names and extra, incompatible or out-of-range controls return errors, without links',async()=>{
  const draft={motion:'standing'}
  const invalid=[
@@ -137,6 +147,8 @@ test('unknown names and extra, incompatible or out-of-range controls return erro
   ['motion_preview',{motion:'compose',sway:-1}],['motion_preview',{motion:'compose',bpm:151}],
   ['motion_preview',{motion:'compose',dip:1.5}],['motion_preview',{motion:'compose',turn:2}],
   ['motion_adjust',{draft:{motion:'compose'},changes:{leftArm:'wrong'}}],
+  ['motion_adjust',{draft:{motion:'compose'},changes:{style:'wrong'}}],
+  ['motion_preview',{motion:'wave',style:'robot'}],
   ['motion_suggest',{text:'歩きながら手を振って'}],['motion_suggest',{text:'バンザイはしないで'}],
   ['motion_adjust',{draft:{motion:'bow'},changes:{width:'wide'}}],
   ['motion_preview',{motion:'walk',count:3}],['motion_preview',{motion:'bounce',count:100}],

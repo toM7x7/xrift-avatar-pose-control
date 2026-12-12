@@ -1,5 +1,9 @@
 # 次のスレッドへ
 
+## Motion Note の運動学習 — 2026-12-12
+
+[運動の時系列モデル](experiments/trajectory-colab-2026-12-12.md)と[日本語の調整値モデル](experiments/free-motion-colab-2026-12-12.md)は別ファイル。新しい振付では手先だけでなく腰のタイミングと接地も測る。短い腕での円の見え方と、踏み替えのある動作が課題。
+
 ## Motion Note の自由入力 — 2026-12-12
 
 [公開版](https://tom7x7.github.io/xrift-avatar-pose-control/)・[Colab学習と既知の制約](experiments/free-motion-colab-2026-12-12.md)。次の評価文は新規に作る。小柄な体型での腹と手の床抜け、両足固定に収まらない振付、実機再生が残る。

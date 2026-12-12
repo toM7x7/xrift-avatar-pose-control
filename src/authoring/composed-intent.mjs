@@ -12,6 +12,10 @@ export const composeFields=[
  arm('leftArm'),arm('rightArm'),
  {key:'turn',label:'顔',defaultValue:0,options:[
   {value:-1,label:'右'},{value:0,label:'正面'},{value:1,label:'左'}
+ ]},
+ {key:'style',label:'動き方',defaultValue:'groove',options:[
+  {value:'groove',label:'リズム'},{value:'wave',label:'波'},
+  {value:'robot',label:'ロボット'},{value:'circle',label:'円'}
  ]}
 ]
 

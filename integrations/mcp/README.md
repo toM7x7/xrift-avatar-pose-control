@@ -24,14 +24,17 @@ Web単独でVRMAを作成・保存できる。外部AIから使う場合は Node
 
 ## 動きを組み合わせる
 
-`motion_options({"motion":"compose"})` は6項目を返す。選択式は `options`、数値式は `min`、`max`、`step` で範囲を確認する。左右はアバター本人から見た向き。
+`motion_options({"motion":"compose"})` は7項目を返す。選択式は `options`、数値式は `min`、`max`、`step` で範囲を確認する。左右はアバター本人から見た向き。
 
 | 項目 | 値 | 既定値 |
 |---|---|---|
 | 左右 `sway`、上下 `dip` | 0〜100の整数 | 0 |
 | テンポ `bpm` | 75〜150の整数 | 108 |
+| 動き方 `style` | `groove` リズム、`wave` 波、`robot` ロボット、`circle` 円 | `groove` |
 | 左腕 `leftArm`、右腕 `rightArm` | 連動 `auto`、上 `up`、横 `open`、前 `front`、下 `down` | `auto` |
 | 顔 `turn` | 右 −1、正面 0、左 1 | 0 |
+
+動き方の指定は上体と `auto` の腕に反映される。「右手を上げたまま、左腕で円を描いて、腰を左右に揺らして」なら、左腕は `auto`、右腕は `up`、動き方は `circle`。波の動きには `{"motion":"compose","style":"wave","sway":60,"dip":40}` を使う。手を振る `{"motion":"wave"}` とは別の動作。
 
 「合成 左右70 上下25 テンポ110 左腕前 右腕上 顔左」の設定は次の通り。
 

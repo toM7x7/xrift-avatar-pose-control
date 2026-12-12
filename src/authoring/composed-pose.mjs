@@ -62,5 +62,8 @@ export function makeComposedPose(intent={}){
   breath:{key:'pulse',period:active?beat:4*beat,inhaleShare:.5,depths:active?[1,.83,.92,.78]:[1]},
   sway:{from:'right',to:'left',period:2*beat,phase:0,amount:1}
  }
- return {id:'compose',version:'1.0.0',title:'動きの組み合わせ',keys,idle}
+ if(active||intent.style&&intent.style!=='groove'){
+  idle.trajectory={style:intent.style??'groove',leftArm,rightArm,sway,dip,bpm}
+ }
+ return {id:'compose',version:'1.1.0',title:'動きの組み合わせ',keys,idle}
 }

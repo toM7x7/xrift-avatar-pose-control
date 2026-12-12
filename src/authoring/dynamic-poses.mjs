@@ -48,13 +48,7 @@ export function makeDynamicPose({motion,pace,intensity,arms}){
   }
   for(const [side,s] of sides){
    const high=s*d
-   if(dance){
-    key.clavicles[side]=[2,6+6*high]
-    key.hands[side]={
-     position:[s*((open?.472:.336)+high*.018),-.065+high*.277,.245-high*.026],
-     fingers:[s*.19,.36+high*.77,.68-high*.33],palm:[-s*.7,-.3,.44]
-    }
-   }else if(!vertical){
+   if(!dance&&!vertical){
     key.hands[side]={
      position:[s*((open?.548:.406)-high*.018),-.213-high*.077,.19+high*.036],
      fingers:[s*.63,.10-high*.39,.69],palm:[-s*.66,-.78,.13]
@@ -69,5 +63,6 @@ export function makeDynamicPose({motion,pace,intensity,arms}){
   breath:{key:'pulse',period:beat,inhaleShare:.5,depths:[1,.77,.92,.82]},
   sway:{from:'right',to:'left',period:2*beat,phase:0,amount:1}
  }
- return {id:'dynamic-'+motion,title:titles[motion],version:'1.0.0',keys,idle}
+ if(dance)idle.trajectory={style:'groove',sway:power*100,dip:power*100,bpm:60/beat}
+ return {id:'dynamic-'+motion,title:titles[motion],version:dance?'1.1.0':'1.0.0',keys,idle}
 }

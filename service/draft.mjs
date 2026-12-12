@@ -60,7 +60,7 @@ export function interpret(text,current){
   .replace(/しゃがみたい$/,'しゃがむ').replace(/(?:両?手|両腕)を広げて/g,'腕を広げて')
  if(current){
   const change=value.replace(/^(もう少し|もうちょっと|もっと)/,'')
-  if(current.motion==='compose'&&/^(?:(?:上下|左右|テンポ)\s*\d|[左右]腕\s*(?:連動|[上横前下])|顔\s*(?:[左右]|正面))/.test(value)){
+  if(current.motion==='compose'&&/^(?:動き方|(?:上下|左右|テンポ)\s*\d|[左右]腕\s*(?:連動|[上横前下])|顔\s*(?:[左右]|正面))/.test(value)){
    const {motion,...changes}=parseComposition('合成 '+value)
    return applyChanges(current,changes)
   }

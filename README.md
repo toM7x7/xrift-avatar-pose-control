@@ -1,5 +1,7 @@
 # XRift Avatar Pose Control
 
+[波のように踊る](https://tom7x7.github.io/xrift-avatar-pose-control/#v=1&motion=compose&sway=67&dip=67&bpm=108&style=wave)。「動き方」で波・ロボット・円・リズムを比べられます。[動きの学習と検証](docs/experiments/trajectory-colab-2026-12-12.md)
+
 VRMアバターの待機・歩行をVRMAに書き出し、全身の動作や乗り姿勢をThree.jsで検証するポーズラボです。頭上プロペラv9と鳥人間の調査から始まりました。
 
 **[目的別の入口](docs/START.md)** から、使う画面、編集するJSON、検査コマンドを選べます。

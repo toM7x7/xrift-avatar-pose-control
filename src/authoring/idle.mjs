@@ -8,6 +8,7 @@ import {lerpFrame,resolveKey} from './clip.mjs'
 import {sampleGait,gaitLoopErrors} from './gait.mjs'
 import {mergeKey} from './merge-key.mjs'
 import {dogezaWeight,sampleDogeza} from './dogeza.mjs'
+import {applyTrajectory,predictTrajectory} from './trajectory.mjs'
 export {mergeKey}
 
 const TAU=Math.PI*2
@@ -79,10 +80,19 @@ export function sampleIdle(clip,info,t){
  if(clip.idle.gait)return sampleGait(clip,info,t)
  const k=idleKeys(clip,info),w=idleWeights(clip,t)
  if(clip.idle.dogeza)return sampleDogeza(k,w,clip.idle.duration,lerpFrame)
+ const trajectory=clip.idle.trajectory
+ const channels=trajectory&&predictTrajectory(trajectory,w.time/clip.idle.duration)
+ if(channels){
+  // The network changes timing between extrema. The multiplier vanishes at
+  // both ends, preserving the requested travel, the beat and planted feet.
+  w.sway+=2*clamp(channels[11],-.48,.48)*w.sway*(1-w.sway)
+  w.breath+=clamp(channels[12],-.8,.8)*w.breath*(1-w.breath)
+ }
  let frame=k.from&&k.to?lerpFrame(k.from,k.to,w.sway):structuredClone(k.base)
  if(k.inhale&&w.breath){
   frame=addDelta(frame,k.base,k.inhale,w.breath)
   for(const s of ['left','right'])if(frame.hands?.[s]?.q){const q=new Quaternion().fromArray(frame.hands[s].q).normalize();frame.hands[s].q=q.toArray()}
  }
+ if(channels)frame=applyTrajectory(clip,frame,info,channels)
  return {...frame,weight:1,phase:'idle',layers:w}
 }

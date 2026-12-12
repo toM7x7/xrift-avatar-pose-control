@@ -21,7 +21,7 @@ const cases=[
  ['vertical','ゆっくり大きく上下に揺れる','intensity pace arms',{intensity:'strong',pace:'slow'}],
  ['lateral','小さく左右に揺れる','intensity pace arms',{intensity:'soft'}],
  ['dogeza','頭に余裕をもって深くゆっくり土下座','depth pace headroom',{depth:'low',pace:'slow',headroom:'extra'}],
- ['compose','右手を上げたまま、ゆっくり左右に揺れる','sway dip bpm leftArm rightArm turn',{rightArm:'up'}],
+ ['compose','右手を上げたまま、ゆっくり左右に揺れる','sway dip bpm leftArm rightArm turn style',{rightArm:'up'}],
  ['wave','左手をゆっくり振って','side pace',{side:'left',pace:'slow'}],
  ['bow','深くゆっくりお辞儀','depth pace',{depth:'low',pace:'slow'}],
  ['present','左手で高めに案内','side height',{side:'left',height:'high'}],

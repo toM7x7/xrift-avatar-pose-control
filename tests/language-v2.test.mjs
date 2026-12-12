@@ -112,7 +112,7 @@ test('a learned floor bow does not require a model head for the editor-only clea
  assert.equal(applyChanges(intent,{headroom:'extra'}).headroom,'extra')
 })
 
-test('composed suggestions expose three sliders and three independent selectors before export',()=>{
+test('composed suggestions expose three sliders and four independent selectors before export',()=>{
  const text='左手を上げたまま上下に揺れて、BPM137'
  const {intent,source}=readRequest(text)
  assert.equal(source,'suggestion')
@@ -122,7 +122,7 @@ test('composed suggestions expose three sliders and three independent selectors 
  const fields=prioritize(intent,text,true)
  const ranges=fields.filter(f=>!f.options).map(f=>[f.key,f.min,f.max,f.step]).sort()
  assert.deepEqual(ranges,[['bpm',75,150,1],['dip',0,100,1],['sway',0,100,1]])
- assert.deepEqual(fields.filter(f=>f.options).map(f=>f.key).sort(),['leftArm','rightArm','turn'])
+ assert.deepEqual(fields.filter(f=>f.options).map(f=>f.key).sort(),['leftArm','rightArm','style','turn'])
  assert.ok(fields.filter(f=>f.key in intent).every(f=>f.mentioned))
  const edits={bpm:113,rightArm:'front',turn:-1,sway:25,dip:0}
  const changed=applyChanges(intent,edits)

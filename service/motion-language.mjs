@@ -16,6 +16,19 @@ const fast=/速く|早く|急いで|速め|ハイテンポ|高速|素早く|ス�
 const slow=/ゆっくり|ゆったり|遅く|スロー|じっくり|遅め|のんびり/
 const high=/大き[くめ]|激し|強く|全力|思いっきり|ダイナミック|派手に|豪快に/
 const low=/控えめ|小さ[くめ]|ほんのり|かすかに|ちょっとだけ|少しだけ|小刻み|弱く/
+const styles={
+ wave:/波(?:のよう|の様|みたい|打|うつ|を打|を描)|ウ[ェエ]ーブ|うね[らりるっ]|しなやかに/,
+ robot:/ロボット|カクカク|かくかく|機械的|機械(?:のよう|みたい)/,
+ circle:/(?:円|丸|まる)を?(?:描|か[いきくこ])/
+}
+export const hasMotionStyle=text=>Object.values(styles).some(re=>re.test(text))
+
+// The timing model predates these words. Remove the style qualifiers so
+// that switching the trajectory does not also change the requested tempo.
+function neutralStyle(text){
+ return text.replace(/(?:波|ロボット|機械)(?:のように?|の様に?|みたいに?|っぽく)?|カクカク|かくかく|しなやかに|(?:ボディ)?ウ[ェエ]ーブ/g,'')
+  .replace(/大きな/g,'大きく').replace(/小さな/g,'小さく')
+}
 
 function features(value){
  const chars=Array.from(normalize(value)),tags=new Set()
@@ -55,16 +68,26 @@ function readArm(fragment){
 
 // Split only at body-part boundaries. Each hand is inferred separately, so
 // "left forward, right up" can be combined with a beat never seen in training.
-function parts(text){
+function parts(text,style){
  const result={},targets=[...text.matchAll(/([右左両])(?:の)?(?:手|腕)/g)]
  for(const {index:i,0:word,1:side} of targets){
   const phrase=text.slice(i+word.length).split(/[、。,.]|(?:右|左|両)の?(?:手|腕)|顔|視線|腰|上下|左右|体を|リズム|テンポ|踊|ダンス/)[0]
-  const pose=readArm(phrase)
+  const start=style?phrase.search(styles[style]):-1
+  const arm=start<0?phrase:phrase.slice(0,start)
+  const follows=start>=0&&!/上|下|横|前|伸ば|広げ|まま|固定/.test(arm)
+  const pose=follows?'auto':readArm(arm)
   if(!pose)return null
   for(const key of side==='両'?['leftArm','rightArm']:[side==='右'?'rightArm':'leftArm']){
    if(key in result)return null
    result[key]=pose
   }
+ }
+ if(style==='circle'){
+  // Only the named arm should trace the circle. Keep an explicit pose on
+  // the other arm, or lower it if no pose was given.
+  if(result.leftArm==='auto')result.rightArm??='down'
+  else if(result.rightArm==='auto')result.leftArm??='down'
+  else if(targets.length===2||targets[0]?.[1]==='両')return null
  }
  const gaze=[...text.matchAll(/(?:顔|目線|視線|頭)(?:だけ)?[はをが]?([右左]|正面|前)|([右左]|正面|前)(?:側|の方)?を?(?:向(?:く|い|き|け)|見たまま|見つつ|見て|見ながら|見てる|見る)/g)]
  if(gaze.length>1)return null
@@ -74,7 +97,7 @@ function parts(text){
  }else if(/顔|目線|視線|頭を/.test(text))return null
  return result
 }
-function composition(value){
+function composition(value,style){
  // Resolve an omitted limb only next to an arm direction, never in 左右.
  value=value.replace(/両方の(腕|手)/g,'両$1')
   .replace(/(?:手|腕)は(?=左|右)/g,'')
@@ -84,7 +107,7 @@ function composition(value){
   .replace(/横に(?=[大ち小激強弱少控細揺ゆ振動])/g,'左右に')
   .replace(/縦に(?=[大ち小激強弱少控細揺ゆ振動])/g,'上下に')
  const text=normalize(value)
- const draft=parts(value)
+ const draft=parts(value,style)
  if(!draft)return null
  const bpm=[...text.matchAll(/(?:bpm|テンポ)(\d+)|(\d+)bpm/gi)]
  if(bpm.length>1)return null
@@ -92,15 +115,17 @@ function composition(value){
  if(speed!==null&&(speed<75||speed>150))return null
  const plain=text.replace(/(?:bpm|テンポ)\d+|\d+bpm/gi,'')
  if(/\d/.test(plain))return null
- const clean=plain.replace(/(?:腕|手)を?左右に(?:広げ|開)/g,'').replace(/横に(?:伸|広|出|開)/g,'')
- const rhythm=axis.test(clean)||/テンポ/.test(clean)||speed!==null
+ let clean=plain.replace(/(?:腕|手)を?左右に(?:広げ|開)/g,'').replace(/横に(?:伸|広|出|開)/g,'')
+ if(style)clean=neutralStyle(clean)
+ const rhythm=style||axis.test(clean)||/テンポ/.test(clean)||speed!==null
  if(!rhythm&&!Object.keys(draft).length)return null
  const motion={motion:'compose',...draft}
+ if(style)motion.style=style
  if(!rhythm)return motion
  const {intent,power,bpm:rate,confidence}=predictMotionText(clean)
  const x=/左右|右[にへ]左|右左|横揺|横ノリ|横に揺|横にゆら|スウェー|体重移動/.test(clean)
  const y=/上下|縦揺|縦ノリ|縦に|バウンド/.test(clean)
- const dance=/踊|ダンス|おど[っる]|縦横|ノリノリ/.test(clean)
+ const dance=style?!x&&!y:/踊|ダンス|おど[っる]|縦横|ノリノリ/.test(clean)
  if(!x&&!y&&!dance&&!axis.test(clean)){
   if(!Object.keys(draft).length)return null
   return {...motion,bpm:speed??rate}
@@ -113,7 +138,7 @@ function composition(value){
  const amplitude=word=>{
   if(!independent)return power
   const part=segmented.find(c=>c.includes(word))
-  return part?predictMotionText(part).power:power
+  return part?predictMotionText(style?neutralStyle(part):part).power:power
  }
  if(kind!=='vertical')motion.sway=amplitude('左右')
  if(kind!=='lateral')motion.dip=amplitude('上下')
@@ -126,6 +151,7 @@ export function suggestFreeMotion(value){
  if(typeof value!=='string'||value.length>80)return null
  value=value.normalize('NFKC').replace(/\s+/g,'').replace(/^正座から/,'正座で')
   .replace(/(手|腕)(?:は|を)両方(?:とも)?/g,'両$1を')
+  .replace(/(手|腕)を(ぐるぐる|グルグル)回(?:して|す|し)/g,'$1で円を描く')
   .replace(/([てで])くれない(?:かな)?[?！!。]*$/,'$1')
   .replace(/^立った(?:姿勢の)?まま[、,]?(?=.*(?:会釈|一礼|お辞儀))/,'')
  const text=normalize(value)
@@ -145,8 +171,14 @@ export function suggestFreeMotion(value){
  const upper=text.split(/腰[はをがの]|体[をはが]/)[0]
  if(/両手を?[振ふ]|(?:右|左)手.*(?:左|右)手.*[振ふ]/.test(upper)||/片手でバンザイ|手.*(?:拍手|叩|たた)/.test(text))return null
  const social=gesture.test(text)||/頭を下げ|礼を|ぺこ|喜[ぶん]|歓喜|こちらへ|お別れ|さよなら/.test(text)||/手.*[ふ振]/.test(upper)
- if(!floor&&!social&&(hand.test(text)||/顔|目線|視線|向いて|向き|bpm|テンポ\d|両方の[腕手]|[左右]は(?:前|横|上|下)/i.test(text)||axis.test(text))){
-  const intent=composition(value)
+ const requested=Object.keys(styles).filter(key=>styles[key].test(text))
+ if(requested.length){
+  if(requested.length>1||floor||social||/回[るりらす]|旋回|一周|踊るな|描くな|描かず|せず|じゃなく|つな[いぐ]/.test(text))return null
+  if(requested[0]==='circle'&&/(?:首|腰|足|脚|つま先|体|身|頭)(?:だけ)?で[^、。]*?(?:円|丸|まる)/.test(value))return null
+  if(requested[0]==='robot'&&!axis.test(text)&&!/動[きかくい]|カクカク|かくかく/.test(text))return null
+ }
+ if(!floor&&!social&&(requested.length||hand.test(text)||/顔|目線|視線|向いて|向き|bpm|テンポ\d|両方の[腕手]|[左右]は(?:前|横|上|下)/i.test(text)||axis.test(text))){
+  const intent=composition(value,requested[0])
   if(intent){makeMotion(intent);return intent}
   return null
  }

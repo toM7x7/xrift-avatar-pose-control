@@ -38,7 +38,7 @@ function controls(){
  for(const b of document.querySelectorAll('#options button,#options input,#samples button'))b.disabled=busy
 }
 const tips={
- compose:'左右と上下を別々に調整できます。腕の「連動」はリズムに合わせて動きます。',
+ compose:'「動き方」で上体と腕の軌道を変えられます。動かしたい腕を「連動」にしてください。',
  dance:'左右に重心を移しながら4拍で踊ります。振り幅と速さは別々に変えられます。',
  lateral:'正面で左右の振り幅を確認できます。足をつけたまま体重を移します。',
  vertical:'横から見ると腰の上下と膝の動きが分かります。',
@@ -157,7 +157,7 @@ function loadText(text,fromLink=false){
  edit(fromLink)
  return generate()
 }
-const example='左腕を前に、右手を上げて、音楽に合わせて激しく踊る'
+const example='波のようにしなやかに踊る'
 for(const [motion,name] of Object.entries({compose:'自由合成',dance:'ダンス',vertical:'上下',lateral:'左右',dogeza:'土下座',wave:'手を振る',bow:'お辞儀',present:'案内',welcome:'迎える',cheer:'バンザイ',standing:'立ち待機',crouch:'しゃがみ',walk:'忍び足',bounce:'屈伸'})){
  const text=motion==='compose'?example:motion==='bounce'?'ゆっくり2回屈伸':names[motion]
  const b=document.createElement('button')
