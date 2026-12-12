@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion Note ｜ XRift向けVRMA制作</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='11' fill='%23305cf4'/%3E%3Cpath d='M7 24 14 12 18 21 24 12 28 24' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
+  <script type="module" crossorigin src="/xrift-avatar-pose-control/assets/index-CpAxzSuT.js"></script>
+  <link rel="stylesheet" crossorigin href="/xrift-avatar-pose-control/assets/index-B2ehU4H5.css">
+</head><body>
+<header><div class="bar">
+<strong class="logo"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#305cf4" rx="11"/><path d="M7 24 14 12 18 21 24 12 28 24" stroke="white" stroke-width="3.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>Motion Note</strong>
+<span class="tag">XRift 向け ・ 非公式</span>
+<button id="teach" class="text-button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14"/></svg>AIに教える</button>
+<button id="help">使い方</button>
+</div></header>
+<main>
+<section class="left">
+<div class="stage">
+<div id="canvas"></div>
+<div class="overlay"><span id="avatar">標準モデル</span><button id="choose">＋ 自分のVRM</button><button id="reset" hidden>標準に戻す</button><input type="file" id="file" accept=".vrm" hidden></div>
+<div id="views" class="group" role="group" aria-label="アバターから見た撮影方向"><button data-angle="-90">右横</button><button data-angle="-35">右前</button><button data-angle="0" aria-pressed="true">正面</button><button data-angle="35">左前</button><button data-angle="90">左横</button></div>
+</div>
+<div class="playback">
+<div class="transport">
+<button id="play" aria-label="一時停止">Ⅱ</button>
+<output id="current">0.00</output><input type="range" id="seek" aria-label="再生位置" min="0" max="1" value="0" step=".001"><output id="end">0.00 s</output>
+<button id="loop" aria-pressed="true" aria-label="繰り返し再生" title="繰り返し再生"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 2 4 4-4 4M19 6H7a4 4 0 0 0-4 4v2m6 10-4-4 4-4m-4 4h12a4 4 0 0 0 4-4v-2"/></svg></button>
+</div>
+<div class="photo-row">
+<button id="peak" disabled>見せ場で停止</button>
+<button id="photo" disabled><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4v14H3z"/><circle cx="12" cy="13" r="4"/></svg>写真を保存</button>
+</div>
+<p id="local" role="status">ドラッグで回転 ・ スクロールで拡大　｜　VRMは端末内でのみ使用します</p>
+</div>
+</section>
+<section class="right">
+<form id="form">
+<h1>どんな動きにする？</h1>
+<textarea id="prompt" aria-label="動きの指示" rows="2" maxlength="80" required>ゆっくり2回屈伸</textarea>
+<div id="samples" role="group" aria-label="動作を選んで再生"></div>
+<button class="primary" id="generate"><span id="create-label">モーションを作る</span><span aria-hidden="true">→</span></button>
+</form>
+<section id="edit">
+<div class="title"><h2 id="name">動きの調整</h2><span id="source" hidden></span><button id="undo" disabled>元に戻す</button></div>
+<p id="hint" aria-live="polite"></p>
+<div id="options"></div>
+<p id="review-tip"></p>
+<button id="correct" class="text-button" hidden>この言い方を教える</button>
+</section>
+<p id="status" role="status">準備しています…</p>
+<button class="primary" id="save" disabled><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>VRMAをダウンロード</button>
+</section>
+</main>
+<dialog id="notebook" aria-labelledby="lesson-title">
+<div class="title"><h2 id="lesson-title">AIに教える</h2><button id="close-lessons" aria-label="閉じる">✕</button></div>
+<p>立ち待機・しゃがみ待機・しゃがみ歩き・屈伸の言い換えをこのブラウザで学習します。新しい動きの希望は「未対応のリクエスト」に残せます。</p>
+<form id="lesson-form">
+<label for="phrase">例文</label>
+<input id="phrase" maxlength="80" required placeholder="例　隠密ごっこ">
+<label for="label">動作の種類</label>
+<select id="label" required><option value="">選んでください</option></select>
+<button class="primary" id="learn">この端末に保存</button>
+</form>
+<p id="lesson-notice" role="status">外部送信なし ・ 個人情報を含めないでください。</p>
+<div class="title"><h3 id="amount">保存した例文</h3><button id="export" class="text-button" disabled>選択分を保存</button></div>
+<div id="lessons"></div>
+</dialog>
+<dialog id="guide"><form method="dialog"><h2>Motion Note の使い方</h2>
+<p>動作を選ぶとすぐに再生します。日本語で指定するなら「左手をゆっくり振って」「深くお辞儀」「右手で高めに案内」「広めにバンザイ」などを試してください。左右はアバターから見た向きです。</p>
+<p>「見せ場で停止」でポーズを止め、撮影方向や時間を調整できます。「写真を保存」は画面のボタンを除いた現在の姿をPNGで保存します。自分のVRMも写真も外部には送信しません。</p>
+<p>入力内容に合わせて調整項目が変わります。「呼吸を小さくして立ち待機」「足を高くして忍び足」「均等に3回屈伸」などを試してください。屈伸は1〜8回、強弱は2回以上で調整できます。</p>
+<p>立ち・しゃがみ・忍び足・屈伸は、端末内のAIでも言い換えを解釈します。「腕を横に広げて、のんびり浅めに3回スクワット」のような指示の候補は作る前に直せます。手振り・お辞儀・案内・歓迎・バンザイは決まった言い方に対応しています。</p>
+<p>作った後に「もう少し浅く」「3回にして」などと入力すると、残りの設定は保ったまま変更できます。画面のURLには動作設定だけが入ります。</p>
+<p>自分のVRMを選ぶと、同じ動きを自分の姿で確認できます。手の重なり、裾、足元は横からも確認してください。検査は標準骨格の大きさを3段階に変えて行います。</p>
+<p>保存するのは再生中の動き1周期です。繰り返しや待機への復帰は再生側の設定です。XRiftのエモート用候補を作る試作で、XRiftでの実機再生と移動への適用は未確認です。</p>
+<button class="primary">閉じる</button></form></dialog></body></html>
