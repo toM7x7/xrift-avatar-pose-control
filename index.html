@@ -3,8 +3,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Motion Note ｜ XRift向けVRMA制作</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='11' fill='%23305cf4'/%3E%3Cpath d='M7 24 14 12 18 21 24 12 28 24' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
-  <script type="module" crossorigin src="/xrift-avatar-pose-control/assets/index-CpAxzSuT.js"></script>
-  <link rel="stylesheet" crossorigin href="/xrift-avatar-pose-control/assets/index-B2ehU4H5.css">
+  <script type="module" crossorigin src="/xrift-avatar-pose-control/assets/index-Bwl3q7Ig.js"></script>
+  <link rel="stylesheet" crossorigin href="/xrift-avatar-pose-control/assets/index-PgwLKmfN.css">
 </head><body>
 <header><div class="bar">
 <strong class="logo"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#305cf4" rx="11"/><path d="M7 24 14 12 18 21 24 12 28 24" stroke="white" stroke-width="3.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>Motion Note</strong>
@@ -35,8 +35,10 @@
 <section class="right">
 <form id="form">
 <h1>どんな動きにする？</h1>
-<textarea id="prompt" aria-label="動きの指示" rows="2" maxlength="80" required>ゆっくり2回屈伸</textarea>
+<textarea id="prompt" aria-label="動きの指示" rows="2" maxlength="80" placeholder="例　左腕を前に、右手を上げて、音楽に合わせて激しく踊る" required></textarea>
+<details id="more-samples"><summary>動きの例から試す</summary>
 <div id="samples" role="group" aria-label="動作を選んで再生"></div>
+</details>
 <button class="primary" id="generate"><span id="create-label">モーションを作る</span><span aria-hidden="true">→</span></button>
 </form>
 <section id="edit">
@@ -65,10 +67,11 @@
 <div id="lessons"></div>
 </dialog>
 <dialog id="guide"><form method="dialog"><h2>Motion Note の使い方</h2>
-<p>動作を選ぶとすぐに再生します。日本語で指定するなら「左手をゆっくり振って」「深くお辞儀」「右手で高めに案内」「広めにバンザイ」などを試してください。左右はアバターから見た向きです。</p>
+<p>日本語で動きを入力し、生成ボタンを押します。たとえば「右手を上げたまま、ゆっくり左右に揺れる」「左腕を前に、顔は右、激しく上下左右に踊る」。左右はアバターから見た向きです。</p>
 <p>「見せ場で停止」でポーズを止め、撮影方向や時間を調整できます。「写真を保存」は画面のボタンを除いた現在の姿をPNGで保存します。自分のVRMも写真も外部には送信しません。</p>
 <p>入力内容に合わせて調整項目が変わります。「呼吸を小さくして立ち待機」「足を高くして忍び足」「均等に3回屈伸」などを試してください。屈伸は1〜8回、強弱は2回以上で調整できます。</p>
-<p>立ち・しゃがみ・忍び足・屈伸は、端末内のAIでも言い換えを解釈します。「腕を横に広げて、のんびり浅めに3回スクワット」のような指示の候補は作る前に直せます。手振り・お辞儀・案内・歓迎・バンザイは決まった言い方に対応しています。</p>
+<p>Colabで学習したモデルがこの端末で指示を読み取ります。自由合成では左右の腕と顔の向き、腰の左右・上下、テンポを組み合わせます。振り幅は0〜100％、テンポは75〜150 BPM。足は床につけたまま4拍で繰り返します。</p>
+<p>「深くゆっくり土下座」は膝をついたところから始まります。VRMを選んでから土下座を指定すると、頭が大きい場合は「頭の余裕」を「多め」にします。保存した設定リンクはそのまま再生します。横から床との重なりを確認してください。ジャンプ、回転、順番に違う動作をする指示にはまだ対応していません。</p>
 <p>作った後に「もう少し浅く」「3回にして」などと入力すると、残りの設定は保ったまま変更できます。画面のURLには動作設定だけが入ります。</p>
 <p>自分のVRMを選ぶと、同じ動きを自分の姿で確認できます。手の重なり、裾、足元は横からも確認してください。検査は標準骨格の大きさを3段階に変えて行います。</p>
 <p>保存するのは再生中の動き1周期です。繰り返しや待機への復帰は再生側の設定です。XRiftのエモート用候補を作る試作で、XRiftでの実機再生と移動への適用は未確認です。</p>
