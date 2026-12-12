@@ -1,0 +1,56 @@
+*{box-sizing:border-box}
+:root{font:15px/1.55 system-ui,"Yu Gothic UI",sans-serif;color:#172238;background:#f6f7fb;--blue:#305cf4;--muted:#55637b;--line:#dee3ec}
+body,h1,h2,p{margin:0}
+header{background:white;border-bottom:1px solid var(--line)}
+.bar,main{max-width:1320px;width:94%;margin:auto;display:flex;align-items:center;gap:20px}
+.bar{height:72px}
+.logo{display:flex;align-items:center;gap:10px;font-size:23px;font-weight:780;letter-spacing:-1.1px}
+.tag{border-left:1px solid var(--line);padding-left:18px}
+.tag,#local,#status{font-size:13px;color:var(--muted)}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:transparent;font-weight:600;font-size:14px;border-radius:9px;padding:8px 13px;transition:background .15s}
+button:enabled:hover{background:#e4ebff;color:#143cc1}
+button:disabled{opacity:.45;cursor:default}
+#help{margin-left:auto;border:1px solid var(--line)}
+main{align-items:stretch;display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,36%);margin:32px auto;gap:26px}
+.left,.right{background:white;border:1px solid var(--line);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 6px 22px #21325506}
+.stage{min-height:480px;flex:1;position:relative;background:radial-gradient(ellipse at 50% 42%,#fcfeff,#dae6fa)}
+#canvas,#canvas canvas{position:absolute;width:100%;height:100%;inset:0}
+.overlay,#views{position:absolute;display:flex;align-items:center;gap:6px}
+.overlay{top:16px;left:18px;right:18px}
+#avatar{margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:#44516a;font-weight:600}
+.overlay button,#views{background:#ffffffed;box-shadow:0 2px 6px #233b5a12;flex-shrink:0;font-size:13px}
+#views{bottom:17px;left:50%;transform:translateX(-50%);width:214px}
+.group{display:flex;background:#f0f3f8;border-radius:11px;padding:4px;gap:3px}
+.group button{flex:1;font-size:13px;padding:6px;white-space:nowrap;color:var(--muted)}
+.group button[aria-pressed=true]{background:white;color:var(--blue);box-shadow:0 1px 4px #0001}
+#views button[aria-pressed=true]{background:#e7efff;box-shadow:none}
+.transport{display:flex;align-items:center;gap:12px;padding:18px 24px 12px;font:13px ui-monospace,Consolas,monospace}
+#seek{flex:1;min-width:30px;cursor:pointer;accent-color:var(--blue)}
+#loop,#play{display:grid;place-items:center;width:37px;height:37px;padding:0}
+#loop[aria-pressed=true]{color:var(--blue);background:#edf2ff}
+#play{background:var(--blue);border-radius:100%;color:white}
+#local{padding:0 24px 17px;font-size:12px}
+.right{padding:26px}
+h1{font-size:22px;letter-spacing:.01em}
+textarea{display:block;margin:16px 0 12px;border:1px solid #cbd3e2;border-radius:12px;background:#fafbfe;padding:13px;width:100%;resize:vertical;font-size:16px;outline-color:var(--blue)}
+#samples{display:flex;gap:6px;flex-wrap:wrap}
+#samples button{border:1px solid var(--line);padding:5px 10px;font-size:12px;color:#44536f;border-radius:20px}
+.primary{background:var(--blue);color:white;border-radius:12px;width:100%;font-size:15px;display:flex;align-items:center;justify-content:center;gap:9px;min-height:47px}
+.primary:enabled:hover{background:#2146ca;color:white}
+#generate{margin:18px 0 22px}
+#generate span{font-size:20px}
+#edit{border-top:1px solid var(--line);padding:18px 0}
+.title,.setting{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h2{font-size:17px}
+#undo{font-size:12px;color:var(--blue)}
+.setting{margin-top:12px;font-size:14px;font-weight:600}
+.setting .group{width:76%}
+#status{margin:auto 0 14px;line-height:1.7}
+#status.error{color:#a43018}
+#save{background:#172238}
+dialog{border:none;border-radius:20px;max-width:min(460px,92%);padding:26px;color:inherit}
+dialog p{margin:16px 0}
+dialog::backdrop{background:#15233e66}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr) 340px;gap:12px}.right{padding:18px}}
+@media(max-width:760px){.tag{display:none}.bar{height:58px}.logo{font-size:20px}main{display:flex;flex-direction:column;margin:14px auto}.stage{min-height:clamp(310px,45vh,470px)}.transport{padding:10px 12px;gap:7px}#local{padding:0 14px 10px;font-size:11px}.overlay{top:10px;left:12px;right:12px}#views{bottom:8px}.right{padding:20px}h1{font-size:20px}}

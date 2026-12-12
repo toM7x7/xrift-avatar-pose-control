@@ -16,6 +16,7 @@
     }
   },
   "scripts": {
+    "build:service": "vite build service --outDir ../artifacts/motion-note --emptyOutDir",
     "pose": "node scripts/pose.mjs",
     "ttm": "node scripts/pose.mjs text",
     "dev": "vite --host 127.0.0.1 --port 5228 --strictPort",

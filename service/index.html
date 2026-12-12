@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion Note ｜ XRift向けVRMA制作</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='11' fill='%23305cf4'/%3E%3Cpath d='M7 24 14 12 18 21 24 12 28 24' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css">
+</head><body>
+<header><div class="bar">
+<strong class="logo"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#305cf4" rx="11"/><path d="M7 24 14 12 18 21 24 12 28 24" stroke="white" stroke-width="3.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>Motion Note</strong>
+<span class="tag">XRift 向け ・ 非公式</span>
+<button id="help">使い方</button>
+</div></header>
+<main>
+<section class="left">
+<div class="stage">
+<div id="canvas"></div>
+<div class="overlay"><span id="avatar">標準モデル</span><button id="choose">＋ 自分のVRM</button><button id="reset" hidden>標準に戻す</button><input type="file" id="file" accept=".vrm" hidden></div>
+<div id="views" class="group"><button data-angle="0">正面</button><button data-angle="32" aria-pressed="true">斜め</button><button data-angle="90">横</button></div>
+</div>
+<div class="transport">
+<button id="play" aria-label="一時停止">Ⅱ</button>
+<output id="current">0.00</output><input type="range" id="seek" aria-label="再生位置" min="0" max="1" value="0" step=".001"><output id="end">0.00 s</output>
+<button id="loop" aria-pressed="true" aria-label="繰り返し再生" title="繰り返し再生"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 2 4 4-4 4M19 6H7a4 4 0 0 0-4 4v2m6 10-4-4 4-4m-4 4h12a4 4 0 0 0 4-4v-2"/></svg></button>
+</div>
+<p id="local" role="status">ドラッグで回転 ・ スクロールで拡大　｜　VRMは端末内でのみ使用します</p>
+</section>
+<section class="right">
+<form id="form">
+<h1>どんな動きにする？</h1>
+<textarea id="prompt" aria-label="動きの指示" rows="2" maxlength="80" required>ゆっくり2回屈伸</textarea>
+<div id="samples"></div>
+<button class="primary" id="generate">モーションを作る <span>→</span></button>
+</form>
+<section id="edit">
+<div class="title"><h2 id="name">動きの調整</h2><button id="undo" disabled>元に戻す</button></div>
+<div id="options"></div>
+</section>
+<p id="status" role="status">準備しています…</p>
+<button class="primary" id="save" disabled><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>VRMAをダウンロード</button>
+</section>
+</main>
+<dialog id="guide"><form method="dialog"><h2>Motion Note の使い方</h2>
+<p>例を選ぶか、立ち待機・しゃがみ・しゃがみ歩き・屈伸を短い日本語で指定してください。今はこの4種類に対応しています。</p>
+<p>屈伸は「速く」「ゆっくり」と1〜8回、しゃがみと屈伸は「浅く」「深く」、腕は「腕を広げて」で調整できます。</p>
+<p>作った後に「もう少し浅く」「3回にして」などと入力すると、残りの設定は保ったまま変更できます。画面のURLには動作設定だけが入ります。</p>
+<p>自分のVRMを選ぶと、同じ動きを自分の姿で確認できます。手の重なり、裾、足元は横からも確認してください。検査は標準骨格の大きさを3段階に変えて行います。</p>
+<p>保存するのは再生中の動き1周期です。繰り返しや待機への復帰は再生側の設定です。XRiftのエモート用候補を作る試作で、XRiftでの実機再生と移動への適用は未確認です。</p>
+<button class="primary">閉じる</button></form></dialog>
+<script type="module" src="./main.mjs"></script></body></html>

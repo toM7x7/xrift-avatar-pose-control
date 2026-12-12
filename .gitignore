@@ -12,3 +12,4 @@ local-assets/
 !.env.example
 *.log
 .playwright-cli/
+/output/playwright/
