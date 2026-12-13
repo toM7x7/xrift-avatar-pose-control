@@ -3,8 +3,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Motion Note ｜ XRift向けVRMA制作</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='11' fill='%23305cf4'/%3E%3Cpath d='M7 24 14 12 18 21 24 12 28 24' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
-  <script type="module" crossorigin src="/xrift-avatar-pose-control/assets/index-AH6-cR3h.js"></script>
-  <link rel="stylesheet" crossorigin href="/xrift-avatar-pose-control/assets/index-CdyamGPs.css">
+  <script type="module" crossorigin src="/xrift-avatar-pose-control/assets/index-w3OE1y5t.js"></script>
+  <link rel="stylesheet" crossorigin href="/xrift-avatar-pose-control/assets/index-Bs8auCZB.css">
 </head><body>
 <header><div class="bar">
 <strong class="logo"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#305cf4" rx="11"/><path d="M7 24 14 12 18 21 24 12 28 24" stroke="white" stroke-width="3.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>Motion Note</strong>
@@ -38,8 +38,11 @@
 <textarea id="prompt" aria-label="動きの指示" aria-describedby="length" rows="2" placeholder="例　表彰台で胸を張ってから、照れて頭をかく" required></textarea>
 <section id="server-ai">
 <button type="button" id="direct-ai" disabled aria-describedby="cloud-info">AIで演出する</button>
-<small id="cloud-info">最大3場面を組み合わせます。このボタンを押すと入力文だけをCloudflareに送ります。個人情報は書かないでください。</small>
+<small id="cloud-info">全身動作を含めて最大6場面。このボタンを押すと入力文だけをCloudflareに送ります。個人情報は書かないでください。</small>
 </section>
+<details id="body-tools"><summary>全身の動きをつなぐ</summary>
+<fieldset id="body-editor"><legend>場面を選ぶ</legend></fieldset>
+</details>
 <details id="more-samples"><summary>動きの例から試す</summary>
 <p>「おはよう」だけでも作れます。「眠そうにおはよう」で速さを、「クラゲみたいにゆらゆら」で揺れ方を提案します。</p>
 <label for="sample-filter">絞り込み　</label><select id="sample-filter"><option value="featured">おすすめ</option><option value="R">反応</option><option value="A">演技</option><option value="base">基本動作と合成</option></select>
@@ -87,7 +90,7 @@
 <p>「両手を前に押し出す」「連弾」「雲乗り」は振り幅と速さを調整できます。「右手から連弾」のように最初の手も指定できます。雲や移動、光などの演出は含みません。</p>
 <p>「ゆっくり背伸び」「両腕を振りながら膝を曲げ伸ばし」「左右に脇腹を伸ばす」「大きく前屈」「両手で大玉を掲げる」は、振り幅と速さを調整できます。大玉は動作のみで、玉のモデルは含まれません。</p>
 <p>「深くゆっくり土下座」は膝をついたところから始まります。VRMを選んでから土下座を指定すると、頭が大きい場合は「頭の余裕」を「多め」にします。保存した設定リンクはそのまま再生します。横から床との重なりを確認してください。ジャンプ、回転にはまだ対応していません。</p>
-<p>「両手を振りながら屈伸して、最後にお辞儀」のように、手振り・バンザイ・腕を広げる・手を前に出す・頭をかく・うなずき・首かしげ・屈伸・左右揺れ・ダンス・お辞儀を最大3場面に組み合わせられます。お辞儀は単独の場面で指定します。弾む動作は足を床につけたままです。</p>
+<p>「両手を振りながら屈伸して、最後にお辞儀」のように、手振り・バンザイ・腕を広げる・手を前に出す・頭をかく・うなずき・首かしげ・屈伸・左右揺れ・ダンス・お辞儀を最大3場面に組み合わせられます。地団駄・ジャンプ・崩れ落ち・寝転がり・土下座・激しいダンスのいずれかを含めると6場面まで使えます。床の動作とお辞儀は1場面ずつ指定します。仰向けは衣装や尻尾が床に入る場合があります。</p>
 <p>作った後に「もう少し浅く」「3回にして」などと入力すると、残りの設定は保ったまま変更できます。画面のURLには動作設定だけが入ります。</p>
 <p>自分のVRMを選ぶと、同じ動きを自分の姿で確認できます。手の重なり、裾、足元は横からも確認してください。検査は標準骨格の大きさを3段階に変えて行います。</p>
 <p>保存するのは再生中の動き1周期です。繰り返しや待機への復帰は再生側の設定です。XRiftのエモート用候補を作る試作で、XRiftでの実機再生と移動への適用は未確認です。</p>
