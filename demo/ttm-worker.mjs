@@ -13,8 +13,8 @@ self.onmessage=({data})=>{
   if(failed)throw new Error('品質検査で要修正　'+issues.join('、'))
   const bytes=bakeVrma(clip)
   const {duration:seconds,sway,breath,gait}=clip.idle
-  const scenes=clip.idle.routine?.map(({start,length,row,beats})=>
-   start+length*(row.includes('shock')?.32:beats===2&&(row.includes('dip')||row.includes('dance'))?.25:.5))
+  const scenes=clip.idle.routine?.map(({start,length,row,beats,peak:marker})=>
+   start+length*(marker??(row.includes('shock')?.32:beats===2&&(row.includes('dip')||row.includes('dance'))?.25:.5)))
   const peak=clip.idle.learned?seconds*learnedPeak[intent.motion]:scenes?scenes[0]:clip.idle.exercise?seconds*clip.idle.exercise.peak:
    gait?seconds*.375:intent.motion==='wave'?sway.period/4:breath.period*breath.inhaleShare
   self.postMessage({intent,bytes,id:clip.id,seconds,peak,scenes,scores:bodies.map(b=>b.score),issues},[bytes.buffer])

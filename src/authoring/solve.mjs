@@ -259,14 +259,14 @@ function authoredPose(rig,pose,options={}){
 
 // de Leva (1996) segment masses (fractions of body mass).
 const MASS={head:.0694,pelvis:.1117,abdomen:.1633,thorax:.1596,upperArm:.0271,forearm:.0162,hand:.0061,thigh:.1416,shank:.0433,foot:.0137}
-function hull(points){
+export function hull(points){
  const p=[...points].sort((a,c)=>a.x-c.x||a.y-c.y);if(p.length<3)return p
  const cross=(o,a,c)=>(a.x-o.x)*(c.y-o.y)-(a.y-o.y)*(c.x-o.x),lower=[],upper=[]
  for(const q of p){while(lower.length>=2&&cross(lower.at(-2),lower.at(-1),q)<=0)lower.pop();lower.push(q)}
  for(const q of [...p].reverse()){while(upper.length>=2&&cross(upper.at(-2),upper.at(-1),q)<=0)upper.pop();upper.push(q)}
  return lower.slice(0,-1).concat(upper.slice(0,-1))
 }
-function signedDistanceToPolygon(q,poly){
+export function signedDistanceToPolygon(q,poly){
  let inside=true,best=Infinity
  for(let i=0;i<poly.length;i++){
   const a=poly[i],c=poly[(i+1)%poly.length],ex=c.x-a.x,ey=c.y-a.y,len=Math.hypot(ex,ey)||1

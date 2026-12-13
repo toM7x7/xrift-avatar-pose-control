@@ -3,7 +3,7 @@ import {Vector3} from 'three'
 // This probe is for the uniformly scaled detailed fixture, not arbitrary VRM
 // skins. Each box vertex is bound to exactly one bone. Keep its actual bind
 // coordinates, including the separate skinned head mesh and finger segments.
-function floorProbes(rig){
+export function floorProbes(rig){
  const groups=new Map()
  rig.mesh.traverse(m=>{
   if(!m.isSkinnedMesh)return

@@ -36,16 +36,16 @@ export function preview($){
  const loader=new GLTFLoader(manager).register(p=>new VRMLoaderPlugin(p)).register(p=>new VRMAnimationLoaderPlugin(p))
  const standard=robot()
  let actor=standard,height=1.77,angle=0,mixer,animation,action,t=0,playing=true,loop=true
- let peakTime=0,raised=false,atPeak=false,motion,largeHead=false
+ let peakTime=0,raised=false,recline=false,atPeak=false,motion,largeHead=false
  scene.add(actor.scene)
  function view(a){
   angle=a
   for(const b of $('views').children)b.setAttribute('aria-pressed',Number(b.dataset.angle)===a)
   const kneel=['dogeza','A61','A62','A63'].includes(motion)
   const r=a*Math.PI/180,d=height*(el.clientHeight<430?2.95:2.68)*Math.max(1,.91/camera.aspect)*(kneel?.85:raised?1.13:1)
-  const y=height*(kneel?.32:raised?.555:.49),z=kneel?height*.075:0
+  const y=height*(kneel?.32:recline?.43:raised?.555:.49),z=recline?-height*.33:kneel?height*.075:0
   controls.target.set(0,y,z)
-  camera.position.set(d*Math.sin(r),y+(kneel?.16:.12)*d,z+d*Math.cos(r))
+  camera.position.set(d*Math.sin(r),y+(recline?.26:kneel?.16:.12)*d,z+d*Math.cos(r))
   controls.update()
  }
  controls.addEventListener('start',()=>{for(const b of $('views').children)b.setAttribute('aria-pressed',false)})
@@ -148,7 +148,8 @@ export function preview($){
   bind(actor,anim);t=0;peakTime=peak;motion=intent.motion
   if(compare)seek(peakTime)
   else pause(false)
-  raised=intent.plan?.includes('cheer')||/^[RA]\d+$/.test(intent.motion)||['cheer','wave','stretch','sidebend','hoist'].includes(intent.motion)||intent.leftArm==='up'||intent.rightArm==='up'
+  recline=intent.plan?.includes('lie')
+  raised=/cheer|jump|wild/.test(intent.plan)||/^[RA]\d+$/.test(intent.motion)||['cheer','wave','stretch','sidebend','hoist'].includes(intent.motion)||intent.leftArm==='up'||intent.rightArm==='up'
   if($('views').querySelector('[aria-pressed="true"]'))view(angle)
   if(!$('file').disabled)$('choose').disabled=false
  }

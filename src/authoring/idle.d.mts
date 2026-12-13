@@ -15,7 +15,7 @@ export interface IdleSpec{
  masterDance?:string
  masterFloor?:'A61'|'A62'|'A63'
  learned?:`${'A'|'R'}${number}`
- routine?:Array<{row:string[];start:number;length:number;beats:number;look?:'left'|'right';hand:'left'|'right'|'both';power:number}>
+ routine?:Array<{row:string[];start:number;length:number;beats:number;peak?:number;fromKnees?:boolean;toKnees?:boolean;teacher?:boolean;adjusted?:boolean;look?:'left'|'right';hand:'left'|'right'|'both';power:number}>
  exercise?:{motion:'stretch'|'swing'|'sidebend'|'fold'|'hoist'|'push'|'alternate'|'ride';power:number;peak:number;side?:'left'|'right'}
  /** Learned shoulder-frame motion for a four-beat composition. */
  trajectory?:{style:'groove'|'wave'|'robot'|'circle';leftArm?:string;rightArm?:string;sway:number;dip:number;bpm:number}

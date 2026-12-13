@@ -1,0 +1,137 @@
+import tracks from './body-wrists.json' with {type:'json'}
+import {arm} from './item-motion.mjs'
+import {makeLearned,sampleLearned} from './learned-master.mjs'
+import {lerpFrame} from './clip.mjs'
+
+const sides=[['left',1],['right',-1]]
+const bow=makeLearned({motion:'A61'})
+export const floorMoves=['collapse','lie','dogeza']
+export const activeMoves=['stomp','jump','wild']
+const clamp=x=>Math.max(0,Math.min(1,x))
+function smooth(x){
+ const a=clamp(x)
+ return a*a*a*(10-15*a+6*a*a)
+}
+export function motionTiming(row,rate,beats){
+ const scale=rate==='slow'?1.22:rate==='fast'?.85:1
+ if(row.some(x=>floorMoves.includes(x)))return {length:Math.round((row.includes('collapse')?5:7)*scale*60)/60,peak:.5}
+ if(row.some(x=>activeMoves.includes(x))){
+  const stride=row.includes('jump')?1.18:1.06
+  const length=Math.round((.8+stride*beats)*scale*60)/60
+  return {length,peak:(.4*scale+(length-.8*scale)/beats*(row.includes('jump')?.5:.25))/length}
+ }
+ return {}
+}
+export function floorPose(f,info,step,u){
+ const id=step.row[0],p=step.power
+ const entry=step.fromKnees?.62+.38*smooth(u/.34):u/(id==='collapse'?.33:.44)
+ const exit=step.toKnees?.62+.38*smooth((1-u)/.34):(1-u)/.43
+ const v=clamp(Math.min(entry,exit))
+ f.floorProgress=v
+ if(id==='lie'){
+  const sit=.54*smooth(v/.41)+.46*smooth((v-.365)/.22),back=smooth((v-.52)/.48)
+  const h=.848-(.848-.098)*sit+.028*smooth(back/.65)-.028*smooth((sit-.78)/.22),hip=-4*sit-84*back
+  const a=hip*Math.PI/180
+  f.pelvis={rot:[0,hip,0],offset:[0,h+.06*Math.cos(a)-.95,-.022-.33*sit-.13*sit*sit-.18*back+.06*Math.sin(a)]}
+  f.torso.rot=[0,44*Math.sin(Math.PI*sit)-90.85*back,0]
+  f.head.rot=[0,(8*sit-95*back)*(1-smooth((back-.82)/.16))+f.torso.rot[1]*smooth((back-.82)/.16),0]
+  f.legs.maxKnee=124.8
+  f.knees.out*=1-sit
+  for(const [s,d] of sides){
+   const step=clamp(sit*2-(d===1?0:1))
+   const place=step*step*(3-2*step)
+   f.feet[s].toeOut=12*(1-place)
+   f.feet[s].pos[0]=d*(.15-.06*place)
+   f.feet[s].lift=.05*Math.sin(Math.PI*step)
+   const brace=smooth((sit-.6)/.4)*(1-smooth(back/.55))
+   arm(f,info,s,d,16+sit*57+back*14*p-32*brace,8+sit*8-back*23-55*brace,23+sit*8-back*24-10*brace,0)
+  }
+  return f
+ }
+ const kneel=smooth(v/.62),lower=smooth((v-.62)/.38)
+ let target=sampleLearned(bow,info,bow.idle.duration*(.02+(.34+.05*p)*lower))
+
+ if(id==='collapse'){
+  const neutral=structuredClone(target)
+  const slump=lower*p
+  target.torso.rot=[0,12+27*slump,7*slump]
+  target.head.rot=[-12*slump,18+39*slump,7*slump]
+  for(const [s,d] of sides)arm(target,info,s,d,40+14*slump,30,37,0)
+  target=lerpFrame(neutral,target,smooth(lower/.55))
+ }
+
+ const result=lerpFrame(f,target,kneel)
+ const travel=clamp(kneel*1.15)
+ result.feet=lerpFrame(f,target,travel).feet
+ result.pelvis.offset[2]+=.078*smooth((kneel-.51)/.18)*(1-smooth((kneel-.72)/.19))
+ result.knees.out=f.knees.out*(1-kneel)-12.26*smooth((kneel-.71)/.27)
+ for(const [s,d] of sides){
+  const foot=result.feet[s]
+  foot.pivot=0
+  const step=d===1?clamp(travel*2):clamp(travel*2-1)
+  foot.toeOut-=16*Math.sin(Math.PI*step)
+  foot.heel=68.7*smooth(step/.82)+(d===-1?10*smooth((travel-.29)/.24)*(1-smooth((step-.1)/.4)):0)
+  foot.lift+=.01*Math.sin(Math.PI*step)+.003*Math.sin(Math.PI*foot.heel/68.7)
+  if(kneel<1){
+   const dest=result.hands[s]
+   arm(result,info,s,d,16+14*kneel,8+45*kneel,23+26*kneel,0)
+   const copy=structuredClone(result)
+   copy.hands[s]=dest
+   result.hands[s]=lerpFrame(result,copy,smooth((kneel-.78)/.22)).hands[s]
+  }
+ }
+ result.floorProgress=v
+ result.legs.maxKnee=124.9
+ return result
+}
+export function accent(f,info,step,u){
+ const {row,beats,power:p,length}=step
+ const margin=.4*length/(.8+beats*(row.includes('jump')?1.18:1.06))
+ const stride=(length-2*margin)/beats
+ const x=clamp((u*length-margin)/(stride*beats))*beats
+ const phase=x-Math.floor(x),a=x*2*Math.PI
+ const weight=smooth(Math.min(u,1-u)*length/margin)
+ const explicit=row.some(k=>['wave','cheer','open','scratch','reach'].includes(k))
+ if(row.includes('jump')){
+  const flight=Math.sqrt(8*.19*p/9.81)
+  const dt=(phase-.5)*stride
+  const lift=Math.max(0,.19*p-4.905*dt*dt)
+  const near=Math.max(0,Math.abs(dt)-flight/2)/(stride/2-flight/2)
+  const load=Math.sin(Math.PI*near)**2
+  f.pelvis.offset[1]+=lift-.105*p*load
+  f.torso.rot[1]+=11*p*load
+  for(const [s,d] of sides){
+   f.feet[s].lift=lift
+   if(!explicit)arm(f,info,s,d,16+(58+84*p)*Math.sin(Math.PI*phase)**4,8,23,0)
+  }
+ }else{
+  const stomp=row.includes('stomp'),swing=Math.sin(a)
+  f.pelvis.offset[0]+=weight*(stomp?.082:.114)*p*swing
+  f.pelvis.offset[1]-=weight*p*(stomp?.064:.105)*Math.cos(a)**2
+  f.torso.rot[0]+=weight*p*(stomp?10:19)*swing
+  f.torso.rot[2]-=weight*p*(stomp?8:12)*swing
+  for(const [s,d] of sides){
+   f.feet[s].lift=(stomp?.165:.122)*p*Math.max(0,-d*swing)**2
+   if(!explicit)arm(f,info,s,d,16+weight*p*(stomp?25-17*d*swing:83+54*d*swing),8+weight*(stomp?26:19),23+weight*p*(stomp?72+19*d*swing:42-19*d*swing),0)
+  }
+ }
+}
+// The fitted channels are wrist offsets in the reference body coordinate
+// system. Keep IK, orientations, weight transfer and foot contacts authored.
+export function fittedWrists(frame,step,u){
+ const id=step.row[0]
+ const track=tracks[id]
+ if(!track||step.teacher||step.row.length!==1||step.fromKnees||step.toKnees||
+    step.power!==.8||step.beats!==2||step.adjusted)return frame
+ const c=track.coeff,n=c.length,x=clamp(u)*n,i=Math.floor(x),v=x-i
+ const w=[(1-v)**3,4-6*v*v+3*v**3,1+3*v+3*v*v-3*v**3,v**3]
+ const mix=smooth(Math.min(u,1-u)/.045)
+ for(const [side,start] of [['left',0],['right',3]]){
+  const pos=frame.hands[side].position
+  for(let j=0;j<3;j++){
+   const offset=w.reduce((acc,a,k)=>acc+a*c[(i+k+n-1)%n][start+j],0)/6e6
+   pos[j]+=mix*(frame.pelvis.offset[j]+offset-pos[j])
+  }
+ }
+ return frame
+}

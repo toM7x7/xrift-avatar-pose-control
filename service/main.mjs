@@ -4,6 +4,7 @@ import {preview} from './preview.mjs'
 import {names,describe,decodeDraft,encodeDraft} from './draft.mjs'
 import {applyChanges} from './controls.mjs'
 import {readRequest,prioritize} from './request.mjs'
+import {sceneEditor} from './scene-editor.mjs'
 import {constrainPlan} from './constrain-plan.mjs'
 import {requestOptions} from './request-options.mjs'
 import {createLessons} from './lessons.mjs'
@@ -33,7 +34,7 @@ function compile(text){
    worker=null
    reject(Error(message))
   }
-  const timer=setTimeout(()=>reset('生成に時間がかかりすぎました。もう一度お試しください'),45000)
+  const timer=setTimeout(()=>reset('生成に時間がかかりすぎました。もう一度お試しください'),100000)
   cancelCompile=()=>reset('新しい入力に切り替えました')
   try{
    worker??=new Worker(new URL('../demo/ttm-worker.mjs',import.meta.url),{type:'module'})
@@ -61,6 +62,7 @@ function controls(){
  $('save').disabled=busy||dirty||!generated
  $('photo').disabled=$('peak').disabled=!show||$('save').disabled
  for(const b of $('samples').children)b.setAttribute('aria-pressed',b.dataset.motion===draft?.intent?.motion)
+ $('body-editor').disabled=busy||composing||!!planning
  for(const b of document.querySelectorAll('#options button,#options input,#samples button'))b.disabled=busy||composing
 }
 const tips={
@@ -79,7 +81,7 @@ const tips={
  R52:'顔だけで一度、次は肩ごと振り返ります。',
  A22:'膝を四度沈め、偶数拍で肘を引きます。',
  A71:'左右に踏んで足を寄せ、後半は腕を高く上げます。足元が見える角度でもご確認ください。',
- routine:'各場面は上から順に再生します。＋は同時に動かす部位です。',
+ routine:'各場面は上から順に再生します。＋は同時に動かす部位です。床に降りる動作は横からも確認してください。',
  compose:'「動き方」で上体と腕の軌道を変えられます。動かしたい腕を「連動」にしてください。',
  dance:'左右に重心を移しながら4拍で踊ります。振り幅と速さは別々に変えられます。',
  lateral:'正面で左右の振り幅を確認できます。足をつけたまま体重を移します。',
@@ -101,8 +103,17 @@ const tips={
  bounce:'見せ場は最初のしゃがみです。2回以上で強弱を選べます。',
  standing:'正面で腕と服の間隔を、横から呼吸の大きさを確認できます。'
 }
+const editor=sceneEditor($('body-editor'),intent=>{
+ const text=describe(intent)
+ draft={text,intent,source:'direct'}
+ prompt.value=text
+ hideFeedback()
+ adjust()
+ generate()
+})
 function adjust(){
  const {intent,source,error}=draft
+ editor.update(intent)
  const suggested=source==='suggestion'
  $('name').textContent=intent?.motion==='compose'?'動きの組み合わせ':intent?names[intent.motion]+'の調整':'動きの調整'
  $('source').hidden=!intent||!dirty
@@ -131,6 +142,7 @@ function adjust(){
     jump.onclick=()=>show?.seek(generated.scenes[index-1])
     h.append(' ',jump)
    }
+   editor.tools(h,index-1)
    $('options').append(h)
   }
   const line=document.createElement('div'),group=document.createElement('div')
@@ -267,7 +279,7 @@ function edit(fromLink=false){
 }
 function ready(){
  const warning=generated.intent.motion==='walk'?'　移動用の試作です。2 m/s固定では体格により足が滑ります。':''
- const issues=['A61','A62','A63'].includes(generated.intent.motion)?'　膝をついた姿勢で始まります。横から靴と服の沈みを確認してください。':generated.intent.motion==='dogeza'?'　膝の深い曲げに注意。体型によって手や腹が床に沈みます。':
+ const issues=generated.intent.plan?.includes('lie')?'　仰向けは試作です。髪や衣装、尻尾の床への沈みを横から確認してください。':['A61','A62','A63'].includes(generated.intent.motion)?'　膝をついた姿勢で始まります。横から靴と服の沈みを確認してください。':generated.intent.motion==='dogeza'?'　膝の深い曲げに注意。体型によって手や腹が床に沈みます。':
   generated.issues.length?'　注意 '+generated.issues.join('、'):''
  status('自作骨格3サイズで検査 ・ '+Number(generated.seconds.toFixed(2))+'秒 / 1周期'+issues+warning)
 }

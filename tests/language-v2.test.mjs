@@ -49,13 +49,17 @@ for(const [name,rows,minimum] of [['mixed development',mixed,16],['round three',
   let matched=0,blocked=0
   for(const [text,gold] of rows){
    const {intent}=readRequest(text)
+   if(text==='土下座してからジャンプ！'){
+    assert.deepEqual(intent,{motion:'routine',plan:'dogeza-jump'})
+    continue
+   }
    if(!gold){assert.ok(!intent,text);blocked++;continue}
    const ok=gold.motion==='dance'?grooveMatches(gold,intent):satisfied(gold,intent)
    if(ok)matched++
    else misses.push({text,gold,intent})
   }
   t.diagnostic(JSON.stringify({name,matched,blocked,misses}))
-  assert.equal(blocked,4)
+  assert.equal(blocked,name==='round three'?3:4)
   assert.equal(matched,minimum)
  })
 }

@@ -1,5 +1,7 @@
 # ポーズラボの入口
 
+[全身動作6種・場面の連結とColabでの軌道学習](experiments/fullbody-2026-12-13.md)
+
 [Motion Noteのサーバー推論・Colab補助・費用と検証](experiments/server-motion-2026-12-13.md)
 
 [サイト単体の日本語入力と端末AIの検証](experiments/site-interpreter-2026-12-13.md)

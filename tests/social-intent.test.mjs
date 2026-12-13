@@ -75,7 +75,7 @@ test('follow-ups retain independent settings, prioritize edited fields and reset
 test('unknown, contradictory and multi-action requests stay out of the legacy classifier',()=>{
  const stale=createLearner([{text:'立って案内してジャンプ',motion:'standing'}])
  for(const text of ['左手と右手を振る','ゆっくり速くお辞儀','広く狭くバンザイ','左手で右手を振って',
-  '会釈を深く','バンザイのあとで立つ','2回手を振って','ジャンプしながらバンザイ','お辞儀はしないで',
+  '会釈を深く','バンザイのあとで立つ','2回手を振って','ジャンプしながら逆立ち','お辞儀はしないで',
   'しゃがんでから右手を振って','しゃがみ歩きで手を振る','両手を振って','立って案内してジャンプ',
   '案内をやめて立ち姿で待つ','片手でバンザイ','立ち姿で歓迎してから歩く']){
   assert.ok(readRequest(text,undefined,stale).error,text)

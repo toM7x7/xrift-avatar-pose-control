@@ -1,3 +1,4 @@
+import {explicitBody} from './explicit-body.mjs'
 import {adjustmentFields} from './controls.mjs'
 import {describe,interpret} from './draft.mjs'
 import model from './motion-note-ja-v1.json' with {type:'json'}
@@ -42,6 +43,8 @@ export function readRequest(text,current,learner){
    const step=suggestMaster(value)
    if(step?.motion==='A71')return {intent:step,source:'suggestion'}
   }
+  const body=explicitBody(value)
+  if(body)return {intent:body,source:'direct'}
   const routine=readRoutine(value)
   if(routine)return routine
   const scene=interpretScene(value)

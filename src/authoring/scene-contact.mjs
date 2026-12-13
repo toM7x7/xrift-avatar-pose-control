@@ -1,0 +1,57 @@
+import {floorProbes} from './dogeza-contact.mjs'
+import {hull,signedDistanceToPolygon} from './solve.mjs'
+import {floorMoves} from './body-scenes.mjs'
+
+// Reference-body millimetres. The static support polygon only applies
+// to holds. Preserve the foot-only figure for the moving transfer.
+export function sceneContact(rig,scale){
+ const probes=floorProbes(rig),stats={}
+ const update=(metric,value,t,limit)=>{
+  if(!Number.isFinite(value))throw Error('Invalid scene contact: '+metric)
+  if(!stats[metric]||value>stats[metric].value)
+   stats[metric]={metric,value,at:t,limit,status:value>limit?'fail':'pass'}
+ }
+ let transfer=0
+ function measure(frame,result,t){
+  if(!floorMoves.includes(frame.phase))return
+  rig.mesh.updateWorldMatrix(true,true)
+  const y={},ground=result.groundY,points=result.supportPolygon.map(([x,,z])=>({x,y:z}))
+  let bottom=Infinity
+  for(const {bone,points:vertices} of probes){
+   const m=bone.matrixWorld.elements
+   let low=Infinity
+   for(const p of vertices){
+    const h=(m[1]*p.x+m[5]*p.y+m[9]*p.z+m[13]-ground)*1000/scale
+    low=Math.min(low,h)
+    if(h<=5&&/^(hips|spine|chest|upperChest|leftLowerLeg|rightLowerLeg|(?:left|right)(?:Hand|MiddleDistal|IndexDistal|RingDistal))$/.test(bone.name))
+     points.push({x:m[0]*p.x+m[4]*p.y+m[8]*p.z+m[12],y:m[2]*p.x+m[6]*p.y+m[10]*p.z+m[14]})
+   }
+   y[bone.name]=low
+   bottom=Math.min(bottom,low)
+  }
+  update('sceneFloorPenetrationMm',Math.max(0,-bottom),t,2)
+  update('sceneHeadPenetrationMm',Math.max(0,-y.head),t,0)
+  if(frame.floorProgress===1){
+   if(frame.phase==='lie'){
+    update('hipGapMm',Math.abs(y.hips),t,5)
+    update('backGapMm',Math.min(y.chest,y.upperChest,y.spine),t,15)
+   }else for(const s of ['left','right']){
+    update('kneelGapMm',Math.abs(y[s+'LowerLeg']),t,4)
+    if(frame.phase==='dogeza')update('palmGapMm',Math.abs(y[s+'Hand']),t,15)
+   }
+   const [x,,z]=result.com
+   result.comMarginMm=signedDistanceToPolygon({x,y:z},hull(points))*1000
+  }else if(frame.floorProgress>0){
+   transfer=Math.max(transfer,-result.comMarginMm/scale)
+   result.comMarginMm=null
+  }
+ }
+ function report(e){
+  const added=Object.values(stats)
+  e.verdicts.push(...added)
+  const scored=e.verdicts.filter(v=>v.status!=='n/a')
+  e.score=scored.filter(v=>v.status==='pass').length+'/'+scored.length
+  return {transferFootOnlyDeficitMm:transfer,...Object.fromEntries(added.map(v=>[v.metric,v.value]))}
+ }
+ return {measure,report}
+}

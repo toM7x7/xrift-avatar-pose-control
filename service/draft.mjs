@@ -38,7 +38,7 @@ export function encodeDraft(intent){
  return '#'+new URLSearchParams({v:'1',...intent})
 }
 export function decodeDraft(hash){
- if(hash.length>(hash.startsWith('#v=1&motion=routine&')?400:200))throw Error('設定リンクを確認してください')
+ if(hash.length>(hash.startsWith('#v=1&motion=routine&')?720:200))throw Error('設定リンクを確認してください')
  const params=new URLSearchParams(hash.slice(1))
  if(params.get('v')!=='1'||new Set(params.keys()).size!==params.size)throw Error('未対応の設定リンクです')
  params.delete('v')

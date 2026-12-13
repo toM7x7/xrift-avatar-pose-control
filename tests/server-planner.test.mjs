@@ -14,7 +14,7 @@ test('only the requested parts expose edits, including a left-handed two-beat gr
  assert.deepEqual(adjustmentFields(intent).map(x=>x.key),['rate1','size1','hand1','beats1','rate2','size2'])
  assert.equal(decodeDraft(encodeDraft(intent)),describe(intent))
  assert.equal(compileScore('proud open strong;turn tilt').plan,'open.proud-turn-tilt')
- for(const invalid of ['','none','constructor','jump','wave left right','bow dance','scratch both','wave;dance;tilt;bow','<script>','turn slow fast','dip 9','wave;']){
+ for(const invalid of ['','none','constructor','fly','wave left right','bow dance','scratch both','wave;dance;tilt;bow','<script>','turn slow fast','dip 9','wave;']){
   assert.throws(()=>compileScore(invalid),invalid)
  }
 })

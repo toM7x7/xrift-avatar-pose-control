@@ -1,3 +1,4 @@
+import {explicitBody} from '../service/explicit-body.mjs'
 import {hints} from './hints.mjs'
 import {DurableObject} from 'cloudflare:workers'
 import {instruction,compileScore,reserve} from './score.mjs'
@@ -32,7 +33,7 @@ export default {
     max_tokens:160,temperature:0.15,chat_template_kwargs:{enable_thinking:false}
    })
    try{
-    return json({intent:compileScore(result.response??result.choices?.[0]?.message?.content),cues,usage:result.usage})
+    return json({intent:explicitBody(text)??compileScore(result.response??result.choices?.[0]?.message?.content),cues,usage:result.usage})
    }catch{return json({reason:'invalid',usage:result.usage},422)}
   }catch{return json({},503)}
  }

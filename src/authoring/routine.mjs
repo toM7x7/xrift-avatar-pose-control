@@ -1,18 +1,21 @@
+import {fittedWrists,floorMoves,activeMoves,motionTiming,floorPose,accent} from './body-scenes.mjs'
 import {predictMaster} from './learned-master.mjs'
 import {makeExercise,arm} from './item-motion.mjs'
 
 export const actions={
+ stomp:'地団駄',jump:'飛び跳ねる',collapse:'崩れ落ちる',lie:'寝転がる',dogeza:'土下座',wild:'激しいダンス',
  wave:'手を振る',cheer:'バンザイ',open:'腕を広げる',reach:'手を前に出す',scratch:'頭をかく',
  bow:'お辞儀',nod:'うなずく',tilt:'首をかしげる',turn:'そっぽを向く',proud:'胸を張る',sad:'うなだれる',shock:'のけぞる',dip:'屈伸',sway:'左右に揺れる',dance:'踊る'
 }
-const groups=[['wave','cheer','open','reach','scratch'],['bow','nod','tilt','turn','proud','sad','shock'],['dip','sway','dance']]
+const groups=[['wave','cheer','open','reach','scratch'],['bow','nod','tilt','turn','proud','sad','shock'],['dip','sway','dance',...activeMoves],floorMoves]
 export function stages(plan){
  if(typeof plan!=='string'||plan.length>80)throw Error('動作の組み合わせを確認してください')
  const rows=plan.split('-').map(x=>x.split('.'))
- if(rows.length>3)throw Error('動きは3場面まで組み合わせられます')
+ const limit=rows.flat().some(x=>floorMoves.includes(x)||activeMoves.includes(x))?6:3
+ if(rows.length>limit)throw Error('通常は3場面、全身動作を含む場合は6場面まで組み合わせられます')
  for(const row of rows){
   const slots=row.map(k=>groups.findIndex(g=>g.includes(k)))
-  if(slots.includes(-1)||new Set(slots).size!==slots.length||row.includes('bow')&&row.length>1)
+  if(slots.includes(-1)||new Set(slots).size!==slots.length||(row.includes('bow')||slots.includes(3))&&row.length>1)
    throw Error('同じ部位を使う動作は順番に指定してください。お辞儀は単独の場面にしてください。')
  }
  return rows
@@ -24,10 +27,10 @@ export function routineFields({plan}){
  if(plan===undefined)return []
  return stages(plan).flatMap((row,i)=>{
   const field=(name,label,values,defaultValue=null)=>({key:name+(i+1),label,options:values.map(([value,label])=>({value,label})),defaultValue})
-  const fields=[field('rate','速さ',speed),field('size','大きさ',power)]
+  const fields=[field('rate','速さ',speed),field('size',row.includes('jump')?'高さ':row.includes('lie')?'腕の開き':row.includes('collapse')?'脱力':row.includes('dogeza')?'頭下げ':'大きさ',row.includes('dogeza')?[['soft','ゆっくり'],[null,'標準'],['strong','速く']]:power)]
   if(row.includes('turn'))fields.push(field('look','顔の向き',[['right','右'],['left','左']],'right'))
   if(row.some(x=>['wave','scratch','reach'].includes(x)))fields.push(field('hand','使う手',row.includes('scratch')?hands.slice(0,2):hands,'right'))
-  if(row.some(x=>['dip','dance','sway'].includes(x)))fields.push(field('beats','繰り返し',[['1','1回'],['2','2回'],['3','3回']],'2'))
+  if(row.some(x=>['dip','dance','sway',...activeMoves].includes(x)))fields.push(field('beats',row.includes('stomp')?'往復':row.includes('jump')?'回数':'繰り返し',[['1','1回'],['2','2回'],['3','3回']],'2'))
   return fields
  })
 }
@@ -57,11 +60,17 @@ export function makeRoutine(intent){
  clip.title=routineText(intent)
  clip.idle.routine=rows.map((row,i)=>{
   const j=i+1,start=duration,rate=intent['rate'+j],size=intent['size'+j],beats=Number(intent['beats'+j]??2)
-  const length=(rate==='fast'?2:rate==='slow'?3.6:2.8)+(beats===3?.6:0)
+  const {length:custom,peak}=motionTiming(row,rate,beats)
+  const length=custom??((rate==='fast'?2:rate==='slow'?3.6:2.8)+(beats===3?.6:0))
   duration+=length
-  return {row,start,length,beats,look:intent['look'+j]??'right',hand:intent['hand'+j]??'right',power:size==='strong'?1:size==='soft'?.56:.8}
+  return {row,start,length,beats,peak,adjusted:!!rate,look:intent['look'+j]??'right',hand:intent['hand'+j]??'right',power:size==='strong'?1:size==='soft'?.56:.8}
  })
- clip.idle.duration=+duration.toFixed(2)
+ const kneeling=s=>['collapse','dogeza'].includes(s.row[0])
+ for(let i=1;i<clip.idle.routine.length;i++){
+  const a=clip.idle.routine[i-1],b=clip.idle.routine[i]
+  if(kneeling(a)&&kneeling(b))a.toKnees=b.fromKnees=true
+ }
+ clip.idle.duration=Math.round(duration*60)/60
  return clip
 }
 
@@ -102,7 +111,9 @@ export function sampleRoutine(steps,base,w,info){
   frame.head.rot[0]+=47*p*side
   frame.head.rot[1]-=8*p
  }
- for(const [s,d] of [['left',1],['right',-1]]){
+ const accentLayer=row.some(x=>activeMoves.includes(x))
+ if(accentLayer)accent(frame,info,step,u)
+ if(!accentLayer||row.some(k=>groups[0].includes(k)))for(const [s,d] of [['left',1],['right',-1]]){
   const active=hand===s||hand==='both'
   let angle=16,plane=8,flex=23,roll=0
   if(has('wave')&&active){
@@ -130,7 +141,9 @@ export function sampleRoutine(steps,base,w,info){
   }else if(has('proud')&&!row.some(k=>groups[0].includes(k))){
    angle+=21*p;flex+=32*p
   }else if(has('dance'))angle+=p*26+12*d*shift
+  if(has('wild'))flex+=19*p
   arm(frame,info,s,d,angle,plane,flex,roll,1.5,0,active&&(has('wave')||has('scratch'))?weight:0)
  }
- return {...frame,weight:1,phase:'idle',layers:w}
+ if(floorMoves.includes(row[0]))return {...fittedWrists(floorPose(frame,info,step,u),step,u),weight:1,phase:row[0],layers:w}
+ return {...fittedWrists(frame,step,u),weight:1,phase:'idle',layers:w}
 }

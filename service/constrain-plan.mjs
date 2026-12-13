@@ -1,9 +1,12 @@
+import {explicitBody} from './explicit-body.mjs'
 import {readRoutine} from './routine-language.mjs'
 import {validateRoutine} from '../src/authoring/routine.mjs'
 
 // Preserve explicit constraints when the planner has chosen the same
 // gestures but serialised simultaneous layers or dropped a raised arm.
 export function constrainPlan(text,intent){
+ const direct=explicitBody(text)
+ if(direct)return direct
  if(intent.motion!=='routine')return intent
  validateRoutine(intent)
  const exact=readRoutine(text)?.intent

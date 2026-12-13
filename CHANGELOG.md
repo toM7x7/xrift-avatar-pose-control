@@ -1,5 +1,9 @@
 # Changelog
 
+## Motion Noteの全身動作（2026-12-13）
+
+地団駄、ジャンプ、崩れ落ち、仰向け、土下座、激しいダンスと最大6場面の編集を追加。[撮影・定量評価と学習](docs/experiments/fullbody-2026-12-13.md)
+
 ## Motion Noteのサーバー演出（2026-12-13）
 
 CloudflareのLLMとColabの小型分類器を組み合わせ、3場面までの演出、場面別の調整と見せ場移動に対応。端末LLMの取得を廃止。[検証と上限](docs/experiments/server-motion-2026-12-13.md)
