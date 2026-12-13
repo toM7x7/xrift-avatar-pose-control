@@ -1,14 +1,15 @@
+import {predictMaster} from './learned-master.mjs'
 import {makeExercise,arm} from './item-motion.mjs'
 
 export const actions={
  wave:'手を振る',cheer:'バンザイ',open:'腕を広げる',reach:'手を前に出す',scratch:'頭をかく',
- bow:'お辞儀',nod:'うなずく',tilt:'首をかしげる',dip:'屈伸',sway:'左右に揺れる',dance:'踊る'
+ bow:'お辞儀',nod:'うなずく',tilt:'首をかしげる',turn:'そっぽを向く',proud:'胸を張る',sad:'うなだれる',shock:'のけぞる',dip:'屈伸',sway:'左右に揺れる',dance:'踊る'
 }
-const groups=[['wave','cheer','open','reach','scratch'],['bow','nod','tilt'],['dip','sway','dance']]
+const groups=[['wave','cheer','open','reach','scratch'],['bow','nod','tilt','turn','proud','sad','shock'],['dip','sway','dance']]
 export function stages(plan){
  if(typeof plan!=='string'||plan.length>80)throw Error('動作の組み合わせを確認してください')
  const rows=plan.split('-').map(x=>x.split('.'))
- if(rows.length>3||rows.flat().length<2)throw Error('動きは3場面まで組み合わせられます')
+ if(rows.length>3)throw Error('動きは3場面まで組み合わせられます')
  for(const row of rows){
   const slots=row.map(k=>groups.findIndex(g=>g.includes(k)))
   if(slots.includes(-1)||new Set(slots).size!==slots.length||row.includes('bow')&&row.length>1)
@@ -24,6 +25,7 @@ export function routineFields({plan}){
  return stages(plan).flatMap((row,i)=>{
   const field=(name,label,values,defaultValue=null)=>({key:name+(i+1),label,options:values.map(([value,label])=>({value,label})),defaultValue})
   const fields=[field('rate','速さ',speed),field('size','大きさ',power)]
+  if(row.includes('turn'))fields.push(field('look','顔の向き',[['right','右'],['left','左']],'right'))
   if(row.some(x=>['wave','scratch','reach'].includes(x)))fields.push(field('hand','使う手',row.includes('scratch')?hands.slice(0,2):hands,'right'))
   if(row.some(x=>['dip','dance','sway'].includes(x)))fields.push(field('beats','繰り返し',[['1','1回'],['2','2回'],['3','3回']],'2'))
   return fields
@@ -42,7 +44,7 @@ export function routineText(intent){
   const j=i+1,hand=hands.find(([k])=>k===intent['hand'+j])?.[1]??''
   const label=row.map(k=>k==='scratch'&&hand?hand+'で頭をかく':hand&&['wave','reach'].includes(k)?hand+actions[k].slice(1):actions[k])
   return (speed.find(([k])=>k===intent['rate'+j])?.[1]??'')+
-   (power.find(([k])=>k===intent['size'+j])?.[1]??'')+(intent['beats'+j]?intent['beats'+j]+'回':'')+label.join('＋')
+   (power.find(([k])=>k===intent['size'+j])?.[1]??'')+(intent['beats'+j]?intent['beats'+j]+'回':'')+(intent['look'+j]==='left'?'左へ':'')+label.join('＋')
  }).join('→')
 }
 
@@ -57,7 +59,7 @@ export function makeRoutine(intent){
   const j=i+1,start=duration,rate=intent['rate'+j],size=intent['size'+j],beats=Number(intent['beats'+j]??2)
   const length=(rate==='fast'?2:rate==='slow'?3.6:2.8)+(beats===3?.6:0)
   duration+=length
-  return {row,start,length,beats,hand:intent['hand'+j]??'right',power:size==='strong'?1:size==='soft'?.56:.8}
+  return {row,start,length,beats,look:intent['look'+j]??'right',hand:intent['hand'+j]??'right',power:size==='strong'?1:size==='soft'?.56:.8}
  })
  clip.idle.duration=+duration.toFixed(2)
  return clip
@@ -82,6 +84,24 @@ export function sampleRoutine(steps,base,w,info){
  frame.pelvis={offset:[.064*shift,-.042-.128*dip-.043*bow,-.022-.055*bow],rot:[-5*shift,9*bow+4*dip,0]}
  frame.torso.rot=[8*shift,43*bow+5*dip,-6*shift]
  frame.head.rot=[-4*shift,34*bow+(has('nod')?16*p*(.5+.5*Math.cos(2*a)):0),has('tilt')?17*p:-2*shift]
+ // Keep planted feet and arm layers. Borrow the timing of the Colab
+ // tracks only for torso and gaze, with a smooth neutral seam.
+ if(has('shock')||has('sad')){
+  const y=predictMaster(has('shock')?'R33':'R34',Math.max(0,Math.min(1,u)))
+  frame.torso.rot[1]+=p*y[7]*(has('shock')?1.45:1)
+  frame.head.rot[1]+=p*y[10]
+ }
+ if(has('proud')){
+  frame.torso.rot[1]-=12*p
+  frame.head.rot[1]-=9*p
+  frame.head.rot[0]+=11*p
+ }
+ if(has('turn')){
+  const side=step.look==='left'?-1:1
+  frame.torso.rot[0]+=23*p*side
+  frame.head.rot[0]+=47*p*side
+  frame.head.rot[1]-=8*p
+ }
  for(const [s,d] of [['left',1],['right',-1]]){
   const active=hand===s||hand==='both'
   let angle=16,plane=8,flex=23,roll=0
@@ -96,11 +116,19 @@ export function sampleRoutine(steps,base,w,info){
    flex+=weight*111+p*4*Math.cos(4*a)
    roll=-weight*18
   }else if(has('cheer'))angle+=weight*(92+50*power)
-  else if(has('open'))angle+=weight*(37+43*power)
+  else if(has('open')&&has('proud')){
+   angle+=weight*(24+33*power+6*d)
+   plane+=weight*18
+   flex+=weight*15
+  }else if(has('open'))angle+=weight*(37+43*power)
   else if(has('reach')&&active){
    angle+=weight*(34+36*power)
    plane+=weight*60
    flex+=weight*10
+  }else if(has('shock')&&!row.some(k=>groups[0].includes(k))){
+   angle+=46*p;plane+=22*p;flex+=88*p
+  }else if(has('proud')&&!row.some(k=>groups[0].includes(k))){
+   angle+=21*p;flex+=32*p
   }else if(has('dance'))angle+=p*26+12*d*shift
   arm(frame,info,s,d,angle,plane,flex,roll,1.5,0,active&&(has('wave')||has('scratch'))?weight:0)
  }

@@ -1,10 +1,10 @@
-import {localInterpreter} from './local-interpreter.mjs'
 import labels from '../src/authoring/learned-labels.json' with {type:'json'}
 import {learnedNames} from '../src/authoring/dynamic-intent.mjs'
 import {preview} from './preview.mjs'
 import {names,describe,decodeDraft,encodeDraft} from './draft.mjs'
 import {applyChanges} from './controls.mjs'
 import {readRequest,prioritize} from './request.mjs'
+import {constrainPlan} from './constrain-plan.mjs'
 import {requestOptions} from './request-options.mjs'
 import {createLessons} from './lessons.mjs'
 import {notebook} from './notebook.mjs'
@@ -52,7 +52,8 @@ function compile(text){
 function controls(){
  $('length').textContent=prompt.value.length+' / 80'
  $('length').classList.toggle('over',prompt.value.length>80)
- $('generate').disabled=!prompt.value.trim()
+ serverButton.disabled=!!planning||busy||!prompt.value.trim()||prompt.value.length>80
+ $('generate').disabled=!!planning||!prompt.value.trim()
  $('create-label').textContent=busy&&(draft===submitted||queued)?'生成中…':draft?.choices?'候補から選ぶ':'モーションを生成'
  $('teach').disabled=busy
  $('undo').disabled=busy||!(dirty?generated:previous.length)
@@ -122,6 +123,14 @@ function adjust(){
    const h=document.createElement('h3')
    h.className='step-title'
    h.textContent=index+'　'+describe(intent).split('→')[index-1]
+   if(!dirty&&show&&generated?.scenes?.[index-1]!=null){
+    const jump=document.createElement('button')
+    jump.type='button'
+    jump.className='text-button'
+    jump.textContent='この場面を見る'
+    jump.onclick=()=>show?.seek(generated.scenes[index-1])
+    h.append(' ',jump)
+   }
    $('options').append(h)
   }
   const line=document.createElement('div'),group=document.createElement('div')
@@ -134,7 +143,7 @@ function adjust(){
    if(suggested&&dirty){
     draft={...draft,intent:next};adjust();controls()
    }else{
-    draft={...draft,intent:next,source:'direct',example:false}
+    draft={...draft,intent:next,source:'direct',example:false,note:draft.note?.startsWith('AIの演出案')?'AIの演出案　'+describe(next):draft.note}
     generate()
    }
   }
@@ -172,7 +181,53 @@ function feedback(message){
  box.focus({preventScroll:true})
  box.scrollIntoView({block:'nearest'})
 }
-const localAI=localInterpreter({prompt,lessons,offer:offerAlternatives,current:()=>draft})
+const serverButton=$('direct-ai')
+let planning
+function cancelPlan(){
+ planning?.abort()
+ planning=null
+ serverButton.textContent='AIで演出する'
+}
+serverButton.onclick=async()=>{
+ prompt.blur()
+ if(composing){composing=false;edit()}
+ const text=prompt.value.trim()
+ if(!text||text.length>80){feedback('場面を1〜80文字で入力してください。');return}
+ if(busy||planning)return
+ const controller=planning=new AbortController()
+ const timer=setTimeout(()=>controller.abort(),24000)
+ hideFeedback()
+ controls()
+ serverButton.textContent='演出を考えています…'
+ status('日本語から場面と動作の順番を考えています…')
+ let intent
+ try{
+  const res=await fetch('https://motion-note-planner.tomohaya-falcon-aramaki.workers.dev/plan',{
+   method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',
+   referrerPolicy:'no-referrer',body:JSON.stringify({text}),signal:controller.signal
+  })
+  if(res.status===429)throw Error('本日の枠を使い切ったか、リクエストが続いています。')
+  if(!res.ok)throw Error('AIの演出を組み立てられませんでした。')
+  intent=(await res.json()).intent
+  if(intent.motion==='routine'){
+   intent=constrainPlan(text,intent)
+  }
+  else if(!Object.hasOwn(names,intent.motion)||Object.keys(intent).length!==1)throw Error()
+ }catch(e){
+  if(planning===controller){
+   status('AIの演出を取得できませんでした。',true)
+   feedback((e.message?.startsWith('本日')?e.message:'サーバーの応答を確認できません。')+'「モーションを生成」で端末内の生成を試せます。')
+  }
+  return
+ }finally{
+  clearTimeout(timer)
+  if(planning===controller){planning=null;serverButton.textContent='AIで演出する';controls()}
+ }
+ if(controller.signal.aborted||text!==prompt.value.trim())return
+ draft={text,intent,note:'AIの演出案　'+describe(intent),source:'direct'}
+ adjust()
+ await generate()
+}
 function offerAlternatives(proposal){
  hideFeedback()
  const text=prompt.value
@@ -195,6 +250,7 @@ function offerAlternatives(proposal){
  feedback(message)
 }
 function edit(fromLink=false){
+ cancelPlan()
  hideFeedback()
  queued=null
  dirty=true
@@ -216,6 +272,7 @@ function ready(){
  status('自作骨格3サイズで検査 ・ '+Number(generated.seconds.toFixed(2))+'秒 / 1周期'+issues+warning)
 }
 function showResult(){
+ cancelPlan()
  hideFeedback()
  dirty=false
  draft={intent:generated.intent,text:generated.text,note:generated.note,source:'direct'}
@@ -223,6 +280,7 @@ function showResult(){
  adjust();ready();controls()
 }
 async function generate(undo=false){
+ cancelPlan()
  if(!draft?.intent||composing)return
  hideFeedback()
  if(busy){
@@ -315,13 +373,13 @@ $('form').onsubmit=e=>{
  if(composing){composing=false;edit()}
  if(draft?.text!==prompt.value)edit()
  if(!draft?.intent){
-  if(!draft?.choices&&localAI.tryScene())return
   offerAlternatives()
   return
  }
  generate()
 }
 prompt.addEventListener('compositionstart',()=>{
+ cancelPlan()
  hideFeedback()
  composing=true
  dirty=true
@@ -361,6 +419,14 @@ notebook($,lessons,()=>{if(dirty)edit()},download)
 function loadLink(){
  if(composing)return
  try{
+  if(location.hash.startsWith('#v=1&motion=routine&')){
+   const text=decodeDraft(location.hash)
+   const {v,...intent}=Object.fromEntries(new URLSearchParams(location.hash.slice(1)))
+   prompt.value=text
+   draft={text,intent,source:'direct'}
+   adjust()
+   return generate()
+  }
   if(location.hash)return loadText(decodeDraft(location.hash),true)
   prompt.value=''
   draft={...readRequest(example),text:'',example:true,note:'見本　'+example}

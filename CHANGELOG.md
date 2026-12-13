@@ -1,5 +1,9 @@
 # Changelog
 
+## Motion Noteのサーバー演出（2026-12-13）
+
+CloudflareのLLMとColabの小型分類器を組み合わせ、3場面までの演出、場面別の調整と見せ場移動に対応。端末LLMの取得を廃止。[検証と上限](docs/experiments/server-motion-2026-12-13.md)
+
 ## Motion Noteの反応と端末AI（2026-12-13）
 
 短い感嘆や曖昧な依頼に候補を提示する。任意でブラウザ内のQwenから場面に合うお手本を選べる。[動作条件と検証](docs/experiments/site-interpreter-2026-12-13.md)

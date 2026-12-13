@@ -148,7 +148,7 @@ export function preview($){
   bind(actor,anim);t=0;peakTime=peak;motion=intent.motion
   if(compare)seek(peakTime)
   else pause(false)
-  raised=/^[RA]\d+$/.test(intent.motion)||['cheer','wave','stretch','sidebend','hoist'].includes(intent.motion)||intent.leftArm==='up'||intent.rightArm==='up'
+  raised=intent.plan?.includes('cheer')||/^[RA]\d+$/.test(intent.motion)||['cheer','wave','stretch','sidebend','hoist'].includes(intent.motion)||intent.leftArm==='up'||intent.rightArm==='up'
   if($('views').querySelector('[aria-pressed="true"]'))view(angle)
   if(!$('file').disabled)$('choose').disabled=false
  }
@@ -164,5 +164,5 @@ export function preview($){
   ctx.drawImage(renderer.domElement,0,0)
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('PNG')),'image/png'))
  }
- return {load,peak:()=>{atPeak=true;seek(peakTime)},photo,get largeHead(){return largeHead}}
+ return {load,seek,peak:()=>{atPeak=true;seek(peakTime)},photo,get largeHead(){return largeHead}}
 }

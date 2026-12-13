@@ -1,0 +1,39 @@
+import {hints} from './hints.mjs'
+import {DurableObject} from 'cloudflare:workers'
+import {instruction,compileScore,reserve} from './score.mjs'
+
+export class Budget extends DurableObject{
+ async take(){
+  return this.ctx.storage.transaction(async tx=>{
+   const next=reserve(await tx.get('daily'),Date.now())
+   if(!next)return false
+   await tx.put('daily',next)
+   return true
+  })
+ }
+}
+const origin='https://tom7x7.github.io'
+export default {
+ async fetch(req,env){
+  const json=(body,status=200)=>Response.json(body,{status,headers:{
+   'access-control-allow-origin':origin,'access-control-allow-methods':'POST',
+   'access-control-allow-headers':'content-type','cache-control':'no-store'
+  }})
+  if(new URL(req.url).pathname!=='/plan'||req.headers.get('origin')!==origin)return json({},403)
+  if(req.method==='OPTIONS')return json({})
+  if(req.method!=='POST'||req.headers.get('content-type')!=='application/json'||!req.headers.has('content-length')||Number(req.headers.get('content-length'))>800)return json({},400)
+  const text=(await req.json().catch(()=>null))?.text
+  if(typeof text!=='string'||!text.trim()||text.length>80||/[\x00-\x08]/.test(text))return json({},400)
+  try{
+   if(!await env.BUDGET.getByName('global').take())return json({},429)
+   const cues=hints(text)
+   const result=await env.AI.run('@cf/qwen/qwen3.8-27b',{
+    messages:[{role:'system',content:instruction+(cues.length?'\n補助分類器が検出した動作候補 '+cues.join(' ')+'。入力に合う候補を活かしつつ、前後の状況も演じる。':'')},{role:'user',content:text}],
+    max_tokens:160,temperature:0.15,chat_template_kwargs:{enable_thinking:false}
+   })
+   try{
+    return json({intent:compileScore(result.response??result.choices?.[0]?.message?.content),cues,usage:result.usage})
+   }catch{return json({reason:'invalid',usage:result.usage},422)}
+  }catch{return json({},503)}
+ }
+}

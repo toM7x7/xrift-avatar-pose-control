@@ -1,5 +1,7 @@
 # ポーズラボの入口
 
+[Motion Noteのサーバー推論・Colab補助・費用と検証](experiments/server-motion-2026-12-13.md)
+
 [サイト単体の日本語入力と端末AIの検証](experiments/site-interpreter-2026-12-13.md)
 
 [現在の110本と保留・未制作の一覧](experiments/masters-round2-2026-12-13.md) ｜ [初回12本の採否・学習・再現](experiments/masters-2026-12-13.md) ｜ [お手本候補180案と制作・監査の手順](plans/motion-library-120.md)
