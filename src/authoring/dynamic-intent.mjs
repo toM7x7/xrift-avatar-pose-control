@@ -1,12 +1,14 @@
+import labels from './learned-labels.json' with {type:'json'}
 export const exerciseNames={
  stretch:'伸び体操',swing:'腕振り体操',sidebend:'側屈',fold:'前屈体操',hoist:'大玉を掲げる',
  push:'両手の押し出し',alternate:'交互の腕出し',ride:'雲乗り'
 }
 export const learnedNames={
+ ...Object.fromEntries(Object.entries(labels).map(([id,s])=>[id,s.name])),
  R01:'やっほー',R06:'またね',R11:'一度うなずく',R12:'二度うなずく',
  R51:'フリーズ',R52:'二度見',A22:'縦ノリ',A71:'ステップダンス'
 }
-export const learnedPeak={R01:.3125,R06:.81,R11:.36,R12:.65,R51:.35,R52:.64,A22:.375,A71:.5625}
+export const learnedPeak={...Object.fromEntries(Object.entries(labels).map(([id,s])=>[id,s.peak])),R01:.3125,R06:.81,R11:.36,R12:.65,R51:.35,R52:.64,A22:.375,A71:.5625}
 export const dynamicNames={...learnedNames,dance:'ダンス',vertical:'上下に揺れる',lateral:'左右に揺れる',dogeza:'土下座',...exerciseNames}
 const moving=['intensity','pace','arms']
 export const dynamicFields={
@@ -60,7 +62,7 @@ export function parseDynamicMotion(text){
  if(text==='うん')return {motion:'R11'}
  const named=text.match(/^(ゆっくり|速く)?(.+)$/)
  if(named){
-  const motion=Object.keys(learnedNames).find(id=>learnedNames[id]===named[2])
+  const motion=Object.keys(learnedNames).find(id=>learnedNames[id].normalize('NFKC')===named[2])
   if(motion)return {motion,...(named[1]&&{pace:named[1]==='速く'?'fast':'slow'})}
  }
  const exercise=hasExercise(text)

@@ -64,7 +64,7 @@ try{
   await page.waitForFunction(name=>window.__idle.info().vrm===name&&window.__idle.info().actors.length===1,file.split(/[\\/]/).at(-1),{timeout:80000})
   for(const id of ids){
    const phases=masters[id].slice(1)
-   const result=await page.evaluate(async({id,phases,low})=>window.__sheet('/frames/'+id+'.vrma',['front','three','side'],phases,low),{id,phases,low:!!makeMaster(id).idle.dogeza})
+   const result=await page.evaluate(async({id,phases,low})=>window.__sheet('/frames/'+id+'.vrma',['front','three','side'],phases,low),{id,phases,low:!!(makeMaster(id).idle.dogeza||makeMaster(id).idle.masterGround)})
    const p=join(dest,(n+1)+'-'+id)
    writeFileSync(p+'.png',Buffer.from(result.image,'base64'))
    writeFileSync(p+'.json',JSON.stringify(result.stats))

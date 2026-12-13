@@ -39,6 +39,7 @@ main{align-items:stretch;display:grid;grid-template-columns:minmax(0,1fr) minmax
 .right{padding:21px 24px}
 h1{font-size:22px;letter-spacing:.01em}
 textarea{display:block;margin:16px 0 12px;border:1px solid #cbd3e2;border-radius:12px;background:#fafbfe;padding:13px;width:100%;resize:vertical;font-size:16px;outline-color:var(--blue)}
+#sample-filter{margin-bottom:9px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:white;color:#254dcc;font:inherit}
 #samples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #more-samples summary{font-size:13px;color:#254dcc;cursor:pointer;font-weight:600;padding:4px 0}
 #more-samples[open] summary{margin-bottom:6px}

@@ -9,6 +9,7 @@ import {authoringRig} from '../src/authoring/rig.mjs'
 import {sampleIdle} from '../src/authoring/idle.mjs'
 import {makeMaster} from '../src/authoring/masters.mjs'
 import {bakeVrma} from '../src/authoring/bake-vrma.mjs'
+import labels from '../src/authoring/learned-labels.json' with {type:'json'}
 import accepted from './master-acceptance.json' with {type:'json'}
 
 const folder='artifacts/item-motions/teachers'
@@ -37,7 +38,7 @@ for(const [id,digest] of Object.entries(accepted)){
   if(row.length!==28||!row.every(Number.isFinite))throw Error(id)
   rows.push(row.map(x=>+x.toFixed(8)))
  }
- examples[id]={digest,duration,rows}
+ examples[id]={digest,duration,rows,...(labels[id]&&{phrases:labels[id].phrases})}
  console.log(id,rows.length)
 }
 body.dispose()

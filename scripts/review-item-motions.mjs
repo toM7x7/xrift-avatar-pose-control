@@ -45,7 +45,14 @@ if(learned){
    if(motion==='alternate')inputs.push({id:id+'-right',intent:{motion,intensity,pace,side:'right'}})
   }
 const root=fileURLToPath(new URL('../artifacts/item-motions/',import.meta.url))
-const dir=selected.length?join(root,selected.join('-')):root
+const batch=process.env.MOTION_BATCH
+if(batch){
+ if(!/^[a-z0-9-]+\/part-\d+$/.test(batch)||!(learned||teachers))throw Error('Invalid batch')
+ const ids=new Set(process.env.MOTION_IDS.split(','))
+ for(let i=inputs.length-1;i>=0;i--)if(!ids.has(inputs[i].id.split('-')[0]))inputs.splice(i,1)
+ if(!inputs.length)throw Error('Empty batch')
+}
+const dir=batch?join(root,'..','cohorts',batch):selected.length?join(root,selected.join('-')):root
 mkdirSync(dir,{recursive:true})
 const spec=join(dir,'intents.json')
 writeFileSync(spec,JSON.stringify(inputs,null,2)+'\n')

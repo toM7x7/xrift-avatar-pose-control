@@ -1,4 +1,5 @@
 import model from '../src/authoring/masters-v1.json' with {type:'json'}
+import labels from '../src/authoring/learned-labels.json' with {type:'json'}
 import {classifyPhrase} from './character-model.mjs'
 
 // Select a whole audited take only for an unambiguous short request.
@@ -12,6 +13,19 @@ const cues={
  R52:/二度見|横を二度|驚いて見直|振り向き直/,
  A22:/縦ノリ|縦のり|四拍|縦にノ|ライブで力強く弾/,
  A71:/ステップ|左右に踏/
+}
+// Only let the model fill a scene when its core is close to a learned
+// expression. Keep ordering, negation, limbs and follow-up settings intact.
+export function suggestScene(text){
+ const s=text.normalize('NFKC').replace(/[！!。\s]/g,'')
+ if(s.length<2||s.length>30||/ない|ずに|せず|禁止|抜き|やめ|なく|以外|ません|なし|不要|違う|[0-9→+]|回転|[左右両]手(?!$)|拍手|秒|激しく|速く|ゆっくり|最後|ながら|てから|その後|のあと|続けて|[、,]/.test(s))return
+ const id=classifyPhrase(model.scenes,s)
+ if(!id||!Object.hasOwn(labels,id))return
+ const core=s.replace(/^(?:今すぐ|その場で|ちょっと|自然に)/,'')
+  .replace(/(?:みたいな感じ|みたいな動き|したい|してほしい|して|した|を?お願い(?:します)?|のポーズ|という感じ|する|だよ|だね|ですね|です|だな|な感じ|な気分|って感じ)$/,'')
+ const {phrases}=labels[id]
+ if(core.length<2||!phrases.some(p=>p===s||p===core||core.length>=3&&p.includes(core)))return
+ return {intent:{motion:id},source:'suggestion',mood:phrases[1]}
 }
 export function suggestMaster(text){
  const m=text.normalize('NFKC').replace(/[！!。\s]/g,'').replace(/^信じられなくて(?=二度見)/,'').match(/^(ゆっくり|速く)?(.{2,26})$/)

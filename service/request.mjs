@@ -6,10 +6,11 @@ import {suggestParameters} from './parameter-model.mjs'
 import {hasMotionStyle,suggestFreeMotion} from './motion-language.mjs'
 import {moodSuggestion} from './mood.mjs'
 import {socialNames,socialCues} from '../src/authoring/social-intent.mjs'
-import {dynamicNames,dynamicCues} from '../src/authoring/dynamic-intent.mjs'
+import {dynamicNames,dynamicCues,learnedNames} from '../src/authoring/dynamic-intent.mjs'
 import {exerciseSuggestion} from './exercise-suggestion.mjs'
 
-import {suggestMaster} from './master-suggestion.mjs'
+import {interpretScene} from './scene-suggestion.mjs'
+import {suggestMaster,suggestScene} from './master-suggestion.mjs'
 import {readRoutine} from './routine-language.mjs'
 export function prioritize(intent,text,suggested=false){
  const keys=[]
@@ -42,14 +43,20 @@ export function readRequest(text,current,learner){
   }
   const routine=readRoutine(value)
   if(routine)return routine
+  const scene=interpretScene(value)
+  if(scene)return scene
  }
  if(!value)return {error:'作りたい動きを入力してください。'}
  try{
   const intent=interpret(value,current)
+  if(Object.hasOwn(learnedNames,intent.motion)&&learner?.lookup(value)==='reject')
+   return {error:'この言葉からの提案はオフになっています。別の表現を試してください。'}
   describe(intent)
   return {intent,source:'direct'}
  }catch(e){
   if(!value.startsWith('合成')&&learner?.lookup(value)!=='reject'){
+   const scene=suggestScene(value)
+   if(scene)return scene
    const learned=suggestMaster(value)
    if(learned)return {intent:learned,source:'suggestion'}
   }

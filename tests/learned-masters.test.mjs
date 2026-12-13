@@ -53,7 +53,14 @@ test('short prompts, pace controls, exact links, no unaudited IDs',()=>{
   }
   assert.throws(()=>applyChanges({motion},{side:'left'}))
  }
- for(const motion of ['A41','A51','A61','A63'])assert.throws(()=>makeMotion({motion}))
+ for(const motion of ['R49','A49','A53','A88'])assert.throws(()=>makeMotion({motion}))
+ for(const [motion,text] of Object.entries(learnedNames)){
+  for(const pace of [undefined,'slow','fast']){
+   const intent={motion,...(pace&&{pace})}
+   assert.deepEqual(parseMotion(describe(intent)),intent,text)
+   assert.deepEqual(readRequest(decodeDraft(encodeDraft(intent))).intent,intent,text)
+  }
+ }
  for(const text of ['フリーズから拍手','二度見しない','軽く一度うなずいて踊る'])assert.ok(readRequest(text).error,text)
 })
 

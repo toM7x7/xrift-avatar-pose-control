@@ -77,5 +77,5 @@ export function requestOptions(text,current,lessons){
  }
  if(multi)return {message:choices.length?'連続した動きはまだ作れません。1つずつ選んで作れます。':'「左手を振る」のように、動きを1つずつ入力してください。',choices}
  if(choices.length)return {message:'この動きで試しますか？',choices}
- return explain('動きを特定できませんでした。「右手を上げる」「腰を左右に揺らす」など、部位と動かし方を書き足してください。')
+ return explain('動きを特定できませんでした。「おはよう」のような場面や「クラゲみたいにゆらゆら」のようなたとえで試せます。')
 }

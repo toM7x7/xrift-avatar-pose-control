@@ -10,7 +10,7 @@ import {createDetailedPoseFixture} from '../src/vendor/detailed-fixture.mjs'
 import {inspectHumanoidRigs,prepareRig} from '../src/vendor/render-pose.mjs'
 import {authoringRig} from '../src/authoring/rig.mjs'
 import {sampleIdle} from '../src/authoring/idle.mjs'
-import {makeDance} from '../src/authoring/master-dance.mjs'
+import {makeDance,extraDance} from '../src/authoring/master-dance.mjs'
 import {applyAuthoredPose} from '../src/authoring/solve.mjs'
 import {evaluateTimeline} from '../src/authoring/quality.mjs'
 import {bakeVrma} from '../src/authoring/bake-vrma.mjs'
@@ -83,3 +83,37 @@ test('A71 read-back checks ankle drift in stance only, for each landing',()=>{
   }
  }finally{rmSync(dir,{recursive:true,force:true})}
 })
+test('Additional dance scores close on a full frame and keep the support targets planted',()=>rigTest((rig,info)=>{
+ for(const [id,views] of Object.entries(extraDance)){
+  const clip=makeDance(id),{duration,fps}=clip.idle
+  const at=u=>sampleIdle(clip,info,u*duration),base=at(0)
+  assert.equal(fps,60)
+  assert.ok(Number.isInteger(duration*fps))
+  assert.deepEqual(at(1),base)
+  assert.equal(new Set(views).size,4)
+  for(const u of views){
+   assert.ok(u>=0&&u<1)
+   const f=at(u)
+   assert.deepEqual(f.feet,base.feet)
+   for(const side of ['left','right']){
+    assert.ok(f.hands[side].position.every(Number.isFinite))
+    assert.ok(Math.abs(Math.hypot(...f.hands[side].q)-1)<1e-6)
+   }
+  }
+ }
+}))
+
+test('A25 centre beats keep fingertips on opposite sides even when the wrists are clear',()=>rigTest((rig,info)=>{
+ const clip=makeDance('A25')
+ for(const t of [0,4]){
+  const frame=sampleIdle(clip,info,t)
+  applyAuthoredPose(rig,frame,{headMode:'body',state:{},origin:[0,0,0]})
+  const tips=rig.skeleton.bones.filter(b=>/Distal$/.test(b.name))
+  const left=tips.filter(b=>b.name.startsWith('left')),right=tips.filter(b=>b.name.startsWith('right'))
+  assert.equal(left.length,5)
+  assert.equal(right.length,5)
+  const x=b=>b.matrixWorld.elements[12]
+  const gap=Math.min(...left.map(x))-Math.max(...right.map(x))
+  assert.ok(gap>.03&&gap<.06)
+ }
+}))

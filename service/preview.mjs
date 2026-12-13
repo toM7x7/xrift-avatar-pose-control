@@ -41,7 +41,7 @@ export function preview($){
  function view(a){
   angle=a
   for(const b of $('views').children)b.setAttribute('aria-pressed',Number(b.dataset.angle)===a)
-  const kneel=motion==='dogeza'
+  const kneel=['dogeza','A61','A62','A63'].includes(motion)
   const r=a*Math.PI/180,d=height*(el.clientHeight<430?2.95:2.68)*Math.max(1,.91/camera.aspect)*(kneel?.85:raised?1.13:1)
   const y=height*(kneel?.32:raised?.555:.49),z=kneel?height*.075:0
   controls.target.set(0,y,z)
@@ -60,7 +60,9 @@ export function preview($){
  function pause(value){
   playing=!value
   if(playing)atPeak=false
-  $('play').textContent=playing?'Ⅱ':'▶'
+  $('pause-icon').style.display=playing?'':'none'
+  $('play-icon').style.display=playing?'none':''
+  $('play').title=playing?'一時停止':'再生'
   $('play').setAttribute('aria-label',playing?'一時停止':'再生')
  }
  $('play').onclick=()=>{if(t>=Number($('seek').max))t=0;pause(playing)}
@@ -146,7 +148,7 @@ export function preview($){
   bind(actor,anim);t=0;peakTime=peak;motion=intent.motion
   if(compare)seek(peakTime)
   else pause(false)
-  raised=['R01','R06','R51','A71','cheer','wave','stretch','sidebend','hoist'].includes(intent.motion)||intent.leftArm==='up'||intent.rightArm==='up'
+  raised=/^[RA]\d+$/.test(intent.motion)||['cheer','wave','stretch','sidebend','hoist'].includes(intent.motion)||intent.leftArm==='up'||intent.rightArm==='up'
   if($('views').querySelector('[aria-pressed="true"]'))view(angle)
   if(!$('file').disabled)$('choose').disabled=false
  }

@@ -2,7 +2,10 @@
 // The solver still owns joint ranges. Feet follow the authored contact schedule.
 import {Quaternion} from 'three'
 import {resolveKey} from './clip.mjs'
-import {danceStep,makeDance} from './master-dance.mjs'
+import {balanceFeet} from './master-balance.mjs'
+import {anchorKneel,bowWeight,makeFloor} from './master-floor.mjs'
+import labels from './learned-labels.json' with {type:'json'}
+import {danceStep,makeDance,extraDance} from './master-dance.mjs'
 import {makeGreeting} from './master-greeting.mjs'
 import {makeExercise} from './item-motion.mjs'
 import {learnedNames} from './dynamic-intent.mjs'
@@ -11,16 +14,18 @@ import model from './masters-v1.json' with {type:'json'}
 export function makeLearned({motion,pace}){
  if(!Object.hasOwn(model.tracks,motion))throw Error('未学習の動作です')
  let clip
- if(motion==='A71'||motion==='A22')clip=makeDance(motion)
- else if(motion==='R51'||motion==='R52'){
+ if(motion==='A71'||motion==='A22'||Object.hasOwn(extraDance,motion))clip=makeDance(motion)
+ else if(['A61','A62','A63'].includes(motion))clip=makeFloor(motion)
+ else if(motion==='R51'||motion==='R52'||Object.hasOwn(labels,motion)){
   clip=makeExercise({motion:'stretch'})
   delete clip.idle.exercise
   clip.id=motion
-  clip.idle.duration=motion==='R51'?2.2:1.6
+  clip.idle.duration=labels[motion]?.duration??(motion==='R51'?2.2:1.6)
  }else clip=makeGreeting(motion)
  clip.title=learnedNames[motion]
  const factor=pace==='fast'?.85:pace==='slow'?1.2:1
  clip.idle.duration=Math.round(clip.idle.duration*factor*60)/60
+ if(clip.idle.dogeza)clip.idle.breath.period=clip.idle.duration
  clip.idle.learned=motion
  return clip
 }
@@ -42,11 +47,16 @@ export function sampleLearned(clip,info,t){
  f.pelvis={offset:y.slice(0,3),rot:y.slice(3,6)}
  f.torso.rot=y.slice(6,9)
  f.head.rot=y.slice(9,12)
+ if(['R62','R64','R67','R70','R75','A36'].includes(id))f.feet=balanceFeet(id,u)
  const step=id==='A71'?danceStep(u*8):null
  for(const [side,i] of [['left',12],['right',20]]){
   if(step)Object.assign(f.feet[side],step[side])
   f.clavicles[side]=[0,y[i]]
   f.hands[side]={point:'wrist',position:y.slice(i+1,i+4),q:new Quaternion().fromArray(y,i+4).normalize().toArray()}
+ }
+ if(clip.idle.dogeza){
+  anchorKneel(f)
+  return {...f,weight:1,phase:'kneel',layers:{time,breath:bowWeight(id,u),sway:.5}}
  }
  return {...f,weight:1,phase:'idle',layers:{time,breath:0,sway:.5}}
 }

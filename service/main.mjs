@@ -1,3 +1,4 @@
+import labels from '../src/authoring/learned-labels.json' with {type:'json'}
 import {learnedNames} from '../src/authoring/dynamic-intent.mjs'
 import {preview} from './preview.mjs'
 import {names,describe,decodeDraft,encodeDraft} from './draft.mjs'
@@ -61,6 +62,13 @@ function controls(){
  for(const b of document.querySelectorAll('#options button,#options input,#samples button'))b.disabled=busy||composing
 }
 const tips={
+ ...Object.fromEntries(Object.entries(labels).map(([id,label])=>[id,label.phrases[1]+'。速さを変えて、間の取り方を比べてみてください。'])),
+ R09:'寝起きに背伸びをして、そのまま片手を振ります。',
+ R62:'片脚を後ろへ曲げて、見つけた相手に両手を振ります。',
+ A36:'手すりを持ったつもりで片手を残し、三段階で腰を落とします。',
+ A61:'膝をついた姿勢から一礼し、両手を床に置いて静止します。',
+ A62:'膝をついた姿勢から、すばやく両手と頭を下げます。',
+ A63:'手は床に置いたまま、顔だけを上げて様子をうかがいます。',
  R01:'遠くの人に届くよう、右手を高く振ります。',
  R06:'別れ際に、下げかけた手をもう一度上げます。',
  R11:'肩は静かに保ち、首だけで小さく一度うなずきます。',
@@ -201,7 +209,7 @@ function edit(fromLink=false){
 }
 function ready(){
  const warning=generated.intent.motion==='walk'?'　移動用の試作です。2 m/s固定では体格により足が滑ります。':''
- const issues=generated.intent.motion==='dogeza'?'　膝の深い曲げに注意。体型によって手や腹が床に沈みます。':
+ const issues=['A61','A62','A63'].includes(generated.intent.motion)?'　膝をついた姿勢で始まります。横から靴と服の沈みを確認してください。':generated.intent.motion==='dogeza'?'　膝の深い曲げに注意。体型によって手や腹が床に沈みます。':
   generated.issues.length?'　注意 '+generated.issues.join('、'):''
  status('自作骨格3サイズで検査 ・ '+Number(generated.seconds.toFixed(2))+'秒 / 1周期'+issues+warning)
 }
@@ -279,6 +287,16 @@ for(const [motion,name] of Object.entries({
  b.type='button';b.textContent=name;b.onclick=()=>loadText(text)
  $('samples').append(b)
 }
+const featured=new Set(['R09','R01','R33','R40','A24','A41','A51','A61','A63','A71','R52','R56','routine','compose','wave','bow','dance','dogeza'])
+function filterSamples(){
+ const group=$('sample-filter').value
+ for(const button of $('samples').children){
+  const id=button.dataset.motion
+  button.hidden=group==='featured'?!featured.has(id):group==='base'?Object.hasOwn(learnedNames,id):!id.startsWith(group)
+ }
+}
+$('sample-filter').onchange=filterSamples
+filterSamples()
 $('undo').onclick=()=>{
  if(dirty&&generated){showResult();return}
  const prior=previous.at(-1)

@@ -16,6 +16,10 @@ import {sampleDance} from './master-dance.mjs'
 import {sampleFloor} from './master-floor.mjs'
 import {sampleGreeting} from './master-greeting.mjs'
 import {sampleLearned} from './learned-master.mjs'
+import {sampleGround} from './master-ground.mjs'
+import {sampleSpin} from './master-spin.mjs'
+import {sampleBalance} from './master-balance.mjs'
+import {sampleGesture} from './master-gesture.mjs'
 export {mergeKey}
 
 const TAU=Math.PI*2
@@ -87,6 +91,10 @@ export function sampleIdle(clip,info,t){
  if(clip.idle.learned)return sampleLearned(clip,info,t)
  // Production Motion Note includes learned tracks, never the trial choreographies.
  if(typeof __MOTION_NOTE_ONLY__==='undefined'){
+  if(clip.idle.masterGround)return sampleGround(clip,info,t)
+  if(clip.idle.masterSpin)return sampleSpin(clip,info,t)
+  if(clip.idle.masterBalance)return sampleBalance(clip,info,t)
+  if(clip.idle.masterGesture)return sampleGesture(clip,info,t)
   if(clip.idle.masterGreeting)return sampleGreeting(clip,info,t)
   if(clip.idle.masterComic)return sampleComic(clip,info,t)
   if(clip.idle.masterDance)return sampleDance(clip,info,t)

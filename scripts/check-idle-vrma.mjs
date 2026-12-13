@@ -51,6 +51,8 @@ const rig=prepareRig(inspectHumanoidRigs(A.scene)[0]),info=authoringRig(rig)
 const POINTS=['leftHand','rightHand','leftFoot','rightFoot','head','leftLowerArm','rightLowerArm','leftIndexDistal','rightLittleDistal','hips']
 const D=clipSpec.idle.duration,fps=clipSpec.idle.fps??30,N=Math.round(D*fps)
 const gait=clipSpec.idle.gait?gaitParams(clipSpec):null
+const balance=clipSpec.idle.masterBalance??clipSpec.idle.learned
+const oneLeg=['R62','R64','R67','R70','R75','R78'].includes(balance)
 const stepTouch=clipSpec.idle.masterDance==='A71'
 const report={duration:A.clip.duration,tracks:A.clip.tracks.length,shapes:{}}
 const json=args.includes('--json')
@@ -84,7 +86,19 @@ for(const [label,shape] of Object.entries(SHAPES)){
   B.at(i===steps?B.clip.duration:t)
   const fp=sole()
   soles.push(...fp.map(p=>p.y))
-  if(stepTouch){
+  if(oneLeg){
+   // These takes have a single supporting leg and a timed right foot lift.
+   // Measure the left throughout. For the side lunge, the right has an
+   // additional stationary plant. Always verify the return to its origin.
+   const u=i/steps
+   slide.push(fp[0].distanceTo(feet0[0])*1000)
+   if(balance==='R78'&&u>=.355&&u<=.65){
+    planted[1]??=fp[1]
+    slide.push(fp[1].distanceTo(planted[1])*1000)
+   }else if(balance==='R78'?(u<=.169||u>=.831):(u<=.214||u>=.786)){
+    slide.push(fp[1].distanceTo(feet0[1])*1000)
+   }
+  }else if(stepTouch){
    // Contact windows come from the authored score, never inferred from drift.
    // Both ankles are flat in stance. Track each one from its own touchdown.
    const step=danceStep(8*i/steps)

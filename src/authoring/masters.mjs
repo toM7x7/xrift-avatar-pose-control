@@ -1,9 +1,20 @@
-import {makeComic} from './master-comic.mjs'
-import {makeDance} from './master-dance.mjs'
+import {makeComic,extraComic} from './master-comic.mjs'
+import {makeDance,extraDance} from './master-dance.mjs'
 import {makeFloor} from './master-floor.mjs'
 
 import {makeGreeting} from './master-greeting.mjs'
+import {makeGesture,gesturePhases} from './master-gesture.mjs'
+import {makeGround,groundPhases} from './master-ground.mjs'
+import {makeSpin,spinPhases} from './master-spin.mjs'
+import {makeBalance,balancePhases} from './master-balance.mjs'
 export const masters={
+ ...Object.fromEntries(Object.entries(groundPhases).map(([id,p])=>[id,[makeGround,...p]])),
+ ...Object.fromEntries(Object.entries(spinPhases).map(([id,p])=>[id,[makeSpin,...p]])),
+ ...Object.fromEntries(Object.entries(balancePhases).map(([id,p])=>[id,[makeBalance,...p]])),
+ ...Object.fromEntries(Object.entries(gesturePhases).map(([id,p])=>[id,[makeGesture,...p]])),
+ ...Object.fromEntries(Object.entries(extraComic).map(([id,p])=>[id,[makeComic,...p]])),
+ ...Object.fromEntries(Object.entries(extraDance).map(([id,p])=>[id,[makeDance,...p]])),
+ A62:[makeFloor,.08,.17,.28,.51],
  R01:[makeGreeting,.25,.3125,.4375,.65],
  R06:[makeGreeting,.22,.47,.65,.81],
  R11:[makeGreeting,0,.18,.36,.72],

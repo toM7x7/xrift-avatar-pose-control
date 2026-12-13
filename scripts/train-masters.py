@@ -19,7 +19,8 @@ phrases = {
     "A71": "ステップダンス|ステップタッチ|左右にステップ|左右に踏んで踊る|横にステップを踏む|左右に踏みながら踊る|左右にステップを踏んで踊る",
     "reject": "手を振る|踊る|二回転|嫌だ|歩く|そのまま|止める|お辞儀|世界|また今度|ジャンプ|拍手|前へ|ずっと|手を振らない|ダンス|横を向く|両手を振る|膝を曲げる|静止|回る|普通の挨拶|自由に|宇宙"
 }
-if set(source) != set(phrases) - {"reject"}:
+new = {k: v["phrases"] for k,v in source.items() if "phrases" in v}
+if set(source) - set(new) != set(phrases) - {"reject"}:
     raise ValueError("Review the approved labels")
 # One periodic cubic B-spline regression per class. Each control coefficient is
 # fit to several observations. Reserve odd observations for interpolation QA.
@@ -39,9 +40,19 @@ with threadpool_limits(limits=1):
         if y.shape != (round(spec["duration"]*120), 28) or not np.isfinite(y).all():
             raise ValueError(label)
         count = min(len(y)//3, max(48, round(spec["duration"]*24)))
-        x = design(np.arange(len(y))/len(y), count)
-        w = np.linalg.lstsq(x[::2], y[::2], rcond=None)[0]
-        q = np.rint(w*1e6).astype(int)
+        # Increase knot density only around takes that need it. Compare the
+        # training samples here. Odd frames remain unseen until the QA pass.
+        sizes = [count]
+        if label in new:
+            sizes = sorted(set([max(24, round(spec["duration"]*12)), count,
+                                round(spec["duration"]*40), len(y)//2]))
+        for count in sizes:
+            x = design(np.arange(len(y))/len(y), count)
+            a = x[::2]
+            w = np.linalg.solve(a.T @ a, a.T @ y[::2])
+            q = np.rint(w*1e6).astype(int)
+            if np.abs(a @ (q/1e6)-y[::2]).max() < 0.00003:
+                break
         err = np.abs((x[1::2] @ (q/1e6))-y[1::2])
         wrist = np.linalg.norm(err[:, [13,14,15,21,22,23]].reshape(-1,3), axis=1)*1000
         print("TEST", label, len(err), "hand_mm_mean_p95_max", *np.round([wrist.mean(),np.percentile(wrist,95),wrist.max()],5))
@@ -58,7 +69,21 @@ with threadpool_limits(limits=1):
     clf = LogisticRegression(C=4, max_iter=500).fit(X, list(texts.values()))
     weights = {k: np.rint(c*1000).astype(int).tolist() for k,c in zip(vec.get_feature_names_out(),clf.coef_.T) if max(abs(c))>.12}
     lang = dict(classes=clf.classes_.tolist(), bias=clf.intercept_.round(5).tolist(), weights=weights)
-raw = json.dumps(dict(tracks=tracks, lang=lang), ensure_ascii=False, separators=(",",":"), allow_nan=False).encode()
+    # Short Japanese scene prompts use a separate softmax, so new ambiguous
+    # greetings do not change the previous compound-request recognizer.
+    requests = {}
+    for label, group in {**new, "reject": [t for g in phrases.values() for t in g.split("|")]}.items():
+        for phrase in group:
+            for prefix in ["", "ちょっと", "その場で"]:
+                for suffix in ["", "してほしい", "お願い", "みたいな感じ"]:
+                    requests[prefix+phrase+suffix] = label
+    vec = CountVectorizer(analyzer="char", ngram_range=(1,3), binary=True, min_df=5)
+    X = vec.fit_transform(requests)
+    clf = LogisticRegression(C=6, max_iter=240, tol=0.0002).fit(X, list(requests.values()))
+    weights = {k: np.rint(c*1000).astype(int).tolist() for k,c in zip(vec.get_feature_names_out(),clf.coef_.T) if max(abs(c))>.14}
+    scenes = dict(classes=clf.classes_.tolist(), bias=clf.intercept_.round(5).tolist(), weights=weights)
+    print("SCENES", len(new), len(requests))
+raw = json.dumps(dict(tracks=tracks, lang=lang, scenes=scenes), ensure_ascii=False, separators=(",",":"), allow_nan=False).encode()
 Path("masters-v1.json").write_bytes(raw)
 print("MODEL",len(raw),hashlib.sha256(raw).hexdigest())
 print("FIT_OK",len(tracks),sum(len(r["rows"])//2 for r in source.values()),len(texts))
