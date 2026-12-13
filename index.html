@@ -3,8 +3,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Motion Note ｜ XRift向けVRMA制作</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='11' fill='%23305cf4'/%3E%3Cpath d='M7 24 14 12 18 21 24 12 28 24' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
-  <script type="module" crossorigin src="/xrift-avatar-pose-control/assets/index-DKAYIkst.js"></script>
-  <link rel="stylesheet" crossorigin href="/xrift-avatar-pose-control/assets/index-CJHl7ZnS.css">
+  <script type="module" crossorigin src="/xrift-avatar-pose-control/assets/index-BdaahK8I.js"></script>
+  <link rel="stylesheet" crossorigin href="/xrift-avatar-pose-control/assets/index-BHQDyq6X.css">
 </head><body>
 <header><div class="bar">
 <strong class="logo"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#305cf4" rx="11"/><path d="M7 24 14 12 18 21 24 12 28 24" stroke="white" stroke-width="3.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>Motion Note</strong>
@@ -21,7 +21,7 @@
 </div>
 <div class="playback">
 <div class="transport">
-<button id="play" aria-label="一時停止">Ⅱ</button>
+<button id="play" aria-label="一時停止" title="一時停止"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><g id="pause-icon"><rect x="4" y="3" width="4.5" height="14" rx="1.4"/><rect x="11.5" y="3" width="4.5" height="14" rx="1.4"/></g><path id="play-icon" style="display:none" d="M5 2.5 17 10 5 17.5Z"/></svg></button>
 <output id="current">0.00</output><input type="range" id="seek" aria-label="再生位置" min="0" max="1" value="0" step=".001"><output id="end">0.00 s</output>
 <button id="loop" aria-pressed="true" aria-label="繰り返し再生" title="繰り返し再生"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 2 4 4-4 4M19 6H7a4 4 0 0 0-4 4v2m6 10-4-4 4-4m-4 4h12a4 4 0 0 0 4-4v-2"/></svg></button>
 </div>
@@ -35,9 +35,10 @@
 <section class="right">
 <form id="form">
 <div class="prompt-title"><h1><label for="prompt">どんな動きにする？</label></h1><span id="length">0 / 80</span></div>
-<textarea id="prompt" aria-label="動きの指示" aria-describedby="length" rows="2" placeholder="例　ライブで会場を盛り上げる感じ" required></textarea>
+<textarea id="prompt" aria-label="動きの指示" aria-describedby="length" rows="2" placeholder="例　眠そうにおはよう" required></textarea>
 <details id="more-samples"><summary>動きの例から試す</summary>
-<p>「二度見」「ステップダンス」など、ひとことから試せます。「ゆっくり二度見」のように速さも指定できます。</p>
+<p>「おはよう」だけでも作れます。「眠そうにおはよう」で速さを、「クラゲみたいにゆらゆら」で揺れ方を提案します。</p>
+<label for="sample-filter">絞り込み　</label><select id="sample-filter"><option value="featured">おすすめ</option><option value="R">反応</option><option value="A">演技</option><option value="base">基本動作と合成</option></select>
 <div id="samples" role="group" aria-label="動作を選んで再生"></div>
 </details>
 <button class="primary" id="generate" type="submit" disabled><span id="create-label">モーションを生成</span><span aria-hidden="true">→</span></button>
