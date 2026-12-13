@@ -9,6 +9,7 @@ import {socialNames,socialCues} from '../src/authoring/social-intent.mjs'
 import {dynamicNames,dynamicCues,learnedNames} from '../src/authoring/dynamic-intent.mjs'
 import {exerciseSuggestion} from './exercise-suggestion.mjs'
 
+import {reactionPlan} from './reaction-plan.mjs'
 import {interpretScene} from './scene-suggestion.mjs'
 import {suggestMaster,suggestScene} from './master-suggestion.mjs'
 import {readRoutine} from './routine-language.mjs'
@@ -45,6 +46,8 @@ export function readRequest(text,current,learner){
   if(routine)return routine
   const scene=interpretScene(value)
   if(scene)return scene
+  const reaction=reactionPlan(value)
+  if(reaction)return reaction
  }
  if(!value)return {error:'作りたい動きを入力してください。'}
  try{

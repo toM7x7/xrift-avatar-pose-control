@@ -1,3 +1,4 @@
+import {reactionPlan,relatedReactions} from './reaction-plan.mjs'
 import {describe} from './draft.mjs'
 import {readRequest} from './request.mjs'
 
@@ -30,6 +31,8 @@ export function requestOptions(text,current,lessons){
  if(negative.test(value)||lessons?.lookup(value)==='reject'){
   return explain('動かしたい部分だけを「右手を上げる」のように書いてください。')
  }
+ const plan=reactionPlan(value)
+ if(plan?.choices)return {message:plan.error,choices:plan.choices}
  const separated=value.replace(/([てで])(?:から|[、,。](?=お辞儀|おじぎ|手を振|[左右]手を振))/g,'$1→')
  const multi=connector.test(separated)
  if(!multi&&(/速[くめ]|高速/.test(value)&&/ゆっくり|遅[くめ]/.test(value)||
@@ -77,5 +80,5 @@ export function requestOptions(text,current,lessons){
  }
  if(multi)return {message:choices.length?'連続した動きはまだ作れません。1つずつ選んで作れます。':'「左手を振る」のように、動きを1つずつ入力してください。',choices}
  if(choices.length)return {message:'この動きで試しますか？',choices}
- return explain('動きを特定できませんでした。「おはよう」のような場面や「クラゲみたいにゆらゆら」のようなたとえで試せます。')
+ return relatedReactions(value)??explain('「場面から反応を考える」を開くと、端末AIでこの文章に合う候補を探せます。「おはよう」などの短い言葉でも試せます。')
 }

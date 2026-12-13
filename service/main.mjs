@@ -1,3 +1,4 @@
+import {localInterpreter} from './local-interpreter.mjs'
 import labels from '../src/authoring/learned-labels.json' with {type:'json'}
 import {learnedNames} from '../src/authoring/dynamic-intent.mjs'
 import {preview} from './preview.mjs'
@@ -52,7 +53,7 @@ function controls(){
  $('length').textContent=prompt.value.length+' / 80'
  $('length').classList.toggle('over',prompt.value.length>80)
  $('generate').disabled=!prompt.value.trim()
- $('create-label').textContent=busy&&(draft===submitted||queued)?'生成中…':'モーションを生成'
+ $('create-label').textContent=busy&&(draft===submitted||queued)?'生成中…':draft?.choices?'候補から選ぶ':'モーションを生成'
  $('teach').disabled=busy
  $('undo').disabled=busy||!(dirty?generated:previous.length)
  $('undo').textContent=dirty&&generated?'入力を戻す':'元に戻す'
@@ -171,20 +172,21 @@ function feedback(message){
  box.focus({preventScroll:true})
  box.scrollIntoView({block:'nearest'})
 }
-function offerAlternatives(){
+const localAI=localInterpreter({prompt,lessons,offer:offerAlternatives,current:()=>draft})
+function offerAlternatives(proposal){
  hideFeedback()
  const text=prompt.value
- const {message,choices}=text.length>80
+ const {message,choices}=proposal??(draft?.choices?{message:draft.error,choices:draft.choices}:text.length>80
   ?{message:'80文字まで入力できます。あと'+(text.length-80)+'文字減らしてください。',choices:[]}
-  :requestOptions(text,generated?.intent,lessons)
- for(const {label,intent} of choices){
+  :requestOptions(text,generated?.intent,lessons))
+ for(const {label,intent,reason} of choices){
   const button=document.createElement('button')
   button.type='button'
-  button.textContent=label
+  button.textContent=reason&&label!==reason?label+'　'+reason:label
   button.onclick=()=>{
    if(text!==prompt.value||composing)return
    hideFeedback()
-   draft={text,intent,note:'選んだ部分だけを生成　'+label,source:'direct'}
+   draft={text,intent,note:reason||'選んだ部分だけを生成　'+label,source:'direct'}
    adjust()
    generate()
   }
@@ -312,7 +314,11 @@ $('form').onsubmit=e=>{
  if(!prompt.value.trim())return
  if(composing){composing=false;edit()}
  if(draft?.text!==prompt.value)edit()
- if(!draft?.intent){offerAlternatives();return}
+ if(!draft?.intent){
+  if(!draft?.choices&&localAI.tryScene())return
+  offerAlternatives()
+  return
+ }
  generate()
 }
 prompt.addEventListener('compositionstart',()=>{

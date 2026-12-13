@@ -1,5 +1,9 @@
 # Changelog
 
+## Motion Noteの反応と端末AI（2026-12-13）
+
+短い感嘆や曖昧な依頼に候補を提示する。任意でブラウザ内のQwenから場面に合うお手本を選べる。[動作条件と検証](docs/experiments/site-interpreter-2026-12-13.md)
+
 ## 反応と演技のお手本第2回 — 2026-12-13
 
 - [人型の写真と定量監査](docs/experiments/masters-round2-2026-12-13.md)で採用110本。土下座3種、片脚の動作、ダンス、ヘンテコ系などをColabで学習。

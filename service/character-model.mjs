@@ -1,6 +1,6 @@
 // Binary character n-grams, shared by the two small Japanese classifiers.
 // Do not interpret an output if the vocabulary contains only single letters.
-export function classifyPhrase(model,value){
+export function rankPhrases(model,value){
  const grams=new Set()
  for(let n=1;n<=3;n++)for(let i=0;i+n<=value.length;i++)grams.add(value.slice(i,i+n))
  const scores=model.bias.slice()
@@ -11,7 +11,12 @@ export function classifyPhrase(model,value){
   model.weights[key].forEach((weight,i)=>{scores[i]+=weight/1000})
  }
  const top=Math.max(...scores)
- const label=model.classes[scores.indexOf(top)]
- const confidence=1/scores.reduce((s,x)=>s+Math.exp(x-top),0)
- if(matches&&confidence>=.7&&label!=='reject')return label
+ if(!matches)return []
+ const total=scores.reduce((s,x)=>s+Math.exp(x-top),0)
+ return scores.map((x,i)=>({label:model.classes[i],confidence:Math.exp(x-top)/total}))
+  .sort((a,b)=>b.confidence-a.confidence)
+}
+export function classifyPhrase(model,value){
+ const first=rankPhrases(model,value)[0]
+ if(first?.confidence>=.7&&first.label!=='reject')return first.label
 }
