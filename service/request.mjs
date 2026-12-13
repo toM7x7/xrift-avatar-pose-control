@@ -9,9 +9,11 @@ import {socialNames,socialCues} from '../src/authoring/social-intent.mjs'
 import {dynamicNames,dynamicCues} from '../src/authoring/dynamic-intent.mjs'
 import {exerciseSuggestion} from './exercise-suggestion.mjs'
 
+import {readRoutine} from './routine-language.mjs'
 export function prioritize(intent,text,suggested=false){
  const keys=[]
  const rows=adjustmentFields(intent)
+ if(intent.motion==='routine')return rows.map(f=>({...f,mentioned:f.key in intent}))
  if(intent.motion==='compose'&&hasMotionStyle(text))keys.push({key:'style',at:-1})
  const cues=intent.motion==='compose'?rows.map(({key,label})=>[key,label]):
   Object.hasOwn(dynamicNames,intent.motion)?dynamicCues:
@@ -31,6 +33,10 @@ export function prioritize(intent,text,suggested=false){
 
 export function readRequest(text,current,learner){
  const value=text.normalize('NFKC').trim()
+ if(value.length<=80&&learner?.lookup(value)!=='reject'){
+  const routine=readRoutine(value)
+  if(routine)return routine
+ }
  if(!value)return {error:'作りたい動きを入力してください。'}
  try{
   const intent=interpret(value,current)

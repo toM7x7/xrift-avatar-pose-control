@@ -15,9 +15,18 @@ import {evaluateTimeline} from '../src/authoring/quality.mjs'
 
 const motions=['stretch','swing','sidebend','fold','hoist','push','alternate','ride']
 const selected=[...new Set(process.argv.slice(2))]
-if(selected.some(m=>!motions.includes(m)))throw Error('Choose from '+motions.join(', '))
+const mix=selected.length===1&&selected[0]==='routine'
+if(!mix&&selected.some(m=>!motions.includes(m)))throw Error('Choose from '+motions.join(', '))
 const inputs=[]
-for(const motion of selected.length?selected:motions)
+if(mix){
+ for(const [i,plan] of ['wave.dip-bow','dip.wave-scratch','dance.cheer-bow','sway.open-nod','reach.tilt-dip'].entries()){
+  for(const [speed,size] of [['fast','strong'],['normal','normal'],['slow','soft']]){
+   const intent={motion:'routine',plan,...(i<2&&{hand1:'both'}),...(i===4&&{hand1:'right'})}
+   if(speed!=='normal')Object.assign(intent,{rate1:speed,rate2:speed,size1:size,size2:size})
+   inputs.push({id:'routine-'+i+'-'+speed,intent})
+  }
+ }
+}else for(const motion of selected.length?selected:motions)
  for(const intensity of [undefined,'soft','strong'])
   for(const pace of [undefined,'slow','fast']){
    const id=[motion,intensity??'normal',pace??'normal'].join('-')

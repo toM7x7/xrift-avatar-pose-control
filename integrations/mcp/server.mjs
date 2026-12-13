@@ -24,6 +24,14 @@ for(const motion of Object.keys(names)){
   patch[key]=field.nullable().optional()
  }
 }
+settings.plan=z.string().max(80).optional()
+for(let i=1;i<=3;i++)for(const [key,values] of Object.entries({
+ rate:['slow','fast'],size:['soft','strong'],hand:['left','right','both'],beats:['1','2','3']
+})){
+ const option=z.enum(values)
+ settings[key+i]=option.optional()
+ patch[key+i]=option.nullable().optional()
+}
 const draftSchema=z.strictObject({motion:z.enum(Object.keys(names)),...settings})
 const server=new McpServer({name:'motion-note',version:'0.5.0'})
 const learner=createLearner()
@@ -51,12 +59,12 @@ tool('motion_options','対応する動作と調整項目を調べる',
  '空の引数で動作一覧。motion または前回の draft を渡すと、選択肢または数値範囲と既定値を返す。compose は左右・上下・テンポ・左右の腕・顔の向き・動き方を個別指定。style は上体と auto の腕に適用。未知の動作や否定を別の動作に置き換えない。',
  draftSchema.partial({motion:true}),draft=>{
   if(!Object.keys(draft).length)return {motions:names}
-  describe(draft)
+  if(draft.motion!=='routine'||Object.keys(draft).length>1)describe(draft)
   return {draft,fields:adjustmentFields(draft)}
  })
 
 tool('motion_suggest','日本語から動作と調整値を提案',
- '日本語で1動作を80文字以内で指定。左右は本人基準。利用者に候補を示して確認後、draft を motion_preview または motion_adjust に渡す。見送り時は別の動作に置き換えない。',
+ '日本語80文字以内で指定。routineは最大3場面。場面ごとの調整はmotion_optionsで確認。左右は本人基準。利用者に候補を示して確認後、draft を motion_preview または motion_adjust に渡す。見送り時は別の動作に置き換えない。',
  z.strictObject({text:z.string().max(80).trim().min(1)}),({text})=>{
   const {intent,source,error}=readRequest(text,undefined,learner)
   if(!intent)throw Error(error)

@@ -209,7 +209,7 @@ try{
    await $('#undo').click()
    await ready()
    assert.equal(state().get('count'),'3')
-   for(const bad of ['しゃがまず普通に歩く','屈伸を10回','お辞儀してから手を振る']){
+   for(const bad of ['しゃがまず普通に歩く','屈伸を10回','お辞儀してから宙返り']){
     await $('#prompt').fill(bad)
     assert.ok(await $('#generate').isEnabled()&&await $('#photo').isDisabled()&&await $('#save').isDisabled(),bad)
     await $('#generate').click()

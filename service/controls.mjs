@@ -3,6 +3,7 @@ import {socialFields} from '../src/authoring/social-intent.mjs'
 import {dynamicFields} from '../src/authoring/dynamic-intent.mjs'
 import {composeFields,validSetting} from '../src/authoring/composed-intent.mjs'
 
+import {routineFields} from '../src/authoring/routine.mjs'
 const field=(key,label,items,defaultValue=null)=>({
  key,label,defaultValue,options:items.map(([value,label])=>({value,label}))
 })
@@ -30,6 +31,7 @@ const order={
 
 // Shared capability list for the editor and MCP. Null means use the preset.
 export function adjustmentFields(intent){
+ if(intent.motion==='routine')return routineFields(intent)
  if(intent.motion==='compose')return composeFields
  if(!Object.hasOwn(order,intent.motion))throw Error('未対応の動作です')
  return order[intent.motion].filter(key=>key!=='rhythm'||intent.count!==1)

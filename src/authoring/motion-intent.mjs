@@ -14,6 +14,7 @@ import {makeDogeza} from './dogeza.mjs'
 import {parseComposition,checkComposedIntent} from './composed-intent.mjs'
 import {makeComposedPose} from './composed-pose.mjs'
 
+import {makeRoutine} from './routine.mjs'
 const presets={standing,crouch,walk,bounce}
 const words=[
  ['motion','bounce',/煽り屈伸|煽りしゃがみ|しゃがみ連打|連続屈伸|屈伸(?:する|して)?|煽る|あおる|煽り|あおり|しゃがんで立つ/],
@@ -57,6 +58,7 @@ export function parseMotion(text){
 
 export function makeMotion(intent){
  if(!intent||typeof intent.motion!=='string')throw new Error('未対応の動作')
+ if(intent.motion==='routine')return makeRoutine(intent)
  if(intent.motion==='compose'){
   checkComposedIntent(intent)
   return makeComposedPose(intent)

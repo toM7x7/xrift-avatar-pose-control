@@ -10,6 +10,7 @@ import {mergeKey} from './merge-key.mjs'
 import {dogezaWeight,sampleDogeza} from './dogeza.mjs'
 import {applyTrajectory,predictTrajectory} from './trajectory.mjs'
 import {sampleExercise} from './item-motion.mjs'
+import {sampleRoutine} from './routine.mjs'
 export {mergeKey}
 
 const TAU=Math.PI*2
@@ -80,6 +81,7 @@ function addDelta(target,a,b,w){
 export function sampleIdle(clip,info,t){
  if(clip.idle.gait)return sampleGait(clip,info,t)
  const k=idleKeys(clip,info),w=idleWeights(clip,t)
+ if(clip.idle.routine)return sampleRoutine(clip.idle.routine,k.base,w,info)
  if(clip.idle.exercise)return sampleExercise(clip,k.base,w,info)
  if(clip.idle.dogeza)return sampleDogeza(k,w,clip.idle.duration,lerpFrame)
  const trajectory=clip.idle.trajectory

@@ -25,7 +25,7 @@ test('a short mood description gives editable settings and a visible interpretat
 })
 
 test('a mood is not an excuse to ignore a forbidden, unknown or unsupported motion',()=>{
- for(const text of ['かわいいジャンプ','手を振ってからお辞儀して','ジャンプしながら腕を上げる','盛り上げないで','課題をやって','おまかせ','かわいいピース','恥ずかしそうに走る','嬉しそうにその場でバク転してみて','この曲は落ち着くから好きだなあ']){
+ for(const text of ['かわいいジャンプ','手を振ってから宙返りして','ジャンプしながら腕を上げる','盛り上げないで','課題をやって','おまかせ','かわいいピース','恥ずかしそうに走る','嬉しそうにその場でバク転してみて','この曲は落ち着くから好きだなあ']){
   assert.ok(readRequest(text).error,text)
  }
  assert.ok(readRequest('ライブで会場を盛り上げる感じ',undefined,{lookup:()=> 'reject'}).error)

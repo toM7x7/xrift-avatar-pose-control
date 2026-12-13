@@ -4,9 +4,12 @@ import {dynamicNames,dynamicCues,dynamicFields} from '../src/authoring/dynamic-i
 import {describeComposition,parseComposition} from '../src/authoring/composed-intent.mjs'
 import {applyChanges} from './controls.mjs'
 
-export const names={standing:'立ち待機',crouch:'しゃがみ待機',walk:'しゃがみ歩き',bounce:'屈伸',...socialNames,...dynamicNames,compose:'合成'}
+import {routineText} from '../src/authoring/routine.mjs'
+import {readRoutine} from './routine-language.mjs'
+export const names={routine:'組み合わせ',standing:'立ち待機',crouch:'しゃがみ待機',walk:'しゃがみ歩き',bounce:'屈伸',...socialNames,...dynamicNames,compose:'合成'}
 export function describe(intent){
  makeMotion(intent)
+ if(intent.motion==='routine')return routineText(intent)
  if(intent.motion==='compose')return describeComposition(intent)
  const {motion,count,pace,depth,arms,breath,lift,rhythm,side,height,width,intensity}=intent
  const hand=side==='left'?'左手':side==='right'?'右手':''
@@ -35,7 +38,7 @@ export function encodeDraft(intent){
  return '#'+new URLSearchParams({v:'1',...intent})
 }
 export function decodeDraft(hash){
- if(hash.length>200)throw Error('設定リンクを確認してください')
+ if(hash.length>(hash.startsWith('#v=1&motion=routine&')?400:200))throw Error('設定リンクを確認してください')
  const params=new URLSearchParams(hash.slice(1))
  if(params.get('v')!=='1'||new Set(params.keys()).size!==params.size)throw Error('未対応の設定リンクです')
  params.delete('v')
@@ -54,6 +57,10 @@ export function decodeDraft(hash){
  return describe(intent)
 }
 export function interpret(text,current){
+ if(/[＋→]/.test(text)){
+  const r=readRoutine(text)
+  if(r?.intent)return r.intent
+ }
  const value=text.normalize('NFKC').trim().replace(/[。！!]+$/,'')
   .replace(/(呼吸を(?:小さく|大きく)|足を[低高]く)して/g,'$1')
   .replace(/^(ちょっと|少し)(?=浅|深|ゆっくり|腕を|手を)/,'')

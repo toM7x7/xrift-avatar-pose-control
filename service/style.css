@@ -115,3 +115,4 @@ dialog::backdrop{background:#15233e66}
  .overlay{top:7px}
  #views{bottom:5px}
 }
+.step-title{margin:1em 0 .4em;padding-top:.75em;border-top:1px solid #cbd9eb;color:#234583;font-size:15px}

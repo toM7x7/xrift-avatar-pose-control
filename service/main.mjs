@@ -60,6 +60,7 @@ function controls(){
  for(const b of document.querySelectorAll('#options button,#options input,#samples button'))b.disabled=busy||composing
 }
 const tips={
+ routine:'各場面は上から順に再生します。＋は同時に動かす部位です。',
  compose:'「動き方」で上体と腕の軌道を変えられます。動かしたい腕を「連動」にしてください。',
  dance:'左右に重心を移しながら4拍で踊ります。振り幅と速さは別々に変えられます。',
  lateral:'正面で左右の振り幅を確認できます。足をつけたまま体重を移します。',
@@ -98,6 +99,13 @@ function adjust(){
    (intent.motion==='wave'?'顔や髪との重なりを確認できます。':'手のひらの高さと向きを確認できます。')
  }
  for(const {label,key,options,defaultValue,mentioned,min,max,step} of prioritize(intent,draft.text,suggested)){
+  if(intent.motion==='routine'&&key.startsWith('rate')){
+   const index=Number(key.slice(4))
+   const h=document.createElement('h3')
+   h.className='step-title'
+   h.textContent=index+'　'+describe(intent).split('→')[index-1]
+   $('options').append(h)
+  }
   const line=document.createElement('div'),group=document.createElement('div')
   line.className='setting'+(mentioned?' mentioned':'')
   line.dataset.key=key
@@ -211,7 +219,7 @@ async function generate(undo=false){
  const last=generated?.intent
  try{
   const request=describe(requestDraft.intent)
-  const result=await compile(request)
+  const result=await compile(requestDraft.intent.motion==='routine'?requestDraft.intent:request)
   if(draft!==requestDraft&&generated)return
   if(show){
    try{await show.load(result)}catch{disablePreview()}
@@ -250,13 +258,13 @@ function loadText(text,fromLink=false){
 }
 const example='波のようにしなやかに踊る'
 for(const [motion,name] of Object.entries({
- compose:'自由合成',dance:'ダンス',vertical:'上下',lateral:'左右',dogeza:'土下座',
+ routine:'手振り＋屈伸 → お辞儀',compose:'自由合成',dance:'ダンス',vertical:'上下',lateral:'左右',dogeza:'土下座',
  stretch:'伸び',swing:'腕振り',sidebend:'側屈',fold:'前屈',hoist:'大玉上げ',
  push:'両手で押す',alternate:'連弾',ride:'雲乗り',
  wave:'手を振る',bow:'お辞儀',present:'案内',welcome:'迎える',cheer:'バンザイ',
  standing:'立ち待機',crouch:'しゃがみ',walk:'忍び足',bounce:'屈伸'
 })){
- const text=motion==='compose'?example:motion==='bounce'?'ゆっくり2回屈伸':names[motion]
+ const text=motion==='routine'?'両手を振りながら屈伸して、最後にお辞儀':motion==='compose'?example:motion==='bounce'?'ゆっくり2回屈伸':names[motion]
  const b=document.createElement('button')
  b.dataset.motion=motion
  b.type='button';b.textContent=name;b.onclick=()=>loadText(text)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 動作の組み合わせ — 2026-12-13
+
+- [同時動作と最大3場面の連続動作](docs/experiments/routine-2026-12-13.md)を、Motion Note と MCP で場面ごとに調整し、1本のVRMAに保存。
+
 ## 両手の押し出し・連弾・雲乗り — 2026-12-13
 
 - [3動作の軌道と日本語をColabで学習](docs/experiments/item-gestures-2026-12-13.md)。Motion Note と MCP で振り幅、速さ、連弾を始める手を指定し、VRMAに保存できる。

@@ -180,3 +180,12 @@ test('unknown names and extra, incompatible or out-of-range controls return erro
   assert.ok(!result.content[0].text.includes(url))
  }
 })
+test('routine scenes share browser controls and a reusable link',async()=>{
+ const {draft}=await read('motion_suggest',{text:'両手を振りながら屈伸して、最後にお辞儀'})
+ assert.equal(draft.plan,'wave.dip-bow')
+ assert.deepEqual((await read('motion_options',draft)).fields,adjustmentFields(draft))
+ const result=await read('motion_adjust',{draft,changes:{hand1:'left',size2:'strong'}})
+ assert.equal(result.draft.hand1,'left')
+ const preview=await read('motion_preview',result.draft)
+ assert.equal(decodeDraft(new URL(preview.preview).hash),describe(result.draft))
+})

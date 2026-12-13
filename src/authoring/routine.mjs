@@ -1,0 +1,108 @@
+import {makeExercise,arm} from './item-motion.mjs'
+
+export const actions={
+ wave:'手を振る',cheer:'バンザイ',open:'腕を広げる',reach:'手を前に出す',scratch:'頭をかく',
+ bow:'お辞儀',nod:'うなずく',tilt:'首をかしげる',dip:'屈伸',sway:'左右に揺れる',dance:'踊る'
+}
+const groups=[['wave','cheer','open','reach','scratch'],['bow','nod','tilt'],['dip','sway','dance']]
+export function stages(plan){
+ if(typeof plan!=='string'||plan.length>80)throw Error('動作の組み合わせを確認してください')
+ const rows=plan.split('-').map(x=>x.split('.'))
+ if(rows.length>3||rows.flat().length<2)throw Error('動きは3場面まで組み合わせられます')
+ for(const row of rows){
+  const slots=row.map(k=>groups.findIndex(g=>g.includes(k)))
+  if(slots.includes(-1)||new Set(slots).size!==slots.length||row.includes('bow')&&row.length>1)
+   throw Error('同じ部位を使う動作は順番に指定してください。お辞儀は単独の場面にしてください。')
+ }
+ return rows
+}
+const speed=[['slow','ゆっくり'],[null,'標準'],['fast','速く']]
+const power=[['soft','小さく'],[null,'標準'],['strong','大きく']]
+const hands=[['right','右手'],['left','左手'],['both','両手']]
+export function routineFields({plan}){
+ if(plan===undefined)return []
+ return stages(plan).flatMap((row,i)=>{
+  const field=(name,label,values,defaultValue=null)=>({key:name+(i+1),label,options:values.map(([value,label])=>({value,label})),defaultValue})
+  const fields=[field('rate','速さ',speed),field('size','大きさ',power)]
+  if(row.some(x=>['wave','scratch','reach'].includes(x)))fields.push(field('hand','使う手',row.includes('scratch')?hands.slice(0,2):hands,'right'))
+  if(row.some(x=>['dip','dance','sway'].includes(x)))fields.push(field('beats','繰り返し',[['1','1回'],['2','2回'],['3','3回']],'2'))
+  return fields
+ })
+}
+export function validateRoutine(intent){
+ const rows=stages(intent.plan),fields=routineFields(intent)
+ for(const [key,v] of Object.entries(intent)){
+  if(key==='motion'||key==='plan')continue
+  if(typeof v!=='string'||!fields.find(f=>f.key===key)?.options.some(o=>o.value===v))throw Error('この場面にない設定です　'+key)
+ }
+ return rows
+}
+export function routineText(intent){
+ return validateRoutine(intent).map((row,i)=>{
+  const j=i+1,hand=hands.find(([k])=>k===intent['hand'+j])?.[1]??''
+  const label=row.map(k=>k==='scratch'&&hand?hand+'で頭をかく':hand&&['wave','reach'].includes(k)?hand+actions[k].slice(1):actions[k])
+  return (speed.find(([k])=>k===intent['rate'+j])?.[1]??'')+
+   (power.find(([k])=>k===intent['size'+j])?.[1]??'')+(intent['beats'+j]?intent['beats'+j]+'回':'')+label.join('＋')
+ }).join('→')
+}
+
+export function makeRoutine(intent){
+ const rows=validateRoutine(intent)
+ const clip=makeExercise({motion:'stretch'})
+ delete clip.idle.exercise
+ let duration=0
+ clip.id='routine'
+ clip.title=routineText(intent)
+ clip.idle.routine=rows.map((row,i)=>{
+  const j=i+1,start=duration,rate=intent['rate'+j],size=intent['size'+j],beats=Number(intent['beats'+j]??2)
+  const length=(rate==='fast'?2:rate==='slow'?3.6:2.8)+(beats===3?.6:0)
+  duration+=length
+  return {row,start,length,beats,hand:intent['hand'+j]??'right',power:size==='strong'?1:size==='soft'?.56:.8}
+ })
+ clip.idle.duration=+duration.toFixed(2)
+ return clip
+}
+
+// Every layer shares one support frame. The quintic envelope returns both
+// velocity and acceleration to zero at scene boundaries, including the seam.
+function fade(x){
+ const t=Math.min(1,Math.max(0,x))
+ return t*t*t*(10+t*(-15+6*t))
+}
+export function sampleRoutine(steps,base,w,info){
+ const step=steps.find(s=>w.time<s.start+s.length)??steps.at(-1)
+ const {row,hand,beats,power}=step,has=k=>row.includes(k)
+ const u=(w.time-step.start)/step.length
+ const weight=fade(Math.min(u,1-u)/.36)
+ const p=weight*power,a=2*Math.PI*(u-.5),beat=a*beats
+ const frame=structuredClone(base)
+ const shift=has('sway')||has('dance')?p*Math.cos(beat):0
+ const dip=has('dip')||has('dance')?power*Math.sin(Math.PI*u*beats)**2*fade(Math.min(u,1-u)/.12):0
+ const bow=has('bow')?p:0
+ frame.pelvis={offset:[.064*shift,-.042-.128*dip-.043*bow,-.022-.055*bow],rot:[-5*shift,9*bow+4*dip,0]}
+ frame.torso.rot=[8*shift,43*bow+5*dip,-6*shift]
+ frame.head.rot=[-4*shift,34*bow+(has('nod')?16*p*(.5+.5*Math.cos(2*a)):0),has('tilt')?17*p:-2*shift]
+ for(const [s,d] of [['left',1],['right',-1]]){
+  const active=hand===s||hand==='both'
+  let angle=16,plane=8,flex=23,roll=0
+  if(has('wave')&&active){
+   angle+=weight*(49+12*power+12*power*Math.sin(3*a))
+   plane+=weight*29
+   flex+=weight*(86+7*power*Math.sin(3*a))
+   roll=weight*25
+  }else if(has('scratch')&&active){
+   angle+=weight*88
+   plane+=weight*21
+   flex+=weight*111+p*4*Math.cos(4*a)
+   roll=-weight*18
+  }else if(has('cheer'))angle+=weight*(92+50*power)
+  else if(has('open'))angle+=weight*(37+43*power)
+  else if(has('reach')&&active){
+   angle+=weight*(34+36*power)
+   plane+=weight*60
+   flex+=weight*10
+  }else if(has('dance'))angle+=p*26+12*d*shift
+  arm(frame,info,s,d,angle,plane,flex,roll,1.5,0,active&&(has('wave')||has('scratch'))?weight:0)
+ }
+ return {...frame,weight:1,phase:'idle',layers:w}
+}
