@@ -1,5 +1,5 @@
 import model from './motion-note-ja-v2.json' with {type:'json'}
-import {makeMotion} from '../src/authoring/motion-intent.mjs'
+import {validateMotion} from '../src/authoring/motion-intent.mjs'
 import {socialFields} from '../src/authoring/social-intent.mjs'
 import {dynamicFields} from '../src/authoring/dynamic-intent.mjs'
 
@@ -181,7 +181,7 @@ export function suggestFreeMotion(value){
  }
  if(!floor&&!social&&(requested.length||hand.test(text)||/顔|目線|視線|向いて|向き|bpm|テンポ\d|両方の[腕手]|[左右]は(?:前|横|上|下)/i.test(text)||axis.test(text))){
   const intent=composition(value,requested[0])
-  if(intent){makeMotion(intent);return intent}
+  if(intent){validateMotion(intent);return intent}
   return null
  }
  if(!floor&&!social||/\d/.test(text))return null
@@ -197,6 +197,6 @@ export function suggestFreeMotion(value){
   if(/右手|右腕/.test(text))intent.side='right'
   if(/左手|左腕/.test(text))intent.side='left'
  }
- makeMotion(intent)
+ validateMotion(intent)
  return intent
 }

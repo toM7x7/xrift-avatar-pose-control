@@ -5,7 +5,7 @@ import {reviewLoop} from '../src/authoring/review-loop.mjs'
 
 self.onmessage=({data})=>{
  try{
-  const intent=data?.motion==='routine'?data:parseMotion(data)
+  const intent=typeof data==='string'?parseMotion(data):data
   const clip=makeMotion(intent)
   const {out,failed}=reviewLoop(clip)
   const bodies=Object.values(out.bodies)

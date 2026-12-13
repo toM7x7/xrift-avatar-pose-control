@@ -1,3 +1,4 @@
+import {armsDownDance,blocksMotion,negativeMessage} from '../planner/text-guard.mjs'
 import {storyPlan} from '../planner/story.mjs'
 import {explicitBody} from './explicit-body.mjs'
 import {adjustmentFields} from './controls.mjs'
@@ -38,6 +39,10 @@ export function prioritize(intent,text,suggested=false){
 
 export function readRequest(text,current,learner){
  const value=text.normalize('NFKC').trim()
+ if(value.length<=80&&blocksMotion(value)){
+  const intent=armsDownDance(value)
+  return intent?{intent,source:'direct'}:{error:negativeMessage}
+ }
  if(value.length<=80&&learner?.lookup(value)!=='reject'){
   // Step-touch is one dance, not two competing lower-body layers.
   if(/ステップ(?:を踏み|し)ながら踊/.test(value)){

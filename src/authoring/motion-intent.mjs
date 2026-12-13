@@ -15,7 +15,7 @@ import {makeDogeza} from './dogeza.mjs'
 import {parseComposition,checkComposedIntent} from './composed-intent.mjs'
 import {makeComposedPose} from './composed-pose.mjs'
 
-import {makeRoutine} from './routine.mjs'
+import {makeRoutine,validateRoutine} from './routine.mjs'
 const presets={standing,crouch,walk,bounce}
 const words=[
  ['motion','bounce',/煽り屈伸|煽りしゃがみ|しゃがみ連打|連続屈伸|屈伸(?:する|して)?|煽る|あおる|煽り|あおり|しゃがんで立つ/],
@@ -57,25 +57,16 @@ export function parseMotion(text){
  return result
 }
 
-export function makeMotion(intent){
+// Formatting, URL restore and control construction need only schema checks.
+export function validateMotion(intent){
  if(!intent||typeof intent.motion!=='string')throw new Error('未対応の動作')
- if(intent.motion==='routine')return makeRoutine(intent)
- if(intent.motion==='compose'){
-  checkComposedIntent(intent)
-  return makeComposedPose(intent)
- }
- if(Object.hasOwn(dynamicNames,intent.motion)){
-  checkDynamicIntent(intent)
-  if(Object.hasOwn(learnedNames,intent.motion))return makeLearned(intent)
-  if(Object.hasOwn(exerciseNames,intent.motion))return makeExercise(intent)
-  return intent.motion==='dogeza'?makeDogeza(intent):makeDynamicPose(intent)
- }
- if(Object.hasOwn(socialNames,intent.motion)){
-  checkSocialIntent(intent)
-  return intent.motion==='bow'?makeBow(intent):makeSocialPose(intent)
- }
+ const {motion}=intent
+ if(motion==='routine')return validateRoutine(intent)
+ if(motion==='compose')return checkComposedIntent(intent)
+ if(Object.hasOwn(dynamicNames,motion))return checkDynamicIntent(intent)
+ if(Object.hasOwn(socialNames,motion))return checkSocialIntent(intent)
  if(!Object.hasOwn(presets,intent.motion))throw new Error('未対応の動作')
- const {motion,pace,arms,depth,count,breath,lift,rhythm}=intent
+ const {pace,arms,depth,count,breath,lift,rhythm}=intent
  for(const key of Object.keys(intent))if(!['motion','pace','arms','depth','count','breath','lift','rhythm'].includes(key))throw new Error('未対応の指定　'+key)
  if(count!==undefined&&(!Number.isInteger(count)||count<1||count>8||motion!=='bounce'))throw new Error('回数は屈伸の1〜8回に指定できます')
  if(arms!==undefined&&arms!=='open')throw new Error('腕の指定を確認してください')
@@ -84,6 +75,20 @@ export function makeMotion(intent){
  if(breath!==undefined&&(!['subtle','full'].includes(breath)||!['standing','crouch'].includes(motion)))throw new Error('呼吸は立ち待機としゃがみ待機で指定できます')
  if(lift!==undefined&&(!['low','high'].includes(lift)||motion!=='walk'))throw new Error('足の高さはしゃがみ歩きで指定できます')
  if(rhythm!==undefined&&(!['even','accent'].includes(rhythm)||motion!=='bounce'||count===1))throw new Error('強弱は2回以上の屈伸で指定できます')
+ if(arms&&!presets[motion].keys.base.hands?.left?.position)throw Error('この動作は腕の調整に未対応です')
+}
+
+export function makeMotion(intent){
+ if(intent?.motion==='routine')return makeRoutine(intent)
+ validateMotion(intent)
+ const {motion,pace,arms,depth,count,breath,lift,rhythm}=intent
+ if(motion==='compose')return makeComposedPose(intent)
+ if(Object.hasOwn(dynamicNames,motion)){
+  if(Object.hasOwn(learnedNames,motion))return makeLearned(intent)
+  if(Object.hasOwn(exerciseNames,motion))return makeExercise(intent)
+  return motion==='dogeza'?makeDogeza(intent):makeDynamicPose(intent)
+ }
+ if(Object.hasOwn(socialNames,motion))return motion==='bow'?makeBow(intent):makeSocialPose(intent)
  const clip=structuredClone(presets[motion])
  const {keys,idle}=clip
  if(motion==='bounce'){

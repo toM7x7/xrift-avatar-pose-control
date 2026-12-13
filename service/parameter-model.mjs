@@ -1,4 +1,4 @@
-import {makeMotion} from '../src/authoring/motion-intent.mjs'
+import {validateMotion} from '../src/authoring/motion-intent.mjs'
 import {normalizeExample} from './learner.mjs'
 import {extract} from './modifiers.mjs'
 
@@ -93,7 +93,7 @@ export function suggestParameters(model,text,learner){
    if(key in predicted&&predicted[key]!==value)return null
    predicted[key]=value
   }
-  makeMotion(predicted)
+  validateMotion(predicted)
   return predicted
  }catch{
   return null

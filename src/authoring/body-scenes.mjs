@@ -4,7 +4,7 @@ import {makeLearned,sampleLearned} from './learned-master.mjs'
 import {lerpFrame} from './clip.mjs'
 
 const sides=[['left',1],['right',-1]]
-const bow=makeLearned({motion:'A61'})
+const bow=/* @__PURE__ */ makeLearned({motion:'A61'})
 export const floorMoves=['collapse','lie','dogeza']
 export const activeMoves=['stomp','jump','wild']
 const clamp=x=>Math.max(0,Math.min(1,x))

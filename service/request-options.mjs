@@ -1,3 +1,4 @@
+import {blocksMotion} from '../planner/text-guard.mjs'
 import {reactionPlan,relatedReactions} from './reaction-plan.mjs'
 import {describe} from './draft.mjs'
 import {readRequest} from './request.mjs'
@@ -28,7 +29,7 @@ function labelFor(intent){
 export function requestOptions(text,current,lessons){
  const value=String(text??'').normalize('NFKC').replace(/\s+/g,'').replace(/[。!?]+$/,'')
  if(!value||value.length>80)return explain('動かしたい部位と動きを80文字以内で書いてください。')
- if(negative.test(value)||lessons?.lookup(value)==='reject'){
+ if(blocksMotion(value)||negative.test(value)||lessons?.lookup(value)==='reject'){
   return explain('動かしたい部分だけを「右手を上げる」のように書いてください。')
  }
  const plan=reactionPlan(value)

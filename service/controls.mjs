@@ -1,4 +1,4 @@
-import {makeMotion} from '../src/authoring/motion-intent.mjs'
+import {validateMotion} from '../src/authoring/motion-intent.mjs'
 import {socialFields} from '../src/authoring/social-intent.mjs'
 import {dynamicFields} from '../src/authoring/dynamic-intent.mjs'
 import {composeFields,validSetting} from '../src/authoring/composed-intent.mjs'
@@ -39,7 +39,7 @@ export function adjustmentFields(intent){
 }
 
 export function applyChanges(intent,changes){
- makeMotion(intent)
+ validateMotion(intent)
  const next={...intent}
  if(changes.count===1)delete next.rhythm
  const available=adjustmentFields({...intent,count:changes.count===undefined?intent.count:changes.count})
@@ -52,6 +52,6 @@ export function applyChanges(intent,changes){
   if(value===null)delete next[key]
   else next[key]=value
  }
- makeMotion(next)
+ validateMotion(next)
  return next
 }

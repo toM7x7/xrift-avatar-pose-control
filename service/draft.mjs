@@ -1,4 +1,4 @@
-import {makeMotion,parseMotion} from '../src/authoring/motion-intent.mjs'
+import {validateMotion,parseMotion} from '../src/authoring/motion-intent.mjs'
 import {socialNames,socialCues,socialFields} from '../src/authoring/social-intent.mjs'
 import {dynamicNames,dynamicCues,dynamicFields} from '../src/authoring/dynamic-intent.mjs'
 import {describeComposition,parseComposition} from '../src/authoring/composed-intent.mjs'
@@ -8,7 +8,7 @@ import {routineText} from '../src/authoring/routine.mjs'
 import {readRoutine} from './routine-language.mjs'
 export const names={routine:'組み合わせ',standing:'立ち待機',crouch:'しゃがみ待機',walk:'しゃがみ歩き',bounce:'屈伸',...socialNames,...dynamicNames,compose:'合成'}
 export function describe(intent){
- makeMotion(intent)
+ validateMotion(intent)
  if(intent.motion==='routine')return routineText(intent)
  if(intent.motion==='compose')return describeComposition(intent)
  const {motion,count,pace,depth,arms,breath,lift,rhythm,side,height,width,intensity}=intent

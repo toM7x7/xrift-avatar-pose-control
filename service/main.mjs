@@ -1,3 +1,5 @@
+import {localPlan} from '../planner/local-plan.mjs'
+import {negativeMessage} from '../planner/text-guard.mjs'
 import labels from '../src/authoring/learned-labels.json' with {type:'json'}
 import {learnedNames} from '../src/authoring/dynamic-intent.mjs'
 import {preview} from './preview.mjs'
@@ -25,7 +27,7 @@ function status(text,error=false){
  $('status').classList.toggle('error',error)
  $('status').textContent=text
 }
-function compile(text){
+function compile(intent){
  return new Promise((resolve,reject)=>{
   const reset=message=>{
    clearTimeout(timer)
@@ -46,7 +48,7 @@ function compile(text){
     else reset('生成結果を受け取れませんでした。もう一度お試しください')
    }
    worker.onerror=worker.onmessageerror=()=>reset('生成に失敗しました。もう一度お試しください')
-   worker.postMessage(text)
+   worker.postMessage(intent)
   }catch{reset('生成処理を開始できませんでした。もう一度お試しください')}
  })
 }
@@ -56,14 +58,14 @@ function controls(){
  serverButton.disabled=!!planning||busy||!prompt.value.trim()||prompt.value.length>80
  $('generate').disabled=!!planning||!prompt.value.trim()
  $('create-label').textContent=busy&&(draft===submitted||queued)?'生成中…':draft?.choices?'候補から選ぶ':'モーションを生成'
- $('teach').disabled=busy
- $('undo').disabled=busy||!(dirty?generated:previous.length)
+ $('teach').disabled=!!planning||busy
+ $('undo').disabled=!!planning||busy||!(dirty?generated:previous.length)
  $('undo').textContent=dirty&&generated?'入力を戻す':'元に戻す'
- $('save').disabled=busy||dirty||!generated
+ $('save').disabled=!!planning||busy||dirty||!generated
  $('photo').disabled=$('peak').disabled=!show||$('save').disabled
  for(const b of $('samples').children)b.setAttribute('aria-pressed',b.dataset.motion===draft?.intent?.motion)
  $('body-editor').disabled=busy||composing||!!planning
- for(const b of document.querySelectorAll('#options button,#options input,#samples button'))b.disabled=busy||composing
+ for(const b of document.querySelectorAll('#options button,#options input,#samples button'))b.disabled=busy||composing||!!planning
 }
 const tips={
  ...Object.fromEntries(Object.entries(labels).map(([id,label])=>[id,label.phrases[1]+'。速さを変えて、間の取り方を比べてみてください。'])),
@@ -207,6 +209,14 @@ serverButton.onclick=async()=>{
  const text=prompt.value.trim()
  if(!text||text.length>80){feedback('場面を1〜80文字で入力してください。');return}
  if(busy||planning)return
+ const direct=localPlan(text)
+ if(direct){
+  if(!direct.intent)return feedback(negativeMessage)
+  const note=direct.source==='scene'?'人違いに気づき、振った手で髪を直してごまかします。':'指定どおりに端末内で作成　'+describe(direct.intent)
+  draft={text,intent:direct.intent,note,source:'direct'}
+  adjust()
+  return generate()
+ }
  const controller=planning=new AbortController()
  const timer=setTimeout(()=>controller.abort(),24000)
  hideFeedback()
@@ -221,6 +231,11 @@ serverButton.onclick=async()=>{
   })
   reason=res.status===429?'本日の枠を使い切ったか、リクエストが続いています。':
    res.status>=500?'AIサーバーを利用できません。':'AIの案を振付に変換できませんでした。'
+  if(res.status===429){
+   const limit=await res.json()
+   if(limit.reason==='quota')reason='本日のAI枠を使い切りました。日本時間の朝9時に更新されます。'
+   if(limit.reason==='cooldown')reason='AIへの依頼が重なりました。数秒後にお試しください。'
+  }
   if(!res.ok)throw Error()
   const body=await res.json()
   if(body.reason==='unmatched')reason='AIがこの場面に合う動きを見つけられませんでした。'
@@ -301,7 +316,7 @@ function showResult(){
  cancelPlan()
  hideFeedback()
  dirty=false
- draft={intent:generated.intent,text:generated.text,note:generated.note,source:'direct'}
+ draft={intent:generated.intent,text:generated.text,note:generated.note,mood:generated.mood,source:'direct'}
  prompt.value=generated.text
  adjust();ready();controls()
 }
@@ -322,17 +337,17 @@ async function generate(undo=false){
  const last=generated?.intent
  try{
   const request=describe(requestDraft.intent)
-  const result=await compile(requestDraft.intent.motion==='routine'?requestDraft.intent:request)
+  const result=await compile(requestDraft.intent)
   if(draft!==requestDraft&&generated)return
   if(show){
    try{await show.load(result)}catch{disablePreview()}
   }
   if(undo)previous.pop()
   else if(last&&describe(last)!==request){
-   previous.push({intent:last,text:generated.text,note:generated.note})
+   previous.push({intent:last,text:generated.text,note:generated.note,mood:generated.mood})
    if(previous.length>20)previous.shift()
   }
-  generated={...result,text:requestDraft.text,note:requestDraft.note}
+  generated={...result,text:requestDraft.text,note:requestDraft.note,mood:requestDraft.mood}
   // The preview can finish loading after the user has started another
   // sentence. Never put the previous sentence back into an active IME.
   if(draft!==requestDraft)return

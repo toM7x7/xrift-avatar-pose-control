@@ -18,15 +18,15 @@ export function explicitBody(text){
  if(typeof text!=='string'||text.length>80)return
  const s=text.normalize('NFKC').replace(/\s+/g,'').replace(/[。!]+$/,'')
  if(!s||/しない|せず|ずに|禁止|できない|やめ|ません|不要|以外/.test(s))return
- const chunks=s.replace(/(地団駄を踏んで|寝転がって|寝転んで|崩れ落ちて|飛び跳ねて|踊って)(?=から|[、,]|最後に|次に|土下座|寝転|飛び跳|崩れ落|激し|ジャンプ|地団駄)/g,'$1→').split(/(?:してから|てから|たあとに?|→|して[、,]?|次に|それから|最後に|[、,])/).filter(Boolean)
+ const chunks=s.replace(/(地団駄を踏んで|寝転がって|寝転んで|崩れ落ちて|飛び跳ねて|踊って)(?=から|[、,]|最後に|次に|土下座|寝転|飛び跳|崩れ落|激し|ジャンプ|地団駄)/g,'$1→').split(/(?:してから|(?<=て)から|たあとに?|→|して[、,]?|次に|それから|最後に|[、,])/).filter(Boolean)
  const lines=[]
  for(let chunk of chunks){
-  const row=[]
+  const row=[],mods=new Set()
   for(const part of chunk.split(/ながら|つつ|\+/)){
    let v=part.replace(/^(?:その後|そして|から)/,'').replace(/(?:ください|お願い|する|したい|した後|してほしい|したあと)$/,'')
    const modifiers=[[/ゆっくり/,'slow'],[/素早く|速く/,'fast'],[/大きく|高く|強く/,'strong'],[/小さく|低く|軽く/,'soft']]
-   for(const [re,key] of modifiers)if(re.test(v)){row.push(key);v=v.replace(re,'')}
-   v=v.replace(/([123一二三])回/,(_,n)=>{row.push(({一:1,二:2,三:3})[n]??n);return ''})
+   for(const [re,key] of modifiers)if(re.test(v)){mods.add(key);v=v.replace(re,'')}
+   v=v.replace(/([123一二三])回/,(_,n)=>{mods.add(({一:1,二:2,三:3})[n]??n);return ''})
    const found=lexicon.find(([,re])=>re.test(v))
    if(!found)return
    const [id,re]=found
@@ -34,7 +34,7 @@ export function explicitBody(text){
    if(id==='wave'&&/左|両|右/.test(v))row.push(v.includes('左')?'left':v.includes('両')?'both':'right')
    row.push(id)
   }
-  lines.push(row.join(' '))
+  lines.push([...row,...mods].join(' '))
  }
  if(!lines.some(line=>/\b(stomp|jump|collapse|lie|wild|dogeza)\b/.test(line)))return
  if(lines.length===1&&/dogeza/.test(lines[0]))return
