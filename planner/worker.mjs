@@ -1,3 +1,4 @@
+import {storyPlan} from './story.mjs'
 import {mistakenGreeting} from './greeting.mjs'
 import {explicitBody} from '../service/explicit-body.mjs'
 import {hints} from './hints.mjs'
@@ -30,13 +31,18 @@ export default {
   try{
    if(!await env.BUDGET.getByName('global').take())return json({},429)
    const cues=hints(text)
+   const story=storyPlan(text)
+   const direction=story?'\n場面の推定 '+story.mood+'。参考案 '+story.score+'。文脈に合わせて工夫し、発端と結末を残す。':''
    const result=await env.AI.run('@cf/qwen/qwen3.8-27b',{
-    messages:[{role:'system',content:instruction+(cues.length?'\n補助分類器が検出した動作候補 '+cues.join(' ')+'。入力に合う候補を活かしつつ、前後の状況も演じる。':'')},{role:'user',content:text}],
+    messages:[{role:'system',content:instruction+direction+(cues.length?'\n補助分類器が検出した動作候補 '+cues.join(' ')+'。入力に合う候補を活かしつつ、前後の状況も演じる。':'')},{role:'user',content:text}],
     max_tokens:160,temperature:0.15,chat_template_kwargs:{enable_thinking:false}
    })
    try{
-    return json({intent:explicitBody(text)??compileScore(result.response??result.choices?.[0]?.message?.content),cues,usage:result.usage})
+    const intent=explicitBody(text)??compileScore(result.response??result.choices?.[0]?.message?.content)
+    if(story&&!intent.plan?.includes('-'))return json({intent:story.intent,source:'story',usage:result.usage})
+    return json({intent,cues,usage:result.usage})
    }catch{
+    if(story)return json({intent:story.intent,source:'story',usage:result.usage})
     const reason=result.response?.trim?.()==='none'?'unmatched':'invalid'
     return json({intent:null,reason,usage:result.usage})
    }

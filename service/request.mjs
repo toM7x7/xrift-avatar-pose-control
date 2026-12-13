@@ -1,3 +1,4 @@
+import {storyPlan} from '../planner/story.mjs'
 import {explicitBody} from './explicit-body.mjs'
 import {adjustmentFields} from './controls.mjs'
 import {describe,interpret} from './draft.mjs'
@@ -46,9 +47,12 @@ export function readRequest(text,current,learner){
   const body=explicitBody(value)
   if(body)return {intent:body,source:'direct'}
   const routine=readRoutine(value)
-  if(routine)return routine
+  if(routine?.intent)return routine
   const scene=interpretScene(value)
   if(scene)return scene
+  const story=storyPlan(value)
+  if(story)return story
+  if(routine)return routine
   const reaction=reactionPlan(value)
   if(reaction)return reaction
  }

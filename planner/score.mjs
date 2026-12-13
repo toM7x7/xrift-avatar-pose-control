@@ -12,7 +12,8 @@ dip 屈伸 / sway 左右に揺れる / dance 踊る / wild 激しいダンス / 
 bow お辞儀、collapse 膝から崩れ落ちる、lie 仰向けに寝転がる、dogeza 土下座 はそれぞれ他の動作と同時にせず前後を ; で区切る。
 設定は任意。slow fast 速さ、soft strong 大きさ、wave reach scratch の手は left right both (scratchは片手)、dip sway dance wild jump stomp の回数は 1 2 3。
 次は単体作品専用。組み合わせ不可。crouch しゃがむ / stretch 背伸び / alternate 連打 / push 押す / ride 雲乗り / R09 おはよう / R33 びっくり / R52 二度見 / R56 電池切れ / A41 右手の反乱 / A51 挨拶して人違いに気づき髪を直してごまかす / A71 ステップダンス。
-複数場面の挨拶はwaveを使う。R09などの単体作品に設定や他の動作を追加しない。単純な要求は短く。物語は発端と結末を別々の場面にし、途中経過も示す。小躍りはdance。表現できない動作は近い身振りで演じる。無関係な依頼は none。
+複数場面の挨拶はwaveを使う。R09などの単体作品に設定や他の動作を追加しない。逆転のある話は第一印象、気づき、オチを時系列で演じる。発話や小道具は身振りに置き換える。最後に何が起きたかで最後の反応を決め、落胆と安堵を区別する。例 行列の先で臨時休業を知る → dip soft;shock fast;sad slow
+単純な要求は短く。物語は発端と結末を別々の場面にし、途中経過も示す。小躍りはdance。表現できない動作は近い身振りで演じる。無関係な依頼は none。
 例 喜んで踊ったあと照れる → cheer dance fast;scratch tilt soft
 例 私が優勝？やった！ → shock open;cheer dip strong 2
 例 悔しくて地団駄を踏んでから膝から崩れて土下座 → stomp strong;collapse;dogeza

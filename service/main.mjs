@@ -133,7 +133,8 @@ function adjust(){
    const index=Number(key.slice(4))
    const h=document.createElement('h3')
    h.className='step-title'
-   h.textContent=index+'　'+describe(intent).split('→')[index-1]
+   const beat=draft.mood?.split(' → ')[index-1]
+   h.textContent=index+'　'+(beat?beat+' ｜ ':'')+describe(intent).split('→')[index-1]
    if(!dirty&&show&&generated?.scenes?.[index-1]!=null){
     const jump=document.createElement('button')
     jump.type='button'
@@ -225,6 +226,7 @@ serverButton.onclick=async()=>{
   if(body.reason==='unmatched')reason='AIがこの場面に合う動きを見つけられませんでした。'
   if(!body.intent)throw Error()
   intent=body.intent
+  if(body.source==='story')note='場面の推定から作成　'+describe(intent)
   if(body.source==='scene'&&intent?.motion==='A51')note='人違いに気づき、振った手で髪を直してごまかします。'
   if(intent.motion==='routine'){
    intent=constrainPlan(text,intent)
