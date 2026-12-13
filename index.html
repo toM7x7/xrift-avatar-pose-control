@@ -3,8 +3,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Motion Note ｜ XRift向けVRMA制作</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='11' fill='%23305cf4'/%3E%3Cpath d='M7 24 14 12 18 21 24 12 28 24' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
-  <script type="module" crossorigin src="/xrift-avatar-pose-control/assets/index-DZm_v9lg.js"></script>
-  <link rel="stylesheet" crossorigin href="/xrift-avatar-pose-control/assets/index-BHQDyq6X.css">
+  <script type="module" crossorigin src="/xrift-avatar-pose-control/assets/index-DX9NMlO_.js"></script>
+  <link rel="stylesheet" crossorigin href="/xrift-avatar-pose-control/assets/index-CuT-aFOp.css">
 </head><body>
 <header><div class="bar">
 <strong class="logo"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#305cf4" rx="11"/><path d="M7 24 14 12 18 21 24 12 28 24" stroke="white" stroke-width="3.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>Motion Note</strong>
@@ -36,6 +36,12 @@
 <form id="form">
 <div class="prompt-title"><h1><label for="prompt">どんな動きにする？</label></h1><span id="length">0 / 80</span></div>
 <textarea id="prompt" aria-label="動きの指示" aria-describedby="length" rows="2" placeholder="例　眠そうにおはよう" required></textarea>
+<details id="local-ai"><summary>場面から反応を考える　端末AI</summary>
+<p>「抽選番号を見て目が点」など、上の欄に場面を書いてください。言語モデルと場面の手がかりから、反応を3つ提案します。</p>
+<p>初回は約545 MBを取得します。Wi-Fi推奨。端末のメモリによっては動作しません。文章は外部に送信しません。</p>
+<div><button id="interpret" type="button">端末AIを使う</button> <button type="button" id="release-ai">停止</button></div>
+<small id="interpret-state" role="status">Qwen2.5 0.5B Instruct ・ AI契約不要</small>
+</details>
 <details id="more-samples"><summary>動きの例から試す</summary>
 <p>「おはよう」だけでも作れます。「眠そうにおはよう」で速さを、「クラゲみたいにゆらゆら」で揺れ方を提案します。</p>
 <label for="sample-filter">絞り込み　</label><select id="sample-filter"><option value="featured">おすすめ</option><option value="R">反応</option><option value="A">演技</option><option value="base">基本動作と合成</option></select>
@@ -73,6 +79,7 @@
 <div id="lessons"></div>
 </dialog>
 <dialog id="guide"><form method="dialog"><h2>Motion Note の使い方</h2>
+<p>「端末AIを使う」を押すとモデルを初回取得します。端末AIは20種類の感情や状況を評価し、お手本を提案します。使用中は通常の生成で解釈できなかった場面も補います。「停止」で解放します。ブラウザの保存状況によっては再取得が必要です。<a href="./ai-notices.txt" target="_blank" rel="noopener">使用モデルとライセンス</a></p>
 <p>入力欄には80文字までの日本語を自由に書けます。「ライブで会場を盛り上げる感じ」など、雰囲気からも動きを提案します。未対応の動作が含まれる場合は、生成ボタンの下に理由や作れる部分が表示されます。</p>
 <p>日本語で動きを入力し、生成ボタンを押します。たとえば「右手を上げたまま、ゆっくり左右に揺れる」「左腕を前に、顔は右、激しく上下左右に踊る」。左右はアバターから見た向きです。</p>
 <p>「見せ場で停止」でポーズを止め、撮影方向や時間を調整できます。「写真を保存」は画面のボタンを除いた現在の姿をPNGで保存します。自分のVRMも写真も外部には送信しません。</p>
