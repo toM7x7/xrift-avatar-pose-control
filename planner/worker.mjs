@@ -1,3 +1,4 @@
+import {mistakenGreeting} from './greeting.mjs'
 import {explicitBody} from '../service/explicit-body.mjs'
 import {hints} from './hints.mjs'
 import {DurableObject} from 'cloudflare:workers'
@@ -25,6 +26,7 @@ export default {
   if(req.method!=='POST'||req.headers.get('content-type')!=='application/json'||!req.headers.has('content-length')||Number(req.headers.get('content-length'))>800)return json({},400)
   const text=(await req.json().catch(()=>null))?.text
   if(typeof text!=='string'||!text.trim()||text.length>80||/[\x00-\x08]/.test(text))return json({},400)
+  if(mistakenGreeting(text))return json({intent:{motion:'A51'},source:'scene'})
   try{
    if(!await env.BUDGET.getByName('global').take())return json({},429)
    const cues=hints(text)
@@ -34,7 +36,10 @@ export default {
    })
    try{
     return json({intent:explicitBody(text)??compileScore(result.response??result.choices?.[0]?.message?.content),cues,usage:result.usage})
-   }catch{return json({reason:'invalid',usage:result.usage},422)}
+   }catch{
+    const reason=result.response?.trim?.()==='none'?'unmatched':'invalid'
+    return json({intent:null,reason,usage:result.usage})
+   }
   }catch{return json({},503)}
  }
 }

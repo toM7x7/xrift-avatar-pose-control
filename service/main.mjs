@@ -212,31 +212,43 @@ serverButton.onclick=async()=>{
  controls()
  serverButton.textContent='演出を考えています…'
  status('日本語から場面と動作の順番を考えています…')
- let intent
+ let intent,note,reason='サーバーに接続できませんでした。'
  try{
   const res=await fetch('https://motion-note-planner.tomohaya-falcon-aramaki.workers.dev/plan',{
    method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',
    referrerPolicy:'no-referrer',body:JSON.stringify({text}),signal:controller.signal
   })
-  if(res.status===429)throw Error('本日の枠を使い切ったか、リクエストが続いています。')
-  if(!res.ok)throw Error('AIの演出を組み立てられませんでした。')
-  intent=(await res.json()).intent
+  reason=res.status===429?'本日の枠を使い切ったか、リクエストが続いています。':
+   res.status>=500?'AIサーバーを利用できません。':'AIの案を振付に変換できませんでした。'
+  if(!res.ok)throw Error()
+  const body=await res.json()
+  if(body.reason==='unmatched')reason='AIがこの場面に合う動きを見つけられませんでした。'
+  if(!body.intent)throw Error()
+  intent=body.intent
+  if(body.source==='scene'&&intent?.motion==='A51')note='人違いに気づき、振った手で髪を直してごまかします。'
   if(intent.motion==='routine'){
    intent=constrainPlan(text,intent)
   }
   else if(!Object.hasOwn(names,intent.motion)||Object.keys(intent).length!==1)throw Error()
- }catch(e){
-  if(planning===controller){
-   status('AIの演出を取得できませんでした。',true)
-   feedback((e.message?.startsWith('本日')?e.message:'サーバーの応答を確認できません。')+'「モーションを生成」で端末内の生成を試せます。')
+ }catch{
+  if(planning!==controller||text!==prompt.value.trim())return
+  if(controller.signal.aborted)reason='AIの応答が時間内に届きませんでした。'
+  edit()
+  if(!draft?.intent||draft.choices){
+   status(reason,true)
+   const options=draft?.choices?{message:draft.error,choices:draft.choices}:requestOptions(text,generated?.intent,lessons)
+   offerAlternatives({message:reason+options.message,choices:options.choices})
+   return
   }
-  return
+  draft.note=reason+' 通常生成で作成　'+(draft.mood||describe(draft.intent))
+  adjust()
+  return generate()
  }finally{
   clearTimeout(timer)
   if(planning===controller){planning=null;serverButton.textContent='AIで演出する';controls()}
  }
  if(controller.signal.aborted||text!==prompt.value.trim())return
- draft={text,intent,note:'AIの演出案　'+describe(intent),source:'direct'}
+ draft={text,intent,note:note??'AIの演出案　'+describe(intent),source:'direct'}
  adjust()
  await generate()
 }

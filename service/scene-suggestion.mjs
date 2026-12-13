@@ -1,8 +1,10 @@
+import {mistakenGreeting} from '../planner/greeting.mjs'
 import {learnedNames} from '../src/authoring/dynamic-intent.mjs'
 
 // Only consume a complete scene. Unmatched clauses (especially negative,
 // multi-part or body-specific requests) belong to the regular request parser.
 const scenes=[
+ [{test:mistakenGreeting},'A51','人違いに気づき、振った手で髪を直してごまかします'],
  [/^(?:(?:おっ?はよ(?:う|っ|[ー〜~]+)?|お早う)(?:ございます)?|(?:朝|寝起き)のご?(?:挨拶|あいさつ))$/,'R09','朝の挨拶に、伸びと手振りを合わせます'],
  [/^(?:こんにちは|こんばんは|こんちは|やあ|やっほ[ー〜~]+|友達に挨拶)$/,'R01','相手に気づいてもらえるよう、高い位置で手を振ります'],
  [/^(?:じゃあ?ね|また(?:明日|あした|今度)|さよ(?:う)?なら(?:[、,]?またね)?|お別れの挨拶)$/,'R06','別れ際に、もう一度小さく手を振ります'],
