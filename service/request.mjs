@@ -9,6 +9,7 @@ import {socialNames,socialCues} from '../src/authoring/social-intent.mjs'
 import {dynamicNames,dynamicCues} from '../src/authoring/dynamic-intent.mjs'
 import {exerciseSuggestion} from './exercise-suggestion.mjs'
 
+import {suggestMaster} from './master-suggestion.mjs'
 import {readRoutine} from './routine-language.mjs'
 export function prioritize(intent,text,suggested=false){
  const keys=[]
@@ -34,6 +35,11 @@ export function prioritize(intent,text,suggested=false){
 export function readRequest(text,current,learner){
  const value=text.normalize('NFKC').trim()
  if(value.length<=80&&learner?.lookup(value)!=='reject'){
+  // Step-touch is one dance, not two competing lower-body layers.
+  if(/ステップ(?:を踏み|し)ながら踊/.test(value)){
+   const step=suggestMaster(value)
+   if(step?.motion==='A71')return {intent:step,source:'suggestion'}
+  }
   const routine=readRoutine(value)
   if(routine)return routine
  }
@@ -43,6 +49,10 @@ export function readRequest(text,current,learner){
   describe(intent)
   return {intent,source:'direct'}
  }catch(e){
+  if(!value.startsWith('合成')&&learner?.lookup(value)!=='reject'){
+   const learned=suggestMaster(value)
+   if(learned)return {intent:learned,source:'suggestion'}
+  }
   if(e.message.startsWith('未対応の表現')&&!value.startsWith('合成')){
    const exercise=exerciseSuggestion(value,learner)
    if(exercise)return exercise

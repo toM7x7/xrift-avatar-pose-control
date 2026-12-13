@@ -1,3 +1,4 @@
+import {learnedPeak} from '../src/authoring/dynamic-intent.mjs'
 import {parseMotion,makeMotion} from '../src/authoring/motion-intent.mjs'
 import {bakeVrma} from '../src/authoring/bake-vrma.mjs'
 import {reviewLoop} from '../src/authoring/review-loop.mjs'
@@ -13,7 +14,7 @@ self.onmessage=({data})=>{
   const bytes=bakeVrma(clip)
   const {duration:seconds,sway,breath,gait}=clip.idle
   const first=clip.idle.routine?.[0]
-  const peak=first?first.length*(first.beats===2&&first.row.includes('dip')?.25:.5):clip.idle.exercise?seconds*clip.idle.exercise.peak:
+  const peak=clip.idle.learned?seconds*learnedPeak[intent.motion]:first?first.length*(first.beats===2&&first.row.includes('dip')?.25:.5):clip.idle.exercise?seconds*clip.idle.exercise.peak:
    gait?seconds*.375:intent.motion==='wave'?sway.period/4:breath.period*breath.inhaleShare
   self.postMessage({intent,bytes,id:clip.id,seconds,peak,scores:bodies.map(b=>b.score),issues},[bytes.buffer])
  }catch(e){self.postMessage({error:e.message})}

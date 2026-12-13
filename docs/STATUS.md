@@ -1,5 +1,9 @@
 # 初期版とN02/U02実験の状態
 
+## お手本の制作 — 2026-12-13
+
+[初回12本中8本を学習](experiments/masters-2026-12-13.md)。合成骨格・ローカル実VRM・VRMA読戻しまで。XRift実機は未確認。
+
 ## Motion Note の運動学習 — 2026-12-12
 
 [Colab時系列モデル](experiments/trajectory-colab-2026-12-12.md)で4種類の振付を生成。32条件の骨格とVRMA検証は警告・失敗0。合成教材の補間が対象。

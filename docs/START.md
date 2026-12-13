@@ -1,5 +1,7 @@
 # ポーズラボの入口
 
+[初回12本の採否・学習・再現](experiments/masters-2026-12-13.md) ｜ [お手本候補180案と制作・監査の手順](plans/motion-library-120.md)（企画段階）
+
 [日本語で同時・連続動作を作る](experiments/routine-2026-12-13.md)
 
 Node 22以上。初回は `npm ci`。画面は `npm run dev`（通常5228、別ポートなら末尾に `-- --port 5231`）。手元のVRMは画面で選ぶ。

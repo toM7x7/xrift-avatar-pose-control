@@ -189,3 +189,9 @@ test('routine scenes share browser controls and a reusable link',async()=>{
  const preview=await read('motion_preview',result.draft)
  assert.equal(decodeDraft(new URL(preview.preview).hash),describe(result.draft))
 })
+test('learned step dance and its pace use the same link in MCP and browser',async()=>{
+ const {draft}=await read('motion_suggest',{text:'左右にステップを踏んでダンスしたい'})
+ assert.equal(draft.motion,'A71')
+ const result=await read('motion_adjust',{draft,changes:{pace:'slow'}})
+ assert.equal(decodeDraft(new URL(result.preview).hash),'ゆっくりステップダンス')
+})

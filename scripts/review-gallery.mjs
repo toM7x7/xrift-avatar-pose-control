@@ -7,6 +7,7 @@ import {join,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {AnimationMixer,Line3,LoopOnce,Vector3} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {makeMaster} from '../src/authoring/masters.mjs'
 import {makeMotion} from '../src/authoring/motion-intent.mjs'
 import {reviewLoop} from '../src/authoring/review-loop.mjs'
 import {bakeVrma} from '../src/authoring/bake-vrma.mjs'
@@ -82,7 +83,7 @@ function readBack(file,spec){
 }
 
 async function measure({id,intent},tmp){
- const clip=makeMotion(intent)
+ const clip=intent.motion==='teacher'?makeMaster(intent.id):makeMotion(intent)
  const {out:{bodies},failed}=reviewLoop(clip)
  const bytes=bakeVrma(clip)
  const file=id+'.vrma',spec=join(tmp,'clip.json'),draft=join(tmp,'draft.vrma')

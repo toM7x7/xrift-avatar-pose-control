@@ -2,9 +2,15 @@ export const exerciseNames={
  stretch:'伸び体操',swing:'腕振り体操',sidebend:'側屈',fold:'前屈体操',hoist:'大玉を掲げる',
  push:'両手の押し出し',alternate:'交互の腕出し',ride:'雲乗り'
 }
-export const dynamicNames={dance:'ダンス',vertical:'上下に揺れる',lateral:'左右に揺れる',dogeza:'土下座',...exerciseNames}
+export const learnedNames={
+ R01:'やっほー',R06:'またね',R11:'一度うなずく',R12:'二度うなずく',
+ R51:'フリーズ',R52:'二度見',A22:'縦ノリ',A71:'ステップダンス'
+}
+export const learnedPeak={R01:.3125,R06:.81,R11:.36,R12:.65,R51:.35,R52:.64,A22:.375,A71:.5625}
+export const dynamicNames={...learnedNames,dance:'ダンス',vertical:'上下に揺れる',lateral:'左右に揺れる',dogeza:'土下座',...exerciseNames}
 const moving=['intensity','pace','arms']
 export const dynamicFields={
+ ...Object.fromEntries(Object.keys(learnedNames).map(k=>[k,['pace']])),
  dance:moving,vertical:moving,lateral:moving,dogeza:['depth','pace','headroom'],
  ...Object.fromEntries(Object.keys(exerciseNames).map(k=>[k,['intensity','pace']])),
  alternate:['intensity','pace','side']
@@ -51,6 +57,12 @@ const exercisePhrases={
 // Recognize only complete requests. Leave unfamiliar wording to the language
 // model, which must offer a candidate for confirmation before generation.
 export function parseDynamicMotion(text){
+ if(text==='うん')return {motion:'R11'}
+ const named=text.match(/^(ゆっくり|速く)?(.+)$/)
+ if(named){
+  const motion=Object.keys(learnedNames).find(id=>learnedNames[id]===named[2])
+  if(motion)return {motion,...(named[1]&&{pace:named[1]==='速く'?'fast':'slow'})}
+ }
  const exercise=hasExercise(text)
  if(!exercise&&!/踊|ダンス|上下|左右|[縦横]揺れ|土下座/.test(text))return null
  let phrase=text.replace(/^その場で/,'').replace(/[!?]+$/,'')

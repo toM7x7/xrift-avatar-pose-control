@@ -11,6 +11,11 @@ import {dogezaWeight,sampleDogeza} from './dogeza.mjs'
 import {applyTrajectory,predictTrajectory} from './trajectory.mjs'
 import {sampleExercise} from './item-motion.mjs'
 import {sampleRoutine} from './routine.mjs'
+import {sampleComic} from './master-comic.mjs'
+import {sampleDance} from './master-dance.mjs'
+import {sampleFloor} from './master-floor.mjs'
+import {sampleGreeting} from './master-greeting.mjs'
+import {sampleLearned} from './learned-master.mjs'
 export {mergeKey}
 
 const TAU=Math.PI*2
@@ -79,6 +84,14 @@ function addDelta(target,a,b,w){
 
 /** Solver frame of the idle at loop time t (seconds). */
 export function sampleIdle(clip,info,t){
+ if(clip.idle.learned)return sampleLearned(clip,info,t)
+ // Production Motion Note includes learned tracks, never the trial choreographies.
+ if(typeof __MOTION_NOTE_ONLY__==='undefined'){
+  if(clip.idle.masterGreeting)return sampleGreeting(clip,info,t)
+  if(clip.idle.masterComic)return sampleComic(clip,info,t)
+  if(clip.idle.masterDance)return sampleDance(clip,info,t)
+  if(clip.idle.masterFloor)return sampleFloor(clip,info,t)
+ }
  if(clip.idle.gait)return sampleGait(clip,info,t)
  const k=idleKeys(clip,info),w=idleWeights(clip,t)
  if(clip.idle.routine)return sampleRoutine(clip.idle.routine,k.base,w,info)

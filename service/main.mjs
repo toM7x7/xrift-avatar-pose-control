@@ -1,3 +1,4 @@
+import {learnedNames} from '../src/authoring/dynamic-intent.mjs'
 import {preview} from './preview.mjs'
 import {names,describe,decodeDraft,encodeDraft} from './draft.mjs'
 import {applyChanges} from './controls.mjs'
@@ -60,6 +61,14 @@ function controls(){
  for(const b of document.querySelectorAll('#options button,#options input,#samples button'))b.disabled=busy||composing
 }
 const tips={
+ R01:'遠くの人に届くよう、右手を高く振ります。',
+ R06:'別れ際に、下げかけた手をもう一度上げます。',
+ R11:'肩は静かに保ち、首だけで小さく一度うなずきます。',
+ R12:'少し前のめりに、二度目を深くうなずきます。',
+ R51:'手振りの途中で二度止まります。通信が途切れたふりをする演技です。',
+ R52:'顔だけで一度、次は肩ごと振り返ります。',
+ A22:'膝を四度沈め、偶数拍で肘を引きます。',
+ A71:'左右に踏んで足を寄せ、後半は腕を高く上げます。足元が見える角度でもご確認ください。',
  routine:'各場面は上から順に再生します。＋は同時に動かす部位です。',
  compose:'「動き方」で上体と腕の軌道を変えられます。動かしたい腕を「連動」にしてください。',
  dance:'左右に重心を移しながら4拍で踊ります。振り幅と速さは別々に変えられます。',
@@ -262,7 +271,7 @@ for(const [motion,name] of Object.entries({
  stretch:'伸び',swing:'腕振り',sidebend:'側屈',fold:'前屈',hoist:'大玉上げ',
  push:'両手で押す',alternate:'連弾',ride:'雲乗り',
  wave:'手を振る',bow:'お辞儀',present:'案内',welcome:'迎える',cheer:'バンザイ',
- standing:'立ち待機',crouch:'しゃがみ',walk:'忍び足',bounce:'屈伸'
+ standing:'立ち待機',crouch:'しゃがみ',walk:'忍び足',bounce:'屈伸',...learnedNames
 })){
  const text=motion==='routine'?'両手を振りながら屈伸して、最後にお辞儀':motion==='compose'?example:motion==='bounce'?'ゆっくり2回屈伸':names[motion]
  const b=document.createElement('button')

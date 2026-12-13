@@ -146,7 +146,7 @@ export function preview($){
   bind(actor,anim);t=0;peakTime=peak;motion=intent.motion
   if(compare)seek(peakTime)
   else pause(false)
-  raised=['cheer','wave','stretch','sidebend','hoist'].includes(intent.motion)||intent.leftArm==='up'||intent.rightArm==='up'
+  raised=['R01','R06','R51','A71','cheer','wave','stretch','sidebend','hoist'].includes(intent.motion)||intent.leftArm==='up'||intent.rightArm==='up'
   if($('views').querySelector('[aria-pressed="true"]'))view(angle)
   if(!$('file').disabled)$('choose').disabled=false
  }

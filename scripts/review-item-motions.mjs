@@ -1,4 +1,4 @@
-// node scripts/review-item-motions.mjs [stretch swing sidebend fold hoist push alternate ride]
+// node scripts/review-item-motions.mjs [stretch swing sidebend fold hoist push alternate ride] or routine / teachers / learned
 // Synthetic fixtures only. Each selected exercise gets a full 3 x 3 sweep.
 import {spawnSync} from 'node:child_process'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
@@ -7,6 +7,8 @@ import {fileURLToPath} from 'node:url'
 import {Scene} from 'three'
 import {createDetailedPoseFixture} from '../src/vendor/detailed-fixture.mjs'
 import {inspectHumanoidRigs,prepareRig} from '../src/vendor/render-pose.mjs'
+import {masters,makeMaster} from '../src/authoring/masters.mjs'
+import {dogezaContact} from '../src/authoring/dogeza-contact.mjs'
 import {makeMotion} from '../src/authoring/motion-intent.mjs'
 import {authoringRig} from '../src/authoring/rig.mjs'
 import {applyAuthoredPose} from '../src/authoring/solve.mjs'
@@ -16,9 +18,18 @@ import {evaluateTimeline} from '../src/authoring/quality.mjs'
 const motions=['stretch','swing','sidebend','fold','hoist','push','alternate','ride']
 const selected=[...new Set(process.argv.slice(2))]
 const mix=selected.length===1&&selected[0]==='routine'
-if(!mix&&selected.some(m=>!motions.includes(m)))throw Error('Choose from '+motions.join(', '))
+const teachers=selected.length===1&&selected[0]==='teachers'
+const learned=selected.length===1&&selected[0]==='learned'
+if(!mix&&!teachers&&!learned&&selected.some(m=>!motions.includes(m)))throw Error('Choose from '+motions.join(', '))
 const inputs=[]
-if(mix){
+if(learned){
+ const {learnedNames}=await import('../src/authoring/dynamic-intent.mjs')
+ for(const motion of Object.keys(learnedNames)){
+  for(const pace of [undefined,'slow','fast'])inputs.push({id:motion+(pace?'-'+pace:''),intent:{motion,pace}})
+ }
+}else if(teachers){
+ for(const id of Object.keys(masters))inputs.push({id,intent:{motion:'teacher',id}})
+}else if(mix){
  for(const [i,plan] of ['wave.dip-bow','dip.wave-scratch','dance.cheer-bow','sway.open-nod','reach.tilt-dip'].entries()){
   for(const [speed,size] of [['fast','strong'],['normal','normal'],['slow','soft']]){
    const intent={motion:'routine',plan,...(i<2&&{hand1:'both'}),...(i===4&&{hand1:'right'})}
@@ -47,19 +58,24 @@ if(results.length!==inputs.length||results.some((r,i)=>r.id!==inputs[i].id))thro
 
 const fps=240
 function inspect(intent){
- const clip=makeMotion(intent),scene=new Scene(),fixture=createDetailedPoseFixture()
+ const clip=teachers?makeMaster(intent.id):makeMotion(intent),scene=new Scene(),fixture=createDetailedPoseFixture()
  try{
   scene.add(fixture.mesh)
   scene.updateMatrixWorld(true)
   const rig=prepareRig(inspectHumanoidRigs(scene)[0]),info=authoringRig(rig),state={}
   // Run past the seam to measure the first two transitions on the next lap.
-  const {score,verdicts,maxSpeed,maxSpeedStep,maxSlide}=evaluateTimeline(rig,clip,{
+  const contact=clip.idle.dogeza?dogezaContact(rig):null
+  const evaluation=evaluateTimeline(rig,clip,{
    fps,total:clip.idle.duration+2/fps,hostPose:()=>fixture.idle(0),
    solve(t){
     const frame=sampleIdle(clip,info,t)
-    return {frame,result:applyAuthoredPose(rig,frame,{headMode:'body',state})}
+    const result=applyAuthoredPose(rig,frame,{headMode:'body',state})
+    contact?.measure(frame,result,t)
+    return {frame,result}
    }
   })
+  contact?.report(evaluation)
+  const {score,verdicts,maxSpeed,maxSpeedStep,maxSlide}=evaluation
   return {score,verdicts,maxSpeed,maxSpeedStep,maxSlide}
  }finally{fixture.dispose()}
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## お手本からの学習 — 2026-12-13
+
+- [12本の制作・監査とColab学習](docs/experiments/masters-2026-12-13.md)。採用8本を Motion Note、MCP、VRMA書き出しに追加。二度見、フリーズ、ステップダンスなどを速度別に再生。
+
 ## 動作の組み合わせ — 2026-12-13
 
 - [同時動作と最大3場面の連続動作](docs/experiments/routine-2026-12-13.md)を、Motion Note と MCP で場面ごとに調整し、1本のVRMAに保存。

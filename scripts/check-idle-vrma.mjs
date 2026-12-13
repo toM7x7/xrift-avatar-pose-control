@@ -14,6 +14,7 @@ import {authoringRig} from '../src/authoring/rig.mjs'
 import {applyAuthoredPose} from '../src/authoring/solve.mjs'
 import {sampleIdle} from '../src/authoring/idle.mjs'
 import {footAt,gaitParams} from '../src/authoring/gait.mjs'
+import {danceStep} from '../src/authoring/master-dance.mjs'
 
 const args=process.argv.slice(2)
 const file=args.find(a=>a.endsWith('.vrma'))??'exports/vrma/standing_idle.vrma'
@@ -50,6 +51,7 @@ const rig=prepareRig(inspectHumanoidRigs(A.scene)[0]),info=authoringRig(rig)
 const POINTS=['leftHand','rightHand','leftFoot','rightFoot','head','leftLowerArm','rightLowerArm','leftIndexDistal','rightLittleDistal','hips']
 const D=clipSpec.idle.duration,fps=clipSpec.idle.fps??30,N=Math.round(D*fps)
 const gait=clipSpec.idle.gait?gaitParams(clipSpec):null
+const stepTouch=clipSpec.idle.masterDance==='A71'
 const report={duration:A.clip.duration,tracks:A.clip.tracks.length,shapes:{}}
 const json=args.includes('--json')
 const log=(...args)=>{if(!json)console.log(...args)}
@@ -82,7 +84,16 @@ for(const [label,shape] of Object.entries(SHAPES)){
   B.at(i===steps?B.clip.duration:t)
   const fp=sole()
   soles.push(...fp.map(p=>p.y))
-  if(!gait)slide.push(Math.max(...fp.map((p,j)=>Math.hypot(p.x-feet0[j].x,p.z-feet0[j].z)*1000)))
+  if(stepTouch){
+   // Contact windows come from the authored score, never inferred from drift.
+   // Both ankles are flat in stance. Track each one from its own touchdown.
+   const step=danceStep(8*i/steps)
+   for(const [j,side] of ['left','right'].entries()){
+    if(step[side].lift>.0005){planted[j]=null;continue}
+    planted[j]??=fp[j]
+    slide.push(fp[j].distanceTo(planted[j])*1000)
+   }
+  }else if(!gait)slide.push(Math.max(...fp.map((p,j)=>Math.hypot(p.x-feet0[j].x,p.z-feet0[j].z)*1000)))
   else for(const [j,name] of ['leftToes','rightToes'].entries()){
    if(footAt(i/steps+j*.5,gait,D).phase!=='stance'){planted[j]=null;continue}
    const toe=B.P(name)
