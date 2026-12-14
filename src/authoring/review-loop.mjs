@@ -10,7 +10,7 @@ import {sceneContact} from './scene-contact.mjs'
 import {floorMoves} from './body-scenes.mjs'
 import {dogezaContact} from './dogeza-contact.mjs'
 
-export function reviewLoop(clip,log=null){
+export function reviewLoop(clip,log=null,observeStandard=null){
  const errors=idleLoopErrors(clip)
  if(errors.length)throw new Error(errors.join('\n'))
  const out={clip:{id:clip.id,version:clip.version},bodies:{}}
@@ -24,6 +24,7 @@ export function reviewLoop(clip,log=null){
   const solve=t=>{
    const frame=sampleIdle(clip,info,t)
    const result=applyAuthoredPose(rig,frame,{headMode:'body',state,...(speed?{origin:[0,0,speed*t]}:{})})
+   if(scale===1&&observeStandard)observeStandard(t,rig)
    contact?.measure(frame,result,t)
    return {frame,result}
   }

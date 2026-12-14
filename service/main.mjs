@@ -1,3 +1,4 @@
+import {criticBrief} from './critic-brief.mjs'
 import {localPlan} from '../planner/local-plan.mjs'
 import {negativeMessage} from '../planner/text-guard.mjs'
 import labels from '../src/authoring/learned-labels.json' with {type:'json'}
@@ -27,7 +28,7 @@ function status(text,error=false){
  $('status').classList.toggle('error',error)
  $('status').textContent=text
 }
-function compile(intent){
+function compile(intent,brief){
  return new Promise((resolve,reject)=>{
   const reset=message=>{
    clearTimeout(timer)
@@ -48,7 +49,7 @@ function compile(intent){
     else reset('生成結果を受け取れませんでした。もう一度お試しください')
    }
    worker.onerror=worker.onmessageerror=()=>reset('生成に失敗しました。もう一度お試しください')
-   worker.postMessage(intent)
+   worker.postMessage(brief?{type:'review',intent,brief}:intent)
   }catch{reset('生成処理を開始できませんでした。もう一度お試しください')}
  })
 }
@@ -61,6 +62,8 @@ function controls(){
  $('teach').disabled=!!planning||busy
  $('undo').disabled=!!planning||busy||!(dirty?generated:previous.length)
  $('undo').textContent=dirty&&generated?'入力を戻す':'元に戻す'
+ $('critic-demo').disabled=busy||!!planning||composing
+ $('compare-cut').disabled=busy||!!planning||dirty
  $('save').disabled=!!planning||busy||dirty||!generated
  $('photo').disabled=$('peak').disabled=!show||$('save').disabled
  for(const b of $('samples').children)b.setAttribute('aria-pressed',b.dataset.motion===draft?.intent?.motion)
@@ -113,7 +116,31 @@ const editor=sceneEditor($('body-editor'),intent=>{
  adjust()
  generate()
 })
+function renderCritique(){
+ const c=draft?.comparison
+ const box=$('critique')
+ box.hidden=!c
+ if(!c)return
+ $('compare-cut').hidden=!c.changed
+ if(!c.changed){
+  $('critique-text').textContent=c.checked?'批評AIが骨格の動きをお手本と比較しました。初稿を維持しました。':'比較できるお手本がないため、初稿を維持しました。'
+  return
+ }
+ const from=describe(c.original).split('→')[c.index]
+ const to=describe(c.revised).split('→')[c.index]
+ const why=c.reading?'は「'+c.reading+'」に近い動きでした。':'を見直しました。'
+ $('critique-text').textContent='批評AI　'+(c.index+1)+'場面目'+why+'「'+c.title+'」が伝わるように「'+from+'」から「'+to+'」に変更し、3体格で再検査しました。'
+ $('compare-cut').textContent=c.showOriginal?'修正版を再生':'初稿を再生'
+}
+$('compare-cut').onclick=()=>{
+ if(busy||planning||dirty||!draft.comparison?.changed)return
+ const comparison={...draft.comparison,showOriginal:!draft.comparison.showOriginal}
+ const intent=comparison.showOriginal?comparison.original:comparison.revised
+ draft={intent,text:draft.text,source:'direct',comparison,note:(comparison.showOriginal?'初稿　':'修正版　')+describe(intent)}
+ generate()
+}
 function adjust(){
+ renderCritique()
  const {intent,source,error}=draft
  editor.update(intent)
  const suggested=source==='suggestion'
@@ -156,9 +183,9 @@ function adjust(){
   const change=value=>{
    const next=applyChanges(intent,{[key]:value})
    if(suggested&&dirty){
-    draft={...draft,intent:next};adjust();controls()
+    draft={...draft,intent:next,review:false};adjust();controls()
    }else{
-    draft={...draft,intent:next,source:'direct',example:false,note:draft.note?.startsWith('AIの演出案')?'AIの演出案　'+describe(next):draft.note}
+    draft={...draft,intent:next,comparison:null,review:false,source:'direct',example:false,note:draft.comparison?'調整後　'+describe(next):draft.note?.startsWith('AIの演出案')?'AIの演出案　'+describe(next):draft.note}
     generate()
    }
   }
@@ -265,7 +292,7 @@ serverButton.onclick=async()=>{
   if(planning===controller){planning=null;serverButton.textContent='AIで演出する';controls()}
  }
  if(controller.signal.aborted||text!==prompt.value.trim())return
- draft={text,intent,note:note??'AIの演出案　'+describe(intent),source:'direct'}
+ draft={text,intent,review:true,note:note??'AIの演出案　'+describe(intent),source:'direct'}
  adjust()
  await generate()
 }
@@ -298,6 +325,7 @@ function edit(fromLink=false){
  const text=prompt.value
  draft=text.length>80?{text,error:'80文字以内で入力してください。'}:
   {...readRequest(text,generated?.intent,lessons),text}
+ if(draft.roles)draft.review=true
  if(draft.mood)draft.note='雰囲気からの提案　'+draft.mood
  if(!fromLink&&draft.intent?.motion==='dogeza'&&show?.largeHead&&draft.intent.headroom==null&&
     !/余裕を戻|標準/.test(text)){
@@ -316,7 +344,7 @@ function showResult(){
  cancelPlan()
  hideFeedback()
  dirty=false
- draft={intent:generated.intent,text:generated.text,note:generated.note,mood:generated.mood,source:'direct'}
+ draft={intent:generated.intent,comparison:generated.comparison,text:generated.text,note:generated.note,mood:generated.mood,source:'direct'}
  prompt.value=generated.text
  adjust();ready();controls()
 }
@@ -337,7 +365,9 @@ async function generate(undo=false){
  const last=generated?.intent
  try{
   const request=describe(requestDraft.intent)
-  const result=await compile(requestDraft.intent)
+  const brief=requestDraft.review&&requestDraft.intent.motion==='routine'?criticBrief(requestDraft.text):null
+  if(brief)status('初稿を作り、批評AIが骨格の動きを比較しています…')
+  const result=await compile(requestDraft.intent,brief)
   if(draft!==requestDraft&&generated)return
   if(show){
    try{await show.load(result)}catch{disablePreview()}
@@ -347,7 +377,9 @@ async function generate(undo=false){
    previous.push({intent:last,text:generated.text,note:generated.note,mood:generated.mood})
    if(previous.length>20)previous.shift()
   }
-  generated={...result,text:requestDraft.text,note:requestDraft.note,mood:requestDraft.mood}
+  const comparison=result.critic?{...result.critic,revised:result.intent}:requestDraft.comparison
+  const note=result.critic?.changed?'修正版　'+describe(result.intent):requestDraft.note
+  generated={...result,comparison,text:requestDraft.text,note,mood:requestDraft.mood}
   // The preview can finish loading after the user has started another
   // sentence. Never put the previous sentence back into an active IME.
   if(draft!==requestDraft)return
@@ -457,9 +489,20 @@ $('photo').onclick=async()=>{
  }catch{$('local').textContent='写真の書き出しに失敗しました。'}
 }
 notebook($,lessons,()=>{if(dirty)edit()},download)
+// The saved director response is a fixture. Critique and baking run live.
+function loadCriticDemo(){
+ const text='ドヤ顔でステージに立ったらズボンの値札を見られた'
+ prompt.value=text
+ const intent={motion:'routine',rate2:'fast',rate3:'slow',plan:'open.proud-shock-sad'}
+ draft={text,intent,review:true,source:'direct',example:true,note:'保存したAIの初稿を端末内で批評します。'}
+ adjust()
+ return generate()
+}
+$('critic-demo').onclick=loadCriticDemo
 function loadLink(){
  if(composing)return
  try{
+  if(location.hash==='#critic-demo')return loadCriticDemo()
   if(location.hash.startsWith('#v=1&motion=routine&')){
    const text=decodeDraft(location.hash)
    const {v,...intent}=Object.fromEntries(new URLSearchParams(location.hash.slice(1)))

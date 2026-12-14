@@ -45,9 +45,9 @@ export function storyPlan(text){
  if(steps.length===2&&/と思ったら|のに|たら|まさか|直後|実は|ところが/.test(s)
   &&['pride','triumph','hope','dance','greet','offer'].includes(a.id)
   &&['shy','down','floor','apology','angry'].includes(b.id)){
-  steps.splice(1,0,{title:'気づく',score:'shock fast soft'})
+  steps.splice(1,0,{id:'notice',title:'気づく',score:'shock fast soft'})
  }
  if(steps.every(x=>['jump','dance','offer','greet','thanks','apology','rest'].includes(x.id)))return
  const score=steps.map(x=>x.score).join(';')
- return {intent:parseScore(score),score,mood:steps.map(x=>x.title).join(' → '),source:'suggestion'}
+ return {intent:parseScore(score),score,roles:steps.map(x=>x.id),mood:steps.map(x=>x.title).join(' → '),source:'suggestion'}
 }
