@@ -4,8 +4,8 @@
 <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:">
 <title>Motion Note ｜ XRift向けVRMA制作</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='11' fill='%23305cf4'/%3E%3Cpath d='M7 24 14 12 18 21 24 12 28 24' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
-  <script type="module" crossorigin src="/xrift-avatar-pose-control/assets/index-CR05AyzJ.js"></script>
-  <link rel="stylesheet" crossorigin href="/xrift-avatar-pose-control/assets/index-D4ELesYA.css">
+  <script type="module" crossorigin src="/xrift-avatar-pose-control/assets/index-DG3oMoXz.js"></script>
+  <link rel="stylesheet" crossorigin href="/xrift-avatar-pose-control/assets/index-BNqgYvlm.css">
 </head><body>
 <header><div class="bar">
 <strong class="logo"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#305cf4" rx="11"/><path d="M7 24 14 12 18 21 24 12 28 24" stroke="white" stroke-width="3.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>Motion Note</strong>
@@ -35,10 +35,10 @@
 </section>
 <section class="right">
 <form id="form">
-<div class="prompt-title"><h1><label for="prompt">どんな動きを作りたい？</label></h1><span id="length">0 / 80</span></div>
-<textarea id="prompt" aria-label="動きの指示" aria-describedby="length" rows="2" placeholder="例　親友が「元気？」って手を振りながら来た" required></textarea>
-<div id="starter" class="quick"><button type="button" data-text="ジャンプ">ジャンプ</button><button type="button" data-text="親友が元気？って手を振りながら来た">駆け寄って挨拶</button><button type="button" data-text="両手で溜めて波動を放つ">溜めて放つ</button></div>
-<small id="local-info">一言から作れます。入力文やVRMは端末から送信しません。</small>
+<div class="prompt-title"><h1><label for="prompt">どんな動きにする？</label></h1><span id="length">0 / 80</span></div>
+<textarea id="prompt" aria-label="動きの指示" aria-describedby="length" rows="2" placeholder="例　うれしいけど、素直に喜ぶのは照れくさい" required></textarea>
+<div id="starter" class="quick"><button type="button" data-text="なんかムカつく感じの喜び方を作って">ちょっとウザい喜び方</button><button type="button" data-text="ジャンプ">ジャンプ</button><button type="button" data-text="親友が元気？って手を振りながら来た">駆け寄って挨拶</button><button type="button" data-text="両手で溜めて波動を放つ">溜めて放つ</button></div>
+<small id="local-info">気持ちや場面も一言から。入力文やVRMは端末から送信しません。</small>
 <details id="body-tools"><summary>全身の動きをつなぐ</summary>
 <fieldset id="body-editor"><legend>場面を選ぶ</legend></fieldset>
 </details>
@@ -56,6 +56,10 @@
 </form>
 <section id="edit">
 <div class="title"><h2 id="name">動きの調整</h2><span id="source" hidden></span><button id="undo" disabled>元に戻す</button></div>
+<div id="proposals" hidden>
+<span>AIの演技案</span>
+<div id="takes" role="group" aria-label="演技案を選ぶ"></div>
+</div>
 <p id="hint" aria-live="polite"></p>
 <form id="consult" hidden>
 <label for="follow">AIに相談　この動きをどう変える？</label>
@@ -100,6 +104,8 @@
 <p>「ゆっくり背伸び」「両腕を振りながら膝を曲げ伸ばし」「左右に脇腹を伸ばす」「大きく前屈」「両手で大玉を掲げる」は、振り幅と速さを調整できます。大玉は動作のみで、玉のモデルは含まれません。</p>
 <p>「深くゆっくり土下座」は膝をついたところから始まります。VRMを選んでから土下座を指定すると、頭が大きい場合は「頭の余裕」を「多め」にします。保存した設定リンクはそのまま再生します。横から床との重なりを確認してください。ジャンプ、回転にはまだ対応していません。</p>
 <p>「両手を振りながら屈伸して、最後にお辞儀」のように、手振り・バンザイ・腕を広げる・手を前に出す・頭をかく・うなずき・首かしげ・屈伸・左右揺れ・ダンス・お辞儀を最大3場面に組み合わせられます。地団駄・ジャンプ・崩れ落ち・寝転がり・土下座・激しいダンスのいずれかを含めると6場面まで使えます。床の動作とお辞儀は1場面ずつ指定します。仰向けは衣装や尻尾が床に入る場合があります。</p>
+<p>気持ちや出来事を書くと、日本語の学習済みモデルで演技を提案します。たとえば「告白したら振られた」。案の名前を押すと再生でき、調整前の案には「元に戻す」で戻れます。</p>
+<p>「AIに相談」では、つないだ動きの「最初に驚きを追加」「最後は照れ隠しに」「2場面目を削除」などを一つずつ試せます。表現できる動きや場面数には限りがあります。</p>
 <p>作った後に「もう少し浅く」「3回にして」などと入力すると、残りの設定は保ったまま変更できます。画面のURLには動作設定だけが入ります。</p>
 <p>自分のVRMを選ぶと、同じ動きを自分の姿で確認できます。手の重なり、裾、足元は横からも確認してください。検査は標準骨格の大きさを3段階に変えて行います。</p>
 <p>保存するのは再生中の動き1周期です。繰り返しや待機への復帰は再生側の設定です。XRiftのエモート用候補を作る試作で、XRiftでの実機再生と移動への適用は未確認です。</p>
