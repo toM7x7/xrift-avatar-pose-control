@@ -1,5 +1,12 @@
 Motion Note uses local Japanese classifiers and motion models. No cloud inference is required.
 
+SprongMotion-14M by Seger Endendijk (segerend.nl), Apache License 2.0
+https://huggingface.co/SegerEnd/SprongMotion-14M
+https://github.com/SegerEnd/sprongmotion-runtime/releases/tag/v1.1.0
+Optional local generator. Motion Note adapts the WASM example, validates and
+caches the files, and converts generated joints to constrained VRMA channels.
+Model and runtime licenses and notices are distributed in sprong/.
+
 Japanese StaticEmbedding and Japanese Unigram tokenizer, hotchpotch
 https://huggingface.co/hotchpotch/static-embedding-japanese/tree/95b3d9c80a7ccf604e2b5daee7b1b3eed6b1a9d3
 https://huggingface.co/hotchpotch/xlm-roberta-japanese-tokenizer
