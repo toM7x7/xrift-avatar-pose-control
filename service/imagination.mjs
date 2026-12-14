@@ -1,3 +1,4 @@
+import {focusBeats,endsInReaction} from './story-focus.mjs'
 import {evidence} from './acting-model.mjs'
 import {library} from './acting-references.mjs'
 import {parseScore} from '../planner/score.mjs'
@@ -6,16 +7,22 @@ import {routineText} from '../src/authoring/routine.mjs'
 
 // Protect literal instructions and non-motion requests before interpolation.
 // Negative events inside stories ("誰も来ない") are valid.
-const unsafe=/翻訳|意味[はを]|おすすめ|英語訳|何ですか|何(?:キロ|メートル|分|円|人|個)|はパス|しちゃだめ|写真を|とりけし|雲が浮か|人気|(?:雲|車|バイク)に?は?乗[るらっ]|教えて|画像|調べ|検索|動画|計算|映画|漫画|料理|レシピ|天気|課題|宿題|プログラム|何時|日付|説明|書いて|描いて|撮って|おまかせ|好きだな|曲が好き|楽しかった|面白かった|欲しくない|しないで|せず|(?<!っぱ)なしで|しなく|しません|禁止|不要|キャンセル|やめ|やらず|しない|やりたくない|じゃなく|振るな|ずに|動かさ|ないで|合成|[0-9%→+]|[一二三四五六七八九十]回/
+const unsafe=/翻訳|意味[はを]|おすすめ|英語訳|何ですか|何(?:キロ|メートル|分|円|人|個)|はパス|しちゃだめ|写真を|とりけし|雲が浮か|人気|(?:雲|車|バイク)に?は?乗[るらっ]|教えて|画像|調べ|検索|動画|計算|映画|漫画|料理|レシピ|天気|課題|宿題|プログラム|何時|日付|説明|書いて(?!あ[るっ])|描いて|撮って|おまかせ|好きだな|曲が好き|楽しかった|面白かった|欲しくない|しないで|せず|(?<!っぱ)なしで|しなく|しません|禁止|不要|キャンセル|やめ|やらず|しない|やりたくない|じゃなく|振るな|ずに|動かさ|ないで|合成|[0-9%→+]|[一二三四五六七八九十]回/
 const literal=/隠密|(?<!旅)立って|(?<!旅)立つ|待機|忍び|スクワット|かがん|手振り|バンザイ|万歳|会釈|案内|体操|前屈|側屈|背伸び|大玉|雲に|連弾|エフェクト|腰で|腕で|腕の|足の指|顔を|舞って|つま先で|円を|[左右両片](?:の)?[手足腕脚]|手を|足を|腕を|腰を(?!抜)|首を|膝を|指[先差さ]|拍手|ピース|片膝|立ち|飛[ぶびん]|跳[ぶびね]|ジャンプ|宙返|転が|バク|回[るって転]|[前後側]転|キック|蹴|パンチ|スキップ|腕立|スピン|ステップ|走(?:り(?!切)|る|っ)|ダッシュ|歩[くいき]|ハイタッチ|お辞儀|おじぎ|伸ば|曲げ|土下座|屈伸|しゃが|踊[るりっ]|ダンス|左右|上下|ポーズを保/
-function allowed(text){
- const story=text.replace(/負ける気がしない/g,'自信').replace(/(?:もらえ|会え|食べられ)ずに/g,'残念')
+function allowed(text,focus=text){
+ // Distinguish a reported event or a lack of energy from a request to
+ // explain something or to perform the action mentioned inside it.
+ const story=text.replace(/(?:説明|話)(?:を)?聞(?:い|か|く)/g,'聞く')
+  .replace(/(?:顔|腕|手|足|腰)を.{1,6}(?:元気|気力|余力)(?:も|が)ない/g,'気力がない')
+  .replace(/(?:飛び出|料理長|料理人|上下逆|踊りの会場|勝手に|(?:振り子|ブランコ).{0,14}左右)/g,'')
+  .replace(/(?:解け|分から|わから|耐えきれ)ずに/g,'困り')
+  .replace(/負ける気がしない/g,'自信').replace(/(?:もらえ|会え|食べられ)ずに/g,'残念')
   .replace(/両手で(?:存在を)?(?:猛|大)?アピール/g,'自己主張')
   .replace(/旅立つ|に立つ(?=.{0,10}(?:風格|ような))/g,'')
   .replace(/(?:手を[振ふ]って|首を(?:かし|傾)げ)(?=.{0,40}(?:のに|けど|途端|と思ったら))/g,'')
  return text.length>=2&&text.length<=80&&/[ぁ-んァ-ヶ一-龥]/u.test(text)&&
   !/^(?:もう少し|もっと|少し|一旦)?(?:速く|遅く|早く|浅く|深く|戻して|ゆっくり|標準|小さく|大きく)(?:して)?$/.test(text)&&
-  !blocksMotion(text)&&!unsafe.test(story)&&!literal.test(story)
+  !blocksMotion(text)&&!unsafe.test(story)&&!literal.test(focus===text?story:focus)
 }
 
 // Short cues supplement the learned model where negation, scene roles
@@ -30,7 +37,7 @@ const idioms=[
  [/お別れ|さよなら|別れを|またね|見送る/,'farewell'],
  [/浮かれ|有頂天|夢がかない|念願|絶好調/,'joy'],
  [/負ける気がしない|堂々|風格/,'pride'],
- [/しおれ|ぐったり|がっくり|ぐにゃり/,'tired'],
+ [/しおれ|ぐったり|がっくり|ぐにゃり|脱力|ぐにゃっと|へたり込|へなへな/,'tired'],
  [/床にごろ|ごろーん|寝落ち|寝そべ/,'sleep'],
  [/申し訳|謝り|すまな|深く反省|すみません|ごめんな/,'sorry'],
  [/ごまか|気まず|恥ずかしい失敗|取り繕|大恥/,'awkward'],
@@ -40,13 +47,13 @@ const idioms=[
  [/限界|消耗|消え入|溶け|力が抜|疲れ|くたびれ|燃え尽|バテ[たる]/,'tired'],
  [/ばんざい|大はしゃぎ|歓喜|勝ち(?:越|取)|嬉し泣き|万々歳|勝利|大喜び/,'joy'],
  [/失く|なくして|青ざめ|真っ青|びくっ|ビクッ/,'shock'],
- [/敗北|負け|沈ん|フラれ|がっかり|どん底|しょんぼり/,'sad'],
+ [/敗北|負け|沈ん|フラれ|がっかり|どん底|しょんぼり|意気消沈|悲し[いく]|落胆/,'sad'],
  [/怖[いがく]|怯え|ホラー|びくびく|ビクビク|おずおず|恐る恐る|逃げたい/,'fear'],
  [/跳ね|弾け|びよーん|バウンド|ばね|飛び出す勢い|トランポリン/,'spring'],
  [/両手で(?:存在を)?(?:猛|大)?アピール/,'joy'],
  [/張り切|フレーフレー|エール|応援団/,'support'],
  [/不合格|不採用|落選|達成できな|うれしくな|嬉しくな|当たらな|やる気が(?:出な|な)|もうだめ|ダメだった|涙目|諦め|失敗/,'sad'],
- [/嬉しさを隠|照れくさ|照れ隠|恥ずかしい|赤面/,'shy'],
+ [/(?:嬉しさ|喜び)を隠|照れくさ|照れ隠|恥ずかし|赤面/,'shy'],
  [/腰を抜|びびっ|ビビっ|ゾッと|身がすく/,'fear'],
  [/間違い|やらか|恥をか|穴があれば|赤っ恥/,'awkward'],
  [/(?:観客|客席|みんな|全員|周り|相手|相棒|仲間|友達|彼[女氏]?).{0,6}(?:寝|あくび|無視|退屈|帰っ|いなくな|静か|無反応|黙っ|シーン)/,'sad'],
@@ -61,12 +68,13 @@ const idioms=[
  [/視線|注目を浴びて|緊張|落ち着[かけ]ない/,'nervous'],
  [/おだて|よいしょ|ヨイショ|[ごゴ][まマ](?:を)?[すス]|同意|同調|うんうん/,'support'],
  [/分か[らっ]|わか[らっ]|理解で[きず]|きょとん|戸惑|不思議/,'confused'],
- [/ゼリー|プルプル|ぐにゃ|ぷるぷる|ぐらぐら|ふらふら/,'float'],
+ [/ゼリー|プルプル|ぐにゃ|ぷるぷる|ぐらぐら|ふらふら|ゆらゆら|ふわふわ|揺らめ|漂[いうっ]/,'float'],
  [/バネ|じっとして[いられ]*ない/,'spring'],
  [/拍子抜け|ほっとした/,'relief'],
  [/煽|あおり|挑発|小馬鹿|[ムむ][カか]つく.*[喜嬉勝]|うざ[いく]|ウザ[いく]|憎たらし|ざまあ|ざまぁ/,'tease'],
  [/誤魔化|人違い|スベっ/,'awkward'],
  [/切な|せつな|心が折|報われ|振られ|フラれ|夢だった|落選|落胆|落ち込/,'sad'],
+ [/喜[んぶび]|ウキウキ|うきうき/,'joy'],
  [/待ちきれ|待ち遠|わくわく|ワクワク/,'hope'],
  [/落ち着かない|そわそわ|ソワソワ|あたふた/,'nervous'],
  [/力尽|燃え尽|電池切|へとへと|くたくた/,'tired'],
@@ -94,9 +102,47 @@ export function resolveBeat(text){
  if(key)return parseScore(library[key][4])
 }
 
-const boundary=/(?:ところに|直後に?|あげく|その途端|次の瞬間|とたんに|と思ったら|とおもったら|のはずが|はずなのに|ところが|それなのに|けれども?|だけど|けど|のに|たのに|そしたら|したら|たら|それから|してから|その(?:後|あと)に?|最後に|[、,。])/
+// The subject of an observed event and the actor reacting to it can differ.
+// Only narrow the input on an explicit viewpoint, never on a bare comma.
+const otherActor=/(?:みんな|皆|全員|彼女?|友達|友人|仲間|同僚|相手|先輩|後輩|先生|観客|お客さん|周囲|周り|[ぁ-龥]+さん)(?:が|は|の|だけ|で)|(?:横|隣|そば)で/
+function viewpoint(text){
+ const self=/(?:私は|僕は|僕だけ|私だけ|ぼくは|わたしは|俺は|自分(?:は|だけ|の方が)|こっちは|こちらは)/.exec(text)
+ if(self&&otherActor.test(text.slice(0,self.index))){
+  return text.slice(self.index+self[0].length)
+ }
+ const observed=text.match(/^.+(?:の|様子|姿|ところ|光景|人)を(?:見ていると|見て|見たら|見たとき)[、,。]?\s*(.+)$/)
+ if(observed&&reading(observed[1],true))return observed[1]
+ return text
+}
+// A comparison can contain motion words of its own. Use the requested
+// quality after it if identifiable, leaving direct body instructions alone.
+function comparison(text){
+ const tail=text.match(/^.+(?:みたいに|かのように|ように|になったつもりで|になりきって)[、,。]?\s*(.+)$/)?.[1]
+ if(tail&&!literal.test(tail)&&reading(tail,true))return tail
+ return text
+}
+const transition=/(?:ところに|直後に?|あげく|(?:その|た)途端に?|次の瞬間|とたんに|と思ったら|とおもったら|のはずが|はずなのに|ところが|それなのに|けれども?|だけど|けど|のに|たのに|そしたら|したら|たら|それから|してから|した(?:あと|後)(?:で|に)?|その(?:後|あと)に?|次は|途中から|最後[には]|一転(?:して?)?|でも実は)/
+const boundary=new RegExp(transition.source+'|[、,。!?]+')
 function storyline(text){
- const parts=text.replace(/「([^「」]*)」/g,(_,line)=>line.replace(/[、,。]/g,'')).replace(/穴があったら/g,'穴があれば').split(boundary).map(s=>s.trim()).filter(Boolean)
+ const narrative=text.replace(/[「『]([^「」『』]*)[」』]/g,(_,line)=>line.replace(/[、,。!?]/g,'')).replace(/穴があったら/g,'穴があれば')
+ const parts=narrative.split(boundary).map(s=>s.trim()).filter(Boolean)
+ // Treat commas and short asides as context around a real change of scene.
+ // Give the final reaction precedence over incidental events in the payoff.
+ const scenes=narrative.split(transition).map(s=>s.trim()).filter(Boolean)
+ if(scenes.length>1){
+  const keys=scenes.map(scene=>{
+   const clauses=scene.split(/[、,。!?]+/).reverse()
+   for(const clause of clauses){
+    const key=reading(clause,true)
+    if(key)return key
+   }
+   return reading(scene)
+  })
+  if(keys[0]&&keys.at(-1)&&keys[0]!==keys.at(-1)){
+   const known=keys.filter(Boolean).filter((key,i,all)=>!i||key!==all[i-1])
+   return known.length<=3?known:[known[0],known.at(-1)]
+  }
+ }
  if(parts.length>1&&parts.length<=3){
   const beats=parts.map(s=>reading(s))
   if(beats.every(Boolean)&&new Set(beats).size>1)return beats.filter((k,i)=>!i||k!==beats[i-1])
@@ -150,12 +196,22 @@ function take(keys,style,text){
 // All takes are validated recipes. Changing take is an explicit user action.
 // Never replace a literal movement, a saved preference or a dialogue edit.
 export function imagine(text,previous,learner){
- if(!allowed(text)||previous.editing||previous.choices||learner?.lookup(text))return
+ if(text.length>80||previous.editing||previous.choices||learner?.lookup(text))return
  if(previous.intent&&previous.source!=='suggestion')return
+ const actor=viewpoint(text)
+ const focused=focusBeats(actor,transition,reading)
+ const focus=transition.test(actor)?actor:comparison(actor)
+ if(!allowed(text,focus))return
  const mood=previous.intent?.motion==='compose'&&previous.mood
  const standing=previous.intent?.motion==='standing'&&/風格|威厳|決めポーズ/.test(text)
- if(previous.intent&&!mood&&!previous.roles&&!standing)return
- const keys=storyline(text)
+ const changeOfScene=focused?.length>1||actor!==text
+ const embodied=previous.intent?.motion==='compose'&&focused&&text.length>18
+ // Keep a matched master intact, and offer an editable reconstruction
+ // alongside it when the sentence actually describes a change of scene.
+ const reenact=previous.intent&&focused?.length>1&&transition.test(actor)&&
+  (previous.intent.motion==='A51'||previous.intent.motion==='welcome')
+ if(previous.intent&&!mood&&!previous.roles&&!standing&&!embodied&&!reenact&&actor===text)return
+ const keys=focused??storyline(focus)
  if(!keys.length){
   if(previous.intent||!/(?:気分|気持ち|みたい|のよう|瞬間|感じ|っぽく|反応|演技|ポーズ)/.test(text))return
   const top=evidence(clean(text))
@@ -172,9 +228,17 @@ export function imagine(text,previous,learner){
  // Keep a recognized continuous mood or story available for fine tuning.
  if(previous.roles||mood){
   const original={intent:previous.intent,label:mood?'揺れで表現':'場面に沿って',title:previous.mood,mood:previous.mood,note:previous.note,roles:previous.roles}
-  const continuous=text.length<=18&&keys.length===1&&!idioms.some(([re])=>re.test(text))&&
+  const continuous=!focused&&text.length<=18&&keys.length===1&&!idioms.some(([re])=>re.test(text))&&
    !/褒め|ほめ|告白|隠す|見つけ|気づい|怒り|少し悲|心が|爆発/.test(text)
-  if(previous.roles||continuous)takes.unshift(original)
+  const flowing=mood&&text.length<=18&&/(?:ゆらゆら|揺れ|弾む|縦ノリ|ふわふわ|海藻|クラゲ|つむじ風|そうな感じ$)/.test(text)
+  if(previous.roles&&actor===text){
+   // Keep an explicit setup such as handing someone a present when the
+   // existing story already ends on the requested reaction.
+   const last=original.intent.plan.split('-').at(-1).split('.')
+   const realized=takes[0].intent.plan.split('-').at(-1).split('.').some(k=>last.includes(k))
+   if(focused&&endsInReaction(actor)&&(!realized||focused.length>1))takes.splice(1,0,original)
+   else takes.unshift(original)
+  }else if(!changeOfScene&&!embodied&&(continuous||flowing))takes.unshift(original)
  }
  // When two readings are close, use the last slot for a different
  // interpretation instead of silently deciding which emotion was meant.
@@ -184,6 +248,10 @@ export function imagine(text,previous,learner){
    const alt=take([other.key],1,text)
    takes[2]={...alt,label:alt.title+'なら'}
   }
+ }
+ if(reenact){
+  takes[0].label='場面ごとに編集'
+  takes.unshift({intent:previous.intent,label:'見本',title:previous.mood,mood:previous.mood,note:previous.note})
  }
  const seen=new Set()
  takes=takes.filter(t=>{

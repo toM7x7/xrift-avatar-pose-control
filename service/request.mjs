@@ -39,13 +39,22 @@ export function prioritize(intent,text,suggested=false){
   ...rows.filter(f=>!priority.includes(f.key))].map(f=>({...f,mentioned:priority.includes(f.key)}))
 }
 
+// A movement mentioned as the subject of a question or file operation
+// is not an instruction to perform it. Keep quoted dialogue in scenes intact.
+function isInformationRequest(value){
+ const text=value.replace(/[「『][^」』]*[」』]/g,'引用')
+ return /(?:仕方|やり方|方法|手順|意味|由来|読み方|読み仮名|読みがな|発音|表記|英語|和訳|使い方|コツ)(?:を|が|は|って|について)?(?:[^。!?]{0,14}(?:教えて|知りたい|解説|説明|調べ|書[いく]|表示)|[?。!]*$)/.test(text)||
+  /(?:ファイル(?:名)?|拡張子|リンク|URL|データ|コード|歌詞|曲名|料金|価格|日時|日程|公開日|発売日|人数|件数|回数)(?:を|の|は|って|が|について).{0,16}(?:教えて|知りたい|調べ|一覧|保存|表示|出力|変更|確認|数え|いくら|いつ|何|どこ|どれ|[?]$)/i.test(text)||
+  /(?:人|回数|個数|数)を数えて[。!]*$|(?:に|へ)(?:訳して|翻訳して)[。!]*$/.test(text)
+}
+
 export function readRequest(text,current,learner){
  const value=text.normalize('NFKC').trim()
  if(/逆立ち|倒立|宙返り|バク転/.test(value))
   return {error:'回転や逆さになる動作にはまだ対応していません。'}
  if(/^(?:VRMA|モーション)(?:を)?(?:作って|ください)$/i.test(value))
   return {error:'どんな様子にしますか？　「照れ隠し」「得意げ」など気分を一言足してみてください。',choices:[]}
- if(/翻訳|(?:意味|訳|読み方|読み仮名|方法)を.*教えて|英語訳|何ですか|レシピ|天気予報|を検索|を調べて|(?:写真|画像|動画)を(?:作|保存|撮)/.test(value))
+ if(isInformationRequest(value)||/(?:壁紙|設定|背景色|パスワード)(?:を|の).*(?:変更|変え|設定|忘れ|リセット)/.test(value)||/翻訳|(?:意味|訳|読み方|読み仮名|方法)を.*教えて|英語訳|何ですか|レシピ|天気予報|を検索|を調べて|(?:写真|画像|動画)を(?:作|保存|撮)/.test(value))
   return {error:'動きを作る画面です。表したい気持ちや場面を入力してください。',choices:[]}
  const result=readLiteral(text,current,learner)
  return imagine(value,result,learner)??result

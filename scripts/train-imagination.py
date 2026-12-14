@@ -93,6 +93,8 @@ for label, group in events.items():
 
 
 scenes = json.loads(Path("scripts/acting-scenes.json").read_text(encoding="utf8"))
+for key, phrases in json.loads(Path("scripts/acting-metaphors.json").read_text(encoding="utf8")).items():
+    scenes[key].extend(phrases)
 used = {s for s,_ in train+dev}
 for label, examples_list in scenes.items():
     for text in examples_list:

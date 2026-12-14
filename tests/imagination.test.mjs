@@ -16,8 +16,8 @@ test('projected classifier matches Colab tokenization and score',()=>{
  assert.deepEqual(tokenize('うれしいけど悔しい'),[32462,31099,254,11131,14270,3920])
  const [best]=rankActing('得意満面')
  assert.equal(best.key,'pride')
- assert.ok(Math.abs(best.score-1.0782)<.001)
- for(const [s,key,expected] of [['カレーライス','reject',.9323],['テンション爆上がり','party',1.0041],['うれしいけど悔しい','joy',.4009]]){
+ assert.ok(Math.abs(best.score-1.1142)<.001)
+ for(const [s,key,expected] of [['カレーライス','reject',.8263],['テンション爆上がり','party',1.0462],['うれしいけど悔しい','joy',.4678]]){
   const [top]=rankActing(s)
   assert.equal(top.key,key)
   assert.ok(Math.abs(top.score-expected)<.001)

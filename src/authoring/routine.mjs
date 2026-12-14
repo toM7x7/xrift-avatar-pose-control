@@ -1,3 +1,4 @@
+import {followTrack,armTrack} from './sprong-flow.mjs'
 import {act,actingTiming} from './acting.mjs'
 import {fittedWrists,floorMoves,activeMoves,motionTiming,floorPose,accent} from './body-scenes.mjs'
 import {predictMaster} from './learned-master.mjs'
@@ -136,6 +137,7 @@ export function sampleRoutine(steps,base,w,info){
   return {...frame,weight:1,phase:'idle',layers:w}
  }
  const accentLayer=row.some(x=>activeMoves.includes(x))
+ const style=followTrack(step,frame,u,weight)
  if(accentLayer)accent(frame,info,step,u)
  if(!accentLayer||row.some(k=>groups[0].includes(k)))for(const [s,d] of [['left',1],['right',-1]]){
   const active=hand===s||hand==='both'
@@ -166,6 +168,7 @@ export function sampleRoutine(steps,base,w,info){
    angle+=21*p;flex+=32*p
   }else if(has('dance'))angle+=p*26+12*d*shift
   if(has('wild'))flex+=19*p
+  if(style)[angle,plane,flex]=armTrack(style,row,active,d,angle,plane,flex)
   arm(frame,info,s,d,angle,plane,flex,roll,1.5,0,active&&(has('wave')||has('scratch'))?weight:0)
  }
  if(floorMoves.includes(row[0]))return {...fittedWrists(floorPose(frame,info,step,u),step,u),weight:1,phase:row[0],layers:w}

@@ -56,7 +56,7 @@ export function consultation(text,current){
  if(!s||text.length>80||blocksMotion(text)||forbidden.test(s)||s.startsWith('合成'))return
  const label=classifyPhrase(model,s)
  const prior=current?.motion==='routine'&&['jump','release','approach'].includes(current.plan)?current:null
- const greeting=hands.test(s)&&(walking.test(s)||actor.test(s)||label==='approach'&&/向こ|こっち|こちらへ|きた|小走/.test(s))
+ const greeting=!/^(?:こっち|こちら)に手を[振ふ]って/.test(s)&&!/(?:人違い|別人|知らない人|照れ隠し|取り繕)/.test(s)&&hands.test(s)&&(walking.test(s)||actor.test(s)||label==='approach'&&/向こ|こっち|こちらへ|きた|小走/.test(s))
  const release=!/突き出|連弾|交互|押し出|空気を/.test(s)&&blast.test(s)&&(/波動[拳け]|はどうけん|ハドウケン|気功波|衝撃波|放[つってて]|飛ば|撃[つっ]|出す|両手から/.test(s)||label==='release')
  const leap=jump.test(s)||label==='jump'&&/跳|飛び|ぴょ|ピョ/.test(s)
  // Combined sequences stay in the existing multi-scene parser.

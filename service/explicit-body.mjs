@@ -5,7 +5,7 @@ import {parseScore} from '../planner/score.mjs'
 const lexicon=[
  ['wild',/激し(?:い|く)(?:ダンス|踊り|踊る|踊って|踊)|全力(?:で)?(?:ダンス|踊る|踊って)|激しめのダンス/],
  ['stomp',/地団駄(?:を?踏(?:んで|む|み))?|じだんだ|地だんだ/],
- ['jump',/ジャンプ|(?:飛び|跳び|とび)(?:跳ねる|跳ねて|跳ね|はねる|はねて)/],
+ ['jump',/ジャンプ|(?:飛び|跳び|とび)(?:跳ねる|跳ねて|跳ね|はねる|はねて|上がって(?:着地し)?|上がる)/],
  ['collapse',/(?:膝から|ひざから)?(?:崩れ落ちる|崩れ落ちて|崩れ落ち|崩れる|崩れて|へたり込む|へたりこんで)/],
  ['lie',/(?:仰向けに|床に)?(?:寝転がる|寝転んで|寝転ぶ|寝転がって|寝転がっ|横になる|横になって|寝そべる|寝そべって)/],
  ['dogeza',/土下座|どげざ/],['wave',/(?:左|右|両)?手を(?:振って|振り|振る|ふる)/],
@@ -24,7 +24,7 @@ export function explicitBody(text){
   const row=[],mods=new Set()
   for(const part of chunk.split(/ながら|つつ|\+/)){
    let v=part.replace(/^(?:その後|そして|から)/,'').replace(/(?:ください|お願い|する|したい|した後|してほしい|したあと)$/,'')
-   const modifiers=[[/ゆっくり/,'slow'],[/素早く|速く/,'fast'],[/大きく|高く|強く/,'strong'],[/小さく|低く|軽く/,'soft']]
+   const modifiers=[[/ゆっくり/,'slow'],[/素早く|速く|勢いよく/,'fast'],[/大きく|高く|強く/,'strong'],[/小さく|低く|軽く/,'soft']]
    for(const [re,key] of modifiers)if(re.test(v)){mods.add(key);v=v.replace(re,'')}
    v=v.replace(/([123一二三])回/,(_,n)=>{mods.add(({一:1,二:2,三:3})[n]??n);return ''})
    const found=lexicon.find(([,re])=>re.test(v))

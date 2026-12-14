@@ -13,3 +13,4 @@ local-assets/
 *.log
 .playwright-cli/
 /output/playwright/
+/service/public/sprong/
