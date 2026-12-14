@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ja"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:">
 <title>Motion Note ｜ XRift向けVRMA制作</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='11' fill='%23305cf4'/%3E%3Cpath d='M7 24 14 12 18 21 24 12 28 24' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="./style.css">
@@ -35,16 +36,13 @@
 <form id="form">
 <div class="prompt-title"><h1><label for="prompt">どんな動きにする？</label></h1><span id="length">0 / 80</span></div>
 <textarea id="prompt" aria-label="動きの指示" aria-describedby="length" rows="2" placeholder="例　表彰台で胸を張ってから、照れて頭をかく" required></textarea>
-<section id="server-ai">
-<button type="button" id="direct-ai" disabled aria-describedby="cloud-info">AIで演出する</button>
-<small id="cloud-info">全身動作を含めて最大6場面。端末内で確定できる全身動作や人違いの演技は送信しません。それ以外は入力文だけをCloudflareに送ります。個人情報は書かないでください。</small>
-</section>
+<small id="local-info">演出からVRMAの生成まで端末内で行います。入力文やVRMは送信しません。</small>
 <details id="body-tools"><summary>全身の動きをつなぐ</summary>
 <fieldset id="body-editor"><legend>場面を選ぶ</legend></fieldset>
 </details>
 <details id="more-samples"><summary>動きの例から試す</summary>
 <p>「おはよう」だけでも作れます。「眠そうにおはよう」で速さを、「クラゲみたいにゆらゆら」で揺れ方を提案します。</p>
-<button type="button" id="critic-demo" class="text-button">批評AIを試す　値札に気づいた瞬間（通信なし）</button>
+<button type="button" id="critic-demo" class="text-button">値札に気づいた瞬間の演技を試す</button>
 <label for="sample-filter">絞り込み　</label><select id="sample-filter"><option value="featured">おすすめ</option><option value="R">反応</option><option value="A">演技</option><option value="base">基本動作と合成</option></select>
 <div id="samples" role="group" aria-label="動作を選んで再生"></div>
 </details>
@@ -82,7 +80,7 @@
 <div id="lessons"></div>
 </dialog>
 <dialog id="guide"><form method="dialog"><h2>Motion Note の使い方</h2>
-<p>「楽しみにしていたのに売り切れ」のように、最初の気持ちと結末を書くと、場面ごとに調整できます。「AIで演出する」は気持ちや状況から動きを考えます。例「優勝して両手を上げて踊り、最後は恥ずかしそうに頭をかく」。近い動きで表す場合があります。1日25回を全員で共有します。複数場面で対応するお手本がある場合、端末内の批評AIが冒頭と結末の骨格を比較します。修正は最大1場面で、初稿とも比較できます。通常の「モーションを生成」と調整は端末内で行います。</p>
+<p>「楽しみにしていたのに売り切れ」のように最初の気持ちと結末を書くと、場面ごとの動きを調整できます。状況から演出を提案したときは、批評AIが冒頭と結末の骨格を対応するお手本と比較します。修正は最大1場面です。初稿と見比べて、好きな方を保存できます。</p>
 <p>入力欄には80文字までの日本語を自由に書けます。「ライブで会場を盛り上げる感じ」など、雰囲気からも動きを提案します。未対応の動作が含まれる場合は、生成ボタンの下に理由や作れる部分が表示されます。</p>
 <p>日本語で動きを入力し、生成ボタンを押します。たとえば「右手を上げたまま、ゆっくり左右に揺れる」「左腕を前に、顔は右、激しく上下左右に踊る」。左右はアバターから見た向きです。</p>
 <p>「見せ場で停止」でポーズを止め、撮影方向や時間を調整できます。「写真を保存」は画面のボタンを除いた現在の姿をPNGで保存します。自分のVRMも写真も外部には送信しません。</p>

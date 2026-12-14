@@ -1,4 +1,4 @@
-// Shared before statistical inference and before spending a server request.
+// Shared before statistical inference.
 // Match prohibitions on movement, not negative events ("知らない人", "誰もいない").
 export const negativeMessage='動かしたい部分だけを「右手を上げる」のように書いてください。'
 export function blocksMotion(text){

@@ -1,6 +1,4 @@
 import {criticBrief} from './critic-brief.mjs'
-import {localPlan} from '../planner/local-plan.mjs'
-import {negativeMessage} from '../planner/text-guard.mjs'
 import labels from '../src/authoring/learned-labels.json' with {type:'json'}
 import {learnedNames} from '../src/authoring/dynamic-intent.mjs'
 import {preview} from './preview.mjs'
@@ -8,7 +6,6 @@ import {names,describe,decodeDraft,encodeDraft} from './draft.mjs'
 import {applyChanges} from './controls.mjs'
 import {readRequest,prioritize} from './request.mjs'
 import {sceneEditor} from './scene-editor.mjs'
-import {constrainPlan} from './constrain-plan.mjs'
 import {requestOptions} from './request-options.mjs'
 import {createLessons} from './lessons.mjs'
 import {notebook} from './notebook.mjs'
@@ -56,19 +53,18 @@ function compile(intent,brief){
 function controls(){
  $('length').textContent=prompt.value.length+' / 80'
  $('length').classList.toggle('over',prompt.value.length>80)
- serverButton.disabled=!!planning||busy||!prompt.value.trim()||prompt.value.length>80
- $('generate').disabled=!!planning||!prompt.value.trim()
+ $('generate').disabled=!prompt.value.trim()
  $('create-label').textContent=busy&&(draft===submitted||queued)?'生成中…':draft?.choices?'候補から選ぶ':'モーションを生成'
- $('teach').disabled=!!planning||busy
- $('undo').disabled=!!planning||busy||!(dirty?generated:previous.length)
+ $('teach').disabled=busy
+ $('undo').disabled=busy||!(dirty?generated:previous.length)
  $('undo').textContent=dirty&&generated?'入力を戻す':'元に戻す'
- $('critic-demo').disabled=busy||!!planning||composing
- $('compare-cut').disabled=busy||!!planning||dirty
- $('save').disabled=!!planning||busy||dirty||!generated
+ $('critic-demo').disabled=busy||composing
+ $('compare-cut').disabled=busy||dirty
+ $('save').disabled=busy||dirty||!generated
  $('photo').disabled=$('peak').disabled=!show||$('save').disabled
  for(const b of $('samples').children)b.setAttribute('aria-pressed',b.dataset.motion===draft?.intent?.motion)
- $('body-editor').disabled=busy||composing||!!planning
- for(const b of document.querySelectorAll('#options button,#options input,#samples button'))b.disabled=busy||composing||!!planning
+ $('body-editor').disabled=busy||composing
+ for(const b of document.querySelectorAll('#options button,#options input,#samples button'))b.disabled=busy||composing
 }
 const tips={
  ...Object.fromEntries(Object.entries(labels).map(([id,label])=>[id,label.phrases[1]+'。速さを変えて、間の取り方を比べてみてください。'])),
@@ -133,10 +129,11 @@ function renderCritique(){
  $('compare-cut').textContent=c.showOriginal?'修正版を再生':'初稿を再生'
 }
 $('compare-cut').onclick=()=>{
- if(busy||planning||dirty||!draft.comparison?.changed)return
+ if(busy||dirty||!draft.comparison?.changed)return
  const comparison={...draft.comparison,showOriginal:!draft.comparison.showOriginal}
  const intent=comparison.showOriginal?comparison.original:comparison.revised
- draft={intent,text:draft.text,source:'direct',comparison,note:(comparison.showOriginal?'初稿　':'修正版　')+describe(intent)}
+ const mood=comparison.showOriginal?comparison.originalMood:comparison.revisedMood
+ draft={intent,text:draft.text,source:'direct',comparison,mood,note:(comparison.showOriginal?'初稿　':'修正版　')+describe(intent)}
  generate()
 }
 function adjust(){
@@ -185,7 +182,7 @@ function adjust(){
    if(suggested&&dirty){
     draft={...draft,intent:next,review:false};adjust();controls()
    }else{
-    draft={...draft,intent:next,comparison:null,review:false,source:'direct',example:false,note:draft.comparison?'調整後　'+describe(next):draft.note?.startsWith('AIの演出案')?'AIの演出案　'+describe(next):draft.note}
+    draft={...draft,intent:next,comparison:null,review:false,source:'direct',example:false,note:draft.comparison?'調整後　'+describe(next):draft.note}
     generate()
    }
   }
@@ -223,79 +220,6 @@ function feedback(message){
  box.focus({preventScroll:true})
  box.scrollIntoView({block:'nearest'})
 }
-const serverButton=$('direct-ai')
-let planning
-function cancelPlan(){
- planning?.abort()
- planning=null
- serverButton.textContent='AIで演出する'
-}
-serverButton.onclick=async()=>{
- prompt.blur()
- if(composing){composing=false;edit()}
- const text=prompt.value.trim()
- if(!text||text.length>80){feedback('場面を1〜80文字で入力してください。');return}
- if(busy||planning)return
- const direct=localPlan(text)
- if(direct){
-  if(!direct.intent)return feedback(negativeMessage)
-  const note=direct.source==='scene'?'人違いに気づき、振った手で髪を直してごまかします。':'指定どおりに端末内で作成　'+describe(direct.intent)
-  draft={text,intent:direct.intent,note,source:'direct'}
-  adjust()
-  return generate()
- }
- const controller=planning=new AbortController()
- const timer=setTimeout(()=>controller.abort(),24000)
- hideFeedback()
- controls()
- serverButton.textContent='演出を考えています…'
- status('日本語から場面と動作の順番を考えています…')
- let intent,note,reason='サーバーに接続できませんでした。'
- try{
-  const res=await fetch('https://motion-note-planner.tomohaya-falcon-aramaki.workers.dev/plan',{
-   method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',
-   referrerPolicy:'no-referrer',body:JSON.stringify({text}),signal:controller.signal
-  })
-  reason=res.status===429?'本日の枠を使い切ったか、リクエストが続いています。':
-   res.status>=500?'AIサーバーを利用できません。':'AIの案を振付に変換できませんでした。'
-  if(res.status===429){
-   const limit=await res.json()
-   if(limit.reason==='quota')reason='本日のAI枠を使い切りました。日本時間の朝9時に更新されます。'
-   if(limit.reason==='cooldown')reason='AIへの依頼が重なりました。数秒後にお試しください。'
-  }
-  if(!res.ok)throw Error()
-  const body=await res.json()
-  if(body.reason==='unmatched')reason='AIがこの場面に合う動きを見つけられませんでした。'
-  if(!body.intent)throw Error()
-  intent=body.intent
-  if(body.source==='story')note='場面の推定から作成　'+describe(intent)
-  if(body.source==='scene'&&intent?.motion==='A51')note='人違いに気づき、振った手で髪を直してごまかします。'
-  if(intent.motion==='routine'){
-   intent=constrainPlan(text,intent)
-  }
-  else if(!Object.hasOwn(names,intent.motion)||Object.keys(intent).length!==1)throw Error()
- }catch{
-  if(planning!==controller||text!==prompt.value.trim())return
-  if(controller.signal.aborted)reason='AIの応答が時間内に届きませんでした。'
-  edit()
-  if(!draft?.intent||draft.choices){
-   status(reason,true)
-   const options=draft?.choices?{message:draft.error,choices:draft.choices}:requestOptions(text,generated?.intent,lessons)
-   offerAlternatives({message:reason+options.message,choices:options.choices})
-   return
-  }
-  draft.note=reason+' 通常生成で作成　'+(draft.mood||describe(draft.intent))
-  adjust()
-  return generate()
- }finally{
-  clearTimeout(timer)
-  if(planning===controller){planning=null;serverButton.textContent='AIで演出する';controls()}
- }
- if(controller.signal.aborted||text!==prompt.value.trim())return
- draft={text,intent,review:true,note:note??'AIの演出案　'+describe(intent),source:'direct'}
- adjust()
- await generate()
-}
 function offerAlternatives(proposal){
  hideFeedback()
  const text=prompt.value
@@ -318,7 +242,6 @@ function offerAlternatives(proposal){
  feedback(message)
 }
 function edit(fromLink=false){
- cancelPlan()
  hideFeedback()
  queued=null
  dirty=true
@@ -341,7 +264,6 @@ function ready(){
  status('自作骨格3サイズで検査 ・ '+Number(generated.seconds.toFixed(2))+'秒 / 1周期'+issues+warning)
 }
 function showResult(){
- cancelPlan()
  hideFeedback()
  dirty=false
  draft={intent:generated.intent,comparison:generated.comparison,text:generated.text,note:generated.note,mood:generated.mood,source:'direct'}
@@ -349,7 +271,6 @@ function showResult(){
  adjust();ready();controls()
 }
 async function generate(undo=false){
- cancelPlan()
  if(!draft?.intent||composing)return
  hideFeedback()
  if(busy){
@@ -365,7 +286,7 @@ async function generate(undo=false){
  const last=generated?.intent
  try{
   const request=describe(requestDraft.intent)
-  const brief=requestDraft.review&&requestDraft.intent.motion==='routine'?criticBrief(requestDraft.text):null
+  const brief=requestDraft.review&&requestDraft.intent.motion==='routine'?criticBrief(requestDraft.text,requestDraft.intent):null
   if(brief)status('初稿を作り、批評AIが骨格の動きを比較しています…')
   const result=await compile(requestDraft.intent,brief)
   if(draft!==requestDraft&&generated)return
@@ -378,8 +299,15 @@ async function generate(undo=false){
    if(previous.length>20)previous.shift()
   }
   const comparison=result.critic?{...result.critic,revised:result.intent}:requestDraft.comparison
+  let mood=requestDraft.mood
+  if(result.critic?.changed&&mood){
+   const beats=mood.split(' → ')
+   comparison.originalMood=mood
+   beats[result.critic.index]=result.critic.title
+   comparison.revisedMood=mood=beats.join(' → ')
+  }
   const note=result.critic?.changed?'修正版　'+describe(result.intent):requestDraft.note
-  generated={...result,comparison,text:requestDraft.text,note,mood:requestDraft.mood}
+  generated={...result,comparison,text:requestDraft.text,note,mood}
   // The preview can finish loading after the user has started another
   // sentence. Never put the previous sentence back into an active IME.
   if(draft!==requestDraft)return
@@ -452,7 +380,6 @@ $('form').onsubmit=e=>{
  generate()
 }
 prompt.addEventListener('compositionstart',()=>{
- cancelPlan()
  hideFeedback()
  composing=true
  dirty=true
@@ -489,13 +416,9 @@ $('photo').onclick=async()=>{
  }catch{$('local').textContent='写真の書き出しに失敗しました。'}
 }
 notebook($,lessons,()=>{if(dirty)edit()},download)
-// The saved director response is a fixture. Critique and baking run live.
 function loadCriticDemo(){
- const text='ドヤ顔でステージに立ったらズボンの値札を見られた'
- prompt.value=text
- const intent={motion:'routine',rate2:'fast',rate3:'slow',plan:'open.proud-shock-sad'}
- draft={text,intent,review:true,source:'direct',example:true,note:'保存したAIの初稿を端末内で批評します。'}
- adjust()
+ prompt.value='ドヤ顔でステージに立ったらズボンの値札を見られた'
+ edit()
  return generate()
 }
 $('critic-demo').onclick=loadCriticDemo

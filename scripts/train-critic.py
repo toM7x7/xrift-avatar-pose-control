@@ -14,7 +14,10 @@ def train(rows):
     x,y=matrix('original')
     assert x.shape[1]==216 and len(set(y))==len(labels)
     # Dual ridge solution, no bias. Quantize before evaluating speed variants.
-    coef = x.T @ np.linalg.solve(x@x.T + .08*np.eye(len(x)),np.eye(len(labels))[y])
+    # Equal mass per class so repeated transition beats cannot drown out
+    # rare poses. Penalize each sample by the frequency of its class.
+    penalty = .02 * np.diag(np.bincount(y)[y])
+    coef = x.T @ np.linalg.solve(x@x.T + penalty,np.eye(len(labels))[y])
     w=np.rint(coef.T*10000).astype(int)
     for mode in ['original','slow','fast']:
         a,b=matrix(mode)

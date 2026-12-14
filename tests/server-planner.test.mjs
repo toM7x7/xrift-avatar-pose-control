@@ -3,7 +3,7 @@ import {readRequest} from '../service/request.mjs'
 import {constrainPlan} from '../service/constrain-plan.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {compileScore,parseScore,reserve} from '../planner/score.mjs'
+import {compileScore,parseScore} from '../planner/score.mjs'
 import {hints} from '../planner/hints.mjs'
 import {encodeDraft,decodeDraft,describe} from '../service/draft.mjs'
 import {adjustmentFields} from '../service/controls.mjs'
@@ -49,14 +49,6 @@ test('preserve explicit simultaneity and arm directions in a planned sequence',(
  assert.equal(dance.plan,'open.shock-cheer.dance-bow')
  assert.equal(constrainPlan('左にそっぽを向く',parseScore('turn')).look1,'left')
  assert.equal(constrainPlan('両手を上げて踊らないで',parseScore('dance')).plan,'dance')
-})
-test('shared admission limit counts failures too and resets at UTC midnight',()=>{
- let q=reserve(null,0)
- assert.equal(reserve(q,3499),null)
- for(let i=1;i<25;i++)q=reserve(q,i*3500)
- assert.equal(q.count,25)
- assert.equal(reserve(q,86399999),null)
- assert.equal(reserve(q,86400000).count,1)
 })
 test('Colab cues on short phrases abstain on ambiguous or negated text',()=>{
  for(const [text,label] of Object.entries({"急に小躍りしちゃう":"dance","思わず踊りだす":"dance","クラスで一番になって鼻高々":"proud","メダルを見せて得意げに":"proud","不機嫌そうにそっぽ向く":"turn","負けたのでうなだれる":"sad","お化け屋敷でびっくりした":"shock","お客さんを前に深く一礼する":"bow","左手を振るよ":"wave","リズミカルに屈伸してみせる":"dip","合格だ、バンザイ！":"cheer","照れ笑いを浮かべて":"scratch","知らない町で迷子になった":"reject","何もしないで":"reject","いつもありがとう":"reject","驚かないで":"reject"})){

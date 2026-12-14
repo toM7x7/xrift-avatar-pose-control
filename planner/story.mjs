@@ -11,6 +11,10 @@ const beats={
  greet:['挨拶','wave'],thanks:['お礼・謝罪','bow'],apology:['平謝り','dogeza'],
  angry:['悔しさ','stomp strong'],jump:['跳躍','jump 1'],dance:['ダンス','dance'],rest:['寝転がる','lie']
 }
+export function beatFor(id){
+ const [title,score]=beats[id]
+ return {id,title,score}
+}
 function readBeat(part){
  // Prefer decisive later evidence over earlier cues in the same clause.
  part=part.replace(/だった(?:よ|ね)?$/,'だ').replace(/(?:になった|していた|してた|している|してる|でいた|ていた|でした|なのだ)$/,'')
@@ -41,8 +45,11 @@ export function storyPlan(text){
  if(steps.length===3&&!steps[1]&&/たら/.test(s)&&!/[左右手腕足頭膝顔]|動|踊|振|跳|走|飛|立|座|寝|しゃが|礼/.test(parts[1]))steps.splice(1,1)
  if(steps.length===3&&steps[1]?.id===steps[2]?.id)steps.splice(1,1)
  if(steps.some(x=>!x)||steps.some((x,i)=>x.id===steps[i-1]?.id))return
+ return assembleStory(steps,/と思ったら|のに|たら|まさか|直後|実は|ところが/.test(s))
+}
+export function assembleStory(steps,surprise){
  const [a,b]=steps
- if(steps.length===2&&/と思ったら|のに|たら|まさか|直後|実は|ところが/.test(s)
+ if(steps.length===2&&surprise
   &&['pride','triumph','hope','dance','greet','offer'].includes(a.id)
   &&['shy','down','floor','apology','angry'].includes(b.id)){
   steps.splice(1,0,{id:'notice',title:'気づく',score:'shock fast soft'})

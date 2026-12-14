@@ -1,7 +1,7 @@
 import {parseScore} from '../planner/score.mjs'
 
 // Only complete, unambiguous descriptions enter the local compiler.
-// The server can interpret the remaining contexts.
+// Leave remaining contexts to the local scene models.
 const lexicon=[
  ['wild',/激し(?:い|く)(?:ダンス|踊り|踊る|踊って|踊)|全力(?:で)?(?:ダンス|踊る|踊って)|激しめのダンス/],
  ['stomp',/地団駄(?:を?踏(?:んで|む|み))?|じだんだ|地だんだ/],

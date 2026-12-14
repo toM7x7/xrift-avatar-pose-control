@@ -50,7 +50,7 @@ export function directAndReview(intent,brief){
  }
  const critic=first.critic={checked:checks.length,changed:false}
  if(brief.locked||first.failed||!checks.length||rows.length<2)return first
- const issue=checks.find(({value,compatible,i,j})=>value<.42&&!compatible&&
+ const issue=checks.find(({value,compatible,i,j})=>value<.42&&!compatible&&!(i===0&&brief.keepOpening)&&
   !rows[i].some(a=>['jump','stomp','wild','collapse','lie','dogeza','bow','wave','dance','reach'].includes(a))&&
   !targets[j].some(a=>['collapse','lie','dogeza'].includes(a)))
  if(!issue)return first

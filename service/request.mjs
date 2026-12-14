@@ -1,5 +1,5 @@
 import {armsDownDance,blocksMotion,negativeMessage} from '../planner/text-guard.mjs'
-import {storyPlan} from '../planner/story.mjs'
+import {directStory} from '../planner/plan.mjs'
 import {explicitBody} from './explicit-body.mjs'
 import {adjustmentFields} from './controls.mjs'
 import {describe,interpret} from './draft.mjs'
@@ -55,7 +55,7 @@ export function readRequest(text,current,learner){
   if(routine?.intent)return routine
   const scene=interpretScene(value)
   if(scene)return scene
-  const story=storyPlan(value)
+  const story=directStory(value)
   if(story)return story
   if(routine)return routine
   const reaction=reactionPlan(value)

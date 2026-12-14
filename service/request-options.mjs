@@ -81,5 +81,5 @@ export function requestOptions(text,current,lessons){
  }
  if(multi)return {message:choices.length?'連続した動きはまだ作れません。1つずつ選んで作れます。':'「左手を振る」のように、動きを1つずつ入力してください。',choices}
  if(choices.length)return {message:'この動きで試しますか？',choices}
- return relatedReactions(value)??explain('「場面から反応を考える」を開くと、端末AIでこの文章に合う候補を探せます。「おはよう」などの短い言葉でも試せます。')
+ return relatedReactions(value)??explain('「ギャグを言ったら会場が静まり返った」のように、きっかけと結末を書いてみてください。「おはよう」などの短い言葉でも試せます。')
 }
