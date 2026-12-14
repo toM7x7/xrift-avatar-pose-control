@@ -97,12 +97,20 @@ export function accent(f,info,step,u){
   const dt=(phase-.5)*stride
   const lift=Math.max(0,.19*p-4.905*dt*dt)
   const near=Math.max(0,Math.abs(dt)-flight/2)/(stride/2-flight/2)
-  const load=Math.sin(Math.PI*near)**2
+  const landing=step.landing?.endsWith('End')?(x>=beats-1?step.landing.slice(0,-3):null):step.landing
+  const load=Math.sin(Math.PI*near)**2*(landing==='soft'&&dt>0?1.33:1)
   f.pelvis.offset[1]+=lift-.105*p*load
   f.torso.rot[1]+=11*p*load
+  if(landing==='stumble'&&dt>0){
+   const wobble=load
+   f.pelvis.offset[0]+=.036*wobble
+   f.torso.rot[2]-=9*wobble
+   f.torso.rot[1]+=7*wobble
+   f.head.rot[2]+=6*wobble
+  }
   for(const [s,d] of sides){
    f.feet[s].lift=lift
-   if(!explicit)arm(f,info,s,d,16+(58+84*p)*Math.sin(Math.PI*phase)**4,8,23,0)
+   if(!explicit)arm(f,info,s,d,16+(!step.swing||step.swing==='both'||step.swing===s?58+84*p:0)*Math.sin(Math.PI*phase)**4,8,23,0)
   }
  }else{
   const stomp=row.includes('stomp'),swing=Math.sin(a)

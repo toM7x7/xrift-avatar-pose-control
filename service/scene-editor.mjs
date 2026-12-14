@@ -8,7 +8,7 @@ export function arrange(intent,indices){
  next.plan=indices.map((id,j)=>{
   if(typeof id==='string'&&palette.includes(id))return id
   if(!Number.isInteger(id)||!source[id])throw Error('場面を確認してください。')
-  for(const field of ['rate','size','beats','hand','look']){
+  for(const field of ['rate','size','beats','hand','look','role','hold','recoil','landing','swing']){
    const value=intent[field+(id+1)]
    if(value)next[field+(j+1)]=value
   }

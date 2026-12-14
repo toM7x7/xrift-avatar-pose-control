@@ -1,3 +1,4 @@
+import {consultation,joinTakes} from './consultation.mjs'
 import {armsDownDance,blocksMotion,negativeMessage} from '../planner/text-guard.mjs'
 import {directStory} from '../planner/plan.mjs'
 import {explicitBody} from './explicit-body.mjs'
@@ -49,6 +50,8 @@ export function readRequest(text,current,learner){
    const step=suggestMaster(value)
    if(step?.motion==='A71')return {intent:step,source:'suggestion'}
   }
+  const consult=joinTakes(value)??consultation(value,current)
+  if(consult)return consult
   const body=explicitBody(value)
   if(body)return {intent:body,source:'direct'}
   const routine=readRoutine(value)

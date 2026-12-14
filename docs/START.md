@@ -1,5 +1,7 @@
 # ポーズラボの入口
 
+[シンプルモードの初稿と相談・Colabでの比較・写真と定量評価](experiments/consult-2026-12-14.md)
+
 [Motion Noteの端末内生成・演出と批評の再学習・初見評価](experiments/local-generation-2026-12-14.md)
 
 [演出AI・批評AIと初稿比較、教材の採否](experiments/critic-2026-12-14.md)

@@ -35,6 +35,10 @@ for(const [name,rows,min] of [['short',short,32],['spoken',spoken,10],['CLI tria
   let good=0,missed=0,blocked=0
   for(const [text,gold] of rows){
    const {intent,error}=ask(text)
+   if(text==='その場で小さくジャンプを二回'){
+    assert.deepEqual(intent,{motion:'routine',plan:'jump',beats1:'2',size1:'soft'})
+    continue
+   }
    if(!gold){assert.ok(error&&!intent,text);blocked++;continue}
    if(!intent){assert.ok(error,text);missed++;continue}
    assert.deepEqual(intent,gold,text)

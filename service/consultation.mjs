@@ -1,0 +1,198 @@
+import model from './consult.json' with {type:'json'}
+import {classifyPhrase} from './character-model.mjs'
+import {adjustmentFields,applyChanges} from './controls.mjs'
+import {parseMotion} from '../src/authoring/motion-intent.mjs'
+import {blocksMotion} from '../planner/text-guard.mjs'
+
+const jump=/ジャンプ|飛び跳ね|跳び[は跳あ上]|跳ね[るて]|跳躍|垂直跳び|飛び上が|跳ぶ|跳んで|ぴょ[んー]|ピョ[ンー]/
+const hands=/手を?[ふ振]|バイバイ|挨拶|やっほ|手振り/
+const walking=/走[りるっ]|駆け|歩[きくい]|足踏み|来[たるて]|やってき|近[づ付]|寄って|小走り|向かって|かけよ|かけ寄|ながらきた/
+const blast=/波動[拳け]|はどうけん|ハドウケン|気功波|衝撃波|波動を|両手から|ビーム|エネルギー|(?<!空)気を|魔法|光線|チャージ|溜め|ためて/
+const forbidden=/禁止|やめて|[す振]るな|せず|らず|ないで|しない|しなく|なしで|不要|翻訳|教えて|画像|調べて|説明|検索|映画|漫画|計算|逆立ち|宙返り|回転|片脚|片足|ロボット|瞬間移動|地団駄|寝転|土下座|踊|しゃが|屈伸|拍手|バク転/
+const actor=/迎える|出迎|待つ側|待っている|振り返す|振り返して|返事を|受ける/
+const soft=/かわいい|可愛い|軽く|低[めくい]|小さ|控えめ|ちょこん|抑えて|弱く|高すぎ|少しだけ/
+const strong=/強く|高[くいめ]|大き|全力|思い[切っ]|思いきり|勢いよく|豪快|力強|盛大|派手|元気いっぱい/
+const slow=/ゆっくり|遅く|スロー/
+const fast=/素早く|速く|早く|スピーディ/
+const turn=/左右反転|反対|逆[の側向手]|入れ替|反転/
+const segment=/たら|けど|のに|と思ったら|その後|最後に|次に|それから|してから|たあと|た後|→/
+const normalize=s=>s.normalize('NFKC').replace(/[\s。!?、,「」]/g,'')
+const invalidCount='ジャンプの回数は1〜3回から選べます。'
+function setOptions(s,plan,label,prior){
+ const patch={}
+ if(soft.test(s)||label==='lower')patch.size1='soft'
+ if(strong.test(s)||label==='higher')patch.size1='strong'
+ if(slow.test(s))patch.rate1='slow'
+ if(fast.test(s))patch.rate1='fast'
+ if(/標準の速さ|速さを戻/.test(s))patch.rate1=null
+ if(/標準の高さ|高さを戻/.test(s))patch.size1=null
+ const side=/右手と左手|左手と右手/.test(s)?'both':/左/.test(s)?'left':/右/.test(s)?'right':/両手|両腕/.test(s)?'both':null
+ if(plan==='jump'){
+  const n=s.match(/(\d+|[一二三四五六七八九十]+)回/)
+  if(n)patch.beats1=String(Number(n[1])||'一二三'.indexOf(n[1])+1)
+  if(/可愛い|かわいい|やわらか|柔らか|ふわっ|静かに着地|着地を軽/.test(s))patch.landing1='soft'
+  if(/よろけ|ふらつ/.test(s))patch.landing1='stumble'
+  if(/下[ろげ]|おろす|腕は使わ|(?:腕|手)[はを]?下に/.test(s))patch.swing1='down'
+  else if(side&&/手|腕/.test(s))patch.swing1=side
+ }else{
+  if(side&&(side!=='both'||plan==='approach'))patch.hand1=side
+  if(turn.test(s)||label==='reverse')patch.hand1=prior?.hand1==='left'?'right':'left'
+  if(plan==='release'){
+   if(/長[くめい]|延ば|倍|じっくり|もっと[溜た]|しっかり|ためを増|時間を増/.test(s)||label==='longer')patch.hold1='long'
+   if(/短|すぐ|一瞬|さっと|溜めすぎ/.test(s)||label==='shorter')patch.hold1='short'
+   if(/反動|のけぞ|仰け反|吹っ飛|よろけ|ふっと/.test(s))patch.recoil1=/止め|反動なし|反動を消/.test(s)?'still':'big'
+  }else{
+   if(actor.test(s)||label==='reply')patch.role1='reply'
+   if(/来る側|近づく側|来た人|駆け寄る側|近づいて|近づけて/.test(s)||label==='visit')patch.role1='visit'
+   if(/もっと親し|フレンドリー|楽しそう/.test(s))patch.size1='strong'
+  }
+ }
+ return patch
+}
+
+export function consultation(text,current){
+ const s=normalize(text)
+ if(!s||text.length>80||blocksMotion(text)||forbidden.test(s)||s.startsWith('合成'))return
+ const label=classifyPhrase(model,s)
+ const prior=current?.motion==='routine'&&['jump','release','approach'].includes(current.plan)?current:null
+ const greeting=hands.test(s)&&(walking.test(s)||actor.test(s)||label==='approach'&&/向こ|こっち|こちらへ|きた|小走/.test(s))
+ const release=!/突き出|連弾|交互|押し出|空気を/.test(s)&&blast.test(s)&&(/波動[拳け]|はどうけん|ハドウケン|気功波|衝撃波|放[つってて]|飛ば|撃[つっ]|出す|両手から/.test(s)||label==='release')
+ const leap=jump.test(s)||label==='jump'&&/跳|飛び|ぴょ|ピョ/.test(s)
+ // Combined sequences stay in the existing multi-scene parser.
+ const recoil=prior?.plan==='release'&&/反動|のけぞ|吹っ飛|ふっと/.test(s)
+ if((segment.test(s)&&!recoil)||leap&&(/手を振|バンザイ|万歳|腕を広げ|手を広げ|お辞儀|おじぎ|うなず|首を|振りながら|両手を上げ|揺れ|揺ら|崩れ|ダンス|走|歩|腕を前|手を前|飛び降/.test(s)||release))return
+ if(leap&&/して(?:左|右|両)|てから|したら|して[ぁ-ん一-龥ァ-ン]+/.test(s.replace(/して(?:ほしい|みたい|欲しい|ください|くれる|着地|みて|もらいたい|下さい)/g,'')))return
+ let plan=greeting?'approach':release?'release':leap?'jump':null
+ const edit=/そのまま|変え|だけ|もっと|もう少し|同じ|今の|さっき/.test(s)
+ if(prior&&!plan){
+  // A new, complete request supersedes the previous take, even if it
+  // contains an adjective that could also be interpreted as an edit.
+  try{if(parseMotion(s).motion)return}catch{}
+  if(/手を[振ふ]|おじぎ|伸び|ストレッチ|背伸び|バンザイ|拍手|会釈|敬礼|迎えるポーズ|おはよう|こんにちは|かめは|連弾/.test(s))return
+ }
+ if(prior&&(!plan||edit&&plan===prior.plan)){
+  if(!plan&&/お辞儀|立ち待機|両手を前|案内|バイバイ|挨拶して/.test(s))return
+  if(!plan&&/手を振りながら|腕を広げ|首を|体を|踊|お礼|横に揺/.test(s))return
+  if(!plan&&prior.plan==='jump'&&/波動|ビーム|溜め/.test(s))return
+  plan=prior.plan
+ }else if(current?.motion==='wave'&&/近づ|足踏み|駆け寄|迎える側/.test(s))plan='approach'
+ if(!plan)return
+ if(/\d/.test(s.replace(/[123]回/g,''))||/[四五六七八九十]回|[一二三]回.*回|回.*回|[.．]?[0-9]+[.．]/.test(s)){
+  if(plan==='jump'&&s.includes('回'))return {error:invalidCount,choices:[]}
+  return
+ }
+ if(plan!=='jump'&&s.includes('回'))return
+ if((slow.test(s)&&fast.test(s))||(strong.test(s)&&soft.test(s)))return
+ const isEdit=prior?.plan===plan&&(edit||!greeting&&!release&&!leap||/もっと|反動|振るのはそのまま|溜めを/.test(s))
+ const base=isEdit?prior:{motion:'routine',plan}
+ if(!isEdit&&plan==='jump')base.beats1=/ぴょんぴょん|ピョンピョン/.test(s)?'2':'1'
+ if(!isEdit&&plan==='approach'&&current?.motion==='wave'&&!greeting&&current.side)base.hand1=current.side
+ const patch=setOptions(s,plan,label,base)
+ if(isEdit&&!Object.keys(patch).length)return
+ if(patch.beats1&&!['1','2','3'].includes(patch.beats1))return {error:invalidCount,choices:[]}
+ const intent=applyChanges(base,patch)
+ return {intent,source:'direct',editing:!!isEdit,note:explainTake(intent)}
+}
+
+// A reply always describes the take that can actually be played.
+export function explainTake(r){
+ if(r?.motion!=='routine')return
+ if(r.plan==='release')return (r.hand1==='left'?'左':'右')+'腰で'+(r.hold1==='long'?'長く':r.hold1==='short'?'短く':'')+'溜め、両手を前に押し出し'+(r.recoil1==='big'?'、反動で上体をそらします。':'ます。')+'光や飛び道具は含みません。'
+ if(r.plan==='approach'){
+  const hand={left:'左手',both:'両手'}[r.hand1]??'右手'
+  return r.role1==='reply'?'迎える側で、相手に気づいて'+hand+'を振り返し、少し身を乗り出します。':'近づく側で、その場で足踏みしながら'+hand+'を振り、止まり際に首を傾げます。'
+ }
+ if(r.plan==='jump')return 'その場で'+(r.size1==='strong'?'高く':r.size1==='soft'?'小さく':'')+(r.beats1??2)+'回跳んで、'+(r.landing1?.endsWith('End')?'最後だけ':'')+(r.landing1?.startsWith('soft')?'深く膝を曲げて':r.landing1?.startsWith('stumble')?'少しよろけながら':'膝で衝撃を受けて')+'着地します。'
+}
+export function suggestions(r){
+ if(!r)return []
+ if(r.plan==='jump')return [r.size1==='strong'?'低めに':'もっと高く',r.beats1==='1'?'そのまま2回':'一回だけ','着地を柔らかく']
+ if(r.plan==='release')return [r.hold1==='long'?'溜めを短く':'溜めを長く','反対側から',r.recoil1==='big'?'反動なし':'反動でのけぞる']
+ if(r.plan==='approach')return [r.role1==='reply'?'近づく側に':'迎える側に','反対の手で','もっと親しげに']
+ if(r.motion==='routine')return ['もっとゆっくり','最後だけ大きく']
+ const options=adjustmentFields(r)
+ return options.filter(f=>['pace','side','width','depth'].includes(f.key)).map(f=>f.key==='side'?'反対の手で':f.key==='pace'?'ゆっくり':f.key==='width'?'腕の幅を広く':'深く')
+}
+
+// Resolve short replies against the controls of the playing take. Never
+// re-parse a partial instruction as a replacement for the entire motion.
+export function revise(text,current){
+ const s=normalize(text)
+ if(!s||text.length>80||blocksMotion(text)||forbidden.test(s)||/取り消|キャンセル|不要|やめ|しな[いく]|変えない/.test(s))return
+ const fields=adjustmentFields(current)
+ if(/お辞儀|会釈|バンザイ|伸び|手を振って|挨拶して|ストレッチ|かめは|連弾/.test(s))return
+ const patch={}
+ const stage=s.match(/([1-6一二三四五六])場面目|冒頭|最初|最後/)
+ const step=!stage?null:stage[1]?Number(stage[1])||' 一二三四五六'.indexOf(stage[1]):
+   stage[0]==='最後'?current.plan?.split('-').length:1
+ const part=s.replace(/(?:[1-6一二三四五六]場面目|冒頭|最初|最後)(?:だけ|の動き)?[はをの]?/,'')
+ if(step!=null&&(!current.plan||step>current.plan.split('-').length))return
+ if(step&&current.plan.includes('-')){
+  const plan=current.plan.split('-')[step-1]
+  if(['approach','release','jump'].includes(plan)){
+   const one={motion:'routine',plan}
+   for(const [key,v] of Object.entries(current))if(key.endsWith(String(step)))one[key.slice(0,-1)+'1']=v
+   const change=revise(part,one)
+   if(!change?.intent)return change
+   const patch={}
+   for(const f of adjustmentFields(one))patch[f.key.slice(0,-1)+step]=change.intent[f.key]??null
+   return {intent:applyChanges(current,patch)}
+  }
+ }
+ const simple=current.plan&&['jump','approach','release'].includes(current.plan)
+ if(current.plan==='jump'&&/最後.*着地/.test(s)){
+  const mode=/よろけ|ふらつ/.test(s)?'stumble':/ふわ|やわらか|柔らか/.test(s)?'soft':null
+  if(mode)return {intent:applyChanges(current,{landing1:mode+'End'})}
+ }
+ if(simple){
+  const reply=consultation(part,current)
+  if(reply?.error)return reply
+  if(reply?.intent?.plan===current.plan){
+   const changes=setOptions(part,current.plan,classifyPhrase(model,part),current)
+   if(Object.keys(changes).length){
+    const intent=applyChanges(current,changes)
+    return {intent,note:explainTake(intent)}
+   }
+  }
+ }
+ // Applies tempo to every scene unless the request identifies just one.
+ const count=part.match(/(\d+|[一二三四五六七八])回/)
+ if(count&&/\.|回.*回/.test(part))return
+ const magnitude=strong.test(part)?'strong':soft.test(part)?'soft':null
+ const tempo=fast.test(part)?'fast':slow.test(part)?'slow':null
+ if((fast.test(part)&&slow.test(part))||(strong.test(part)&&soft.test(part)))return
+ for(const {key,defaultValue,options} of fields){
+  if(step!=null&&!key.endsWith(String(step)))continue
+  const kind=key.replace(/\d+$/,'')
+  const apply=v=>{if(options?.some(o=>o.value===v))patch[key]=v}
+  if(tempo&&['rate','pace'].includes(kind))apply(tempo)
+  if(count&&['count','beats'].includes(kind)){
+   const number=Number(count[1])||' 一二三四五六七八'.indexOf(count[1])
+   apply(kind==='count'?number:String(number))
+  }
+  if(magnitude&&['size','intensity'].includes(kind))apply(magnitude)
+  if(kind==='width'&&/狭|広|大き|小さ/.test(part))apply(/狭|小さ/.test(part)?'narrow':'wide')
+  if(kind==='depth'&&/深|浅/.test(part))apply(part.includes('深')?'low':'high')
+  if(['hand','side'].includes(kind)){
+   if(turn.test(part))apply((current[key]??defaultValue)==='left'?'right':'left')
+   else if(/左手|右手|両手/.test(part))apply(part.includes('左')?'left':part.includes('右')?'right':'both')
+  }
+ }
+ if(Object.keys(patch).length)return {intent:applyChanges(current,patch)}
+}
+
+
+// Keep the same editable representation when phrases are linked in time.
+export function joinTakes(text){
+ const s=normalize(text)
+ if(!/してから|それから|その[後あ]|のあとに?|たあとに?|→|続いて/.test(s))return
+ const parts=s.split(/してから|それから|その後に?|そのあとに?|のあとに?|たあとに?|→|続いて/).filter(Boolean)
+ if(parts.length<2||parts.length>3)return
+ const takes=parts.map(part=>consultation(part)?.intent)
+ if(takes.some(t=>!t)||!takes.some(t=>t.plan==='approach'||t.plan==='release'))return
+ const intent={motion:'routine',plan:takes.map(t=>t.plan).join('-')}
+ takes.forEach((t,i)=>{
+  for(const [key,v] of Object.entries(t))if(key.endsWith('1'))intent[key.slice(0,-1)+(i+1)]=v
+ })
+ return {intent,source:'direct',note:takes.map(explainTake).join(' ')}
+}

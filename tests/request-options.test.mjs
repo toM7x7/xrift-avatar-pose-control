@@ -21,20 +21,22 @@ test('a sequence produces separate, named, executable alternatives in the reques
  }
 })
 
-test('a jump is explicitly excluded and never turns into a guessed jump',()=>{
- for(const [text,expected] of [
-  ['ジャンプしながら右手を上げる',{motion:'compose',rightArm:'up'}],
-  ['右手を上げてジャンプ',{motion:'compose',rightArm:'up'}],
-  ['ジャンプしながら右手と左手を上げる',{motion:'compose',leftArm:'up',rightArm:'up'}],
-  ['ジャンプしながら腕を上げる',{motion:'compose',leftArm:'up',rightArm:'up'}],
-  ['ジャンプして左手を上げる',{motion:'compose',leftArm:'up'}]
+test('jump and arm instructions survive together, sequential partials are labelled',()=>{
+ for(const [text,arms] of [
+  ['ジャンプしながら右手を上げる','right'],
+  ['右手を上げてジャンプ','right'],
+  ['ジャンプしながら右手と左手を上げる','both'],
+  ['ジャンプしながら腕を上げる','both']
  ]){
-  assert.ok(readRequest(text).error)
-  const {message,choices}=requestOptions(text)
-  assert.match(message,/ジャンプ.*対応/)
-  assert.deepEqual(choices.map(c=>c.intent),[expected])
+  const {intent}=readRequest(text)
+  assert.equal(intent.plan,'jump')
+  assert.equal(intent.swing1??'both',arms)
  }
- assert.deepEqual(requestOptions('ジャンプして').choices,[])
+ const sequence='ジャンプして左手を上げる'
+ assert.ok(readRequest(sequence).error)
+ const {message,choices}=requestOptions(sequence)
+ assert.match(message,/ジャンプ.*組み合わせ/)
+ assert.deepEqual(choices.map(c=>c.intent),[{motion:'compose',leftArm:'up'}])
 })
 
 test('the out-of-range alternative preserves the requested pace without clamping silently',()=>{

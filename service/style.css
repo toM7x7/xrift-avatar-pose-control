@@ -65,6 +65,21 @@ textarea{display:block;margin:16px 0 12px;border:1px solid #cbd3e2;border-radius
 .primary{background:var(--blue);color:white;border-radius:12px;width:100%;font-size:15px;display:flex;align-items:center;justify-content:center;gap:9px;min-height:47px}
 .primary:enabled:hover{background:#2146ca;color:white}
 #generate{margin:15px 0 17px}
+.quick:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.quick button{border:1px solid #c8d6f3;color:#264dba;background:white;font-size:13px;font-weight:550;padding:6px 10px;border-radius:18px}
+#consult{margin:10px 0 16px;border-radius:13px;background:#eef4ff;padding:12px}
+#consult label{font-size:14px;font-weight:650}
+#conversation{font-size:13px;overflow-wrap:anywhere;color:#3b5497}
+.reply-row{margin-top:7px;display:flex;gap:6px}
+#follow{font:inherit;font-size:16px;min-width:0;flex:1;border:1px solid #bfcff1;border-radius:8px;padding:8px}
+.reply-row button{background:#234ad2;color:white}
+#changes{margin-bottom:0}
+#changes:empty{display:none}
+.setting[data-key^="landing"] .group{flex-wrap:wrap}
+.setting[data-key^="landing"] .group button{flex:1 1 28%;min-height:34px}
+.setting[data-key^="landing"] .group button:nth-child(n+4){flex-basis:45%}
+.setting[data-key^="swing"] .group button{white-space:normal}
+#consult .quick button{min-height:36px}
 #generate span:last-child{font-size:20px}
 .prompt-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 #length{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}

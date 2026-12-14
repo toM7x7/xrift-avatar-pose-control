@@ -19,7 +19,7 @@ function inspect(intent,observe){
  const issues=[...new Set(bodies.flatMap(b=>b.verdicts.filter(v=>['fail','warn'].includes(v.status)).map(v=>v.metric)))]
  return {intent,clip,failed,issues,bodies,responses:meter?.features().map(readPerformance)}
 }
-const controls=['size','rate','hand','look','beats']
+const controls=['size','rate','hand','look','beats','role','hold','recoil','landing','swing']
 function changeScene(intent,target,i,j){
  const rows=intent.plan.split('-')
  rows[i]=target.plan.split('-')[j]
@@ -51,7 +51,7 @@ export function directAndReview(intent,brief){
  const critic=first.critic={checked:checks.length,changed:false}
  if(brief.locked||first.failed||!checks.length||rows.length<2)return first
  const issue=checks.find(({value,compatible,i,j})=>value<.42&&!compatible&&!(i===0&&brief.keepOpening)&&
-  !rows[i].some(a=>['jump','stomp','wild','collapse','lie','dogeza','bow','wave','dance','reach'].includes(a))&&
+  !rows[i].some(a=>['jump','stomp','wild','collapse','lie','dogeza','approach','release','bow','wave','dance','reach'].includes(a))&&
   !targets[j].some(a=>['collapse','lie','dogeza'].includes(a)))
  if(!issue)return first
  const {i,j,role,value}=issue

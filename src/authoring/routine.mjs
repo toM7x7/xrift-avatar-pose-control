@@ -1,13 +1,14 @@
+import {act,actingTiming} from './acting.mjs'
 import {fittedWrists,floorMoves,activeMoves,motionTiming,floorPose,accent} from './body-scenes.mjs'
 import {predictMaster} from './learned-master.mjs'
 import {makeExercise,arm} from './item-motion.mjs'
 
 export const actions={
- stomp:'地団駄',jump:'飛び跳ねる',collapse:'崩れ落ちる',lie:'寝転がる',dogeza:'土下座',wild:'激しいダンス',
+ approach:'足踏みしながら手を振る',release:'溜めて両手を前に出す',stomp:'地団駄',jump:'飛び跳ねる',collapse:'崩れ落ちる',lie:'寝転がる',dogeza:'土下座',wild:'激しいダンス',
  wave:'手を振る',cheer:'バンザイ',open:'腕を広げる',reach:'手を前に出す',scratch:'頭をかく',
  bow:'お辞儀',nod:'うなずく',tilt:'首をかしげる',turn:'そっぽを向く',proud:'胸を張る',sad:'うなだれる',shock:'のけぞる',dip:'屈伸',sway:'左右に揺れる',dance:'踊る'
 }
-const groups=[['wave','cheer','open','reach','scratch'],['bow','nod','tilt','turn','proud','sad','shock'],['dip','sway','dance',...activeMoves],floorMoves]
+const groups=[['wave','cheer','open','reach','scratch'],['bow','nod','tilt','turn','proud','sad','shock'],['dip','sway','dance',...activeMoves],[...floorMoves,'release','approach']]
 export function stages(plan){
  if(typeof plan!=='string'||plan.length>80)throw Error('動作の組み合わせを確認してください')
  const rows=plan.split('-').map(x=>x.split('.'))
@@ -28,6 +29,21 @@ export function routineFields({plan}){
  return stages(plan).flatMap((row,i)=>{
   const field=(name,label,values,defaultValue=null)=>({key:name+(i+1),label,options:values.map(([value,label])=>({value,label})),defaultValue})
   const fields=[field('rate','速さ',speed),field('size',row.includes('jump')?'高さ':row.includes('lie')?'腕の開き':row.includes('collapse')?'脱力':row.includes('dogeza')?'頭下げ':'大きさ',row.includes('dogeza')?[['soft','ゆっくり'],[null,'標準'],['strong','速く']]:power)]
+  if(row.includes('release')){
+   fields[1].label='勢い'
+   fields.push(field('hold','溜め',[['short','短く'],[null,'標準'],['long','長く']]),
+    field('hand','構える側',[['right','右'],['left','左']],'right'),
+    field('recoil','反動',[['still','止める'],['big','のけぞる']],'still'))
+  }
+  if(row.includes('approach')){
+   fields[1].label='手の振り幅'
+   fields.push(field('hand','振る手',hands,'right'),
+    field('role','演じる側',[['visit','近づく人'],['reply','迎える人']],'visit'))
+  }
+  if(row.length===1&&row[0]==='jump'){
+   fields.push(field('landing','着地',[['normal','標準'],['soft','柔らかく'],['stumble','よろける'],['softEnd','最後だけ柔らかく'],['stumbleEnd','最後だけよろける']],'normal'),
+    field('swing','腕',[['both','両腕'],['left','左だけ'],['right','右だけ'],['down','下ろす']],'both'))
+  }
   if(row.includes('turn'))fields.push(field('look','顔の向き',[['right','右'],['left','左']],'right'))
   if(row.some(x=>['wave','scratch','reach'].includes(x)))fields.push(field('hand','使う手',row.includes('scratch')?hands.slice(0,2):hands,'right'))
   if(row.some(x=>['dip','dance','sway',...activeMoves].includes(x)))fields.push(field('beats',row.includes('stomp')?'往復':row.includes('jump')?'回数':'繰り返し',[['1','1回'],['2','2回'],['3','3回']],'2'))
@@ -46,6 +62,9 @@ export function routineText(intent){
  return validateRoutine(intent).map((row,i)=>{
   const j=i+1,hand=hands.find(([k])=>k===intent['hand'+j])?.[1]??''
   const label=row.map(k=>k==='scratch'&&hand?hand+'で頭をかく':hand&&['wave','reach'].includes(k)?hand+actions[k].slice(1):actions[k])
+  if(row[0]==='approach')label[0]=(intent['role'+j]==='reply'?'迎えて':'足踏みしながら')+(hand||'右手')+'を振る'
+  if(row[0]==='release')label[0]=(hand||'右手').slice(0,1)+'で'+({long:'長く',short:'短く'}[intent['hold'+j]]??'')+label[0]+(intent['recoil'+j]==='big'?'・反動でのけぞる':'')
+  if(row[0]==='jump')label[0]+=({left:'・左腕',right:'・右腕',down:'・腕を下ろす'}[intent['swing'+j]]??'')+({soft:'・柔らかく着地',stumble:'・着地でよろける',softEnd:'・最後だけ柔らかく着地',stumbleEnd:'・最後だけよろける'}[intent['landing'+j]]??'')
   return (speed.find(([k])=>k===intent['rate'+j])?.[1]??'')+
    (power.find(([k])=>k===intent['size'+j])?.[1]??'')+(intent['beats'+j]?intent['beats'+j]+'回':'')+(intent['look'+j]==='left'?'左へ':'')+label.join('＋')
  }).join('→')
@@ -60,10 +79,11 @@ export function makeRoutine(intent){
  clip.title=routineText(intent)
  clip.idle.routine=rows.map((row,i)=>{
   const j=i+1,start=duration,rate=intent['rate'+j],size=intent['size'+j],beats=Number(intent['beats'+j]??2)
-  const {length:custom,peak}=motionTiming(row,rate,beats)
+  const {length:custom,peak,delay}=actingTiming(row,rate,intent['hold'+j])??motionTiming(row,rate,beats)
   const length=custom??((rate==='fast'?2:rate==='slow'?3.6:2.8)+(beats===3?.6:0))
   duration+=length
-  return {row,start,length,beats,peak,adjusted:!!rate,look:intent['look'+j]??'right',hand:intent['hand'+j]??'right',power:size==='strong'?1:size==='soft'?.56:.8}
+  return {row,start,length,beats,peak,delay,role:intent['role'+j],recoil:intent['recoil'+j],
+   landing:intent['landing'+j],swing:intent['swing'+j],adjusted:!!(rate||intent['swing'+j]&&intent['swing'+j]!=='both'||intent['landing'+j]&&intent['landing'+j]!=='normal'),look:intent['look'+j]??'right',hand:intent['hand'+j]??'right',power:size==='strong'?1:size==='soft'?.56:.8}
  })
  const kneeling=s=>['collapse','dogeza'].includes(s.row[0])
  for(let i=1;i<clip.idle.routine.length;i++){
@@ -110,6 +130,10 @@ export function sampleRoutine(steps,base,w,info){
   frame.torso.rot[0]+=23*p*side
   frame.head.rot[0]+=47*p*side
   frame.head.rot[1]-=8*p
+ }
+ if(has('approach')||has('release')){
+  act(frame,info,step,u)
+  return {...frame,weight:1,phase:'idle',layers:w}
  }
  const accentLayer=row.some(x=>activeMoves.includes(x))
  if(accentLayer)accent(frame,info,step,u)

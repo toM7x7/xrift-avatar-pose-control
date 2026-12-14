@@ -76,10 +76,11 @@ export function requestOptions(text,current,lessons){
   }
  }
  if(unsupported.length){
+  if(unsupported.includes('ジャンプ'))return {message:'ジャンプとこの指定の組み合わせには未対応の部分があります。'+(choices.length?'次の部分だけ試せます。':'「その場でジャンプ」から調整できます。'),choices}
   const advice=choices.length?'次の動きだけなら作れます。':'腕を上げる、腰を左右に揺らすなど、別の動きを指定してください。'
   return {message:unsupported.join('・')+'にはまだ対応していません。'+advice,choices}
  }
  if(multi)return {message:choices.length?'連続した動きはまだ作れません。1つずつ選んで作れます。':'「左手を振る」のように、動きを1つずつ入力してください。',choices}
  if(choices.length)return {message:'この動きで試しますか？',choices}
- return relatedReactions(value)??explain('「ギャグを言ったら会場が静まり返った」のように、きっかけと結末を書いてみてください。「おはよう」などの短い言葉でも試せます。')
+ return relatedReactions(value)??explain(current?.motion==='routine'?'前の動きを残しています。変えたいところを「もっと高く」「右手にして」のように指定できます。':'どんな仕草に近いですか？　下の「動きの例から試す」で近い動きを選んで調整できます。')
 }
