@@ -25,6 +25,42 @@ function identify(phrase){
  if(matches.some(k=>k!==id))return
  return id
 }
+// A literal short direction wins over emotional associations, even when a
+// word such as nod looks like encouragement to the language model.
+export function directedGesture(text){
+ const s=text.normalize('NFKC').replace(/\s/g,'').replace(/(?:ください|ほしい)?[!。]*$/,'')
+ const intent={motion:'routine'}
+ const parts=s.split(/てから[、,]?|それから|その後に?|続いて|→/)
+ if(parts.length>3||parts.some(x=>!x))return
+ const rows=[]
+ for(const [i,part] of parts.entries()){
+  const j=i+1
+  const core=part.replace(/^[、,]/,'').replace(/その場で|ゆっくり|ゆったり|素早く|速く|小さく|ちょこんと|軽く|大きく/g,'')
+  const jump=core.match(/^(?:([一二三123])回)?(?:跳(?:んで|ぶ)|ジャンプ(?:し|する|して)?)$/)
+  if(/^(?:うなず|頷)(?:く|い|いて|き)$/.test(core))rows.push('nod')
+  else if(/^首を(?:傾|かし)げ(?:て|る)?$/.test(core))rows.push('tilt')
+  else if(parts.length>1&&/^(?:両)?(?:手|腕)を(?:広げ|開い)(?:る|て)?$/.test(core))rows.push('open')
+  else if(parts.length>1&&/^(?:左|右|両)?手を[振ふ](?:る|っ|って)$/.test(core)){
+   rows.push('wave')
+   const side=({左:'left',右:'right',両:'both'})[core[0]]
+   if(side)intent['hand'+j]=side
+  }else if(parts.length>1&&/^(?:お辞儀|おじぎ|一礼|会釈)(?:し|して|する)?$/.test(core))rows.push('bow')
+  else if(parts.length>1&&jump){
+   rows.push('jump')
+   if(jump[1])intent['beats'+j]=String(Number(jump[1])||' 一二三'.indexOf(jump[1]))
+  }else return
+  const slow=/ゆっくり|ゆったり/.test(part),fast=/速く|素早く/.test(part)
+  const soft=/ちょこんと|軽く|小さく/.test(part),large=part.includes('大きく')
+  if(slow&&fast||soft&&large)return
+  if(slow||fast)intent['rate'+j]=slow?'slow':'fast'
+  if(soft||large)intent['size'+j]=soft?'soft':'strong'
+ }
+ if(parts.length>1&&!rows.includes('jump'))return
+ intent.plan=rows.join('-')
+ validateRoutine(intent)
+ return {intent,source:'direct'}
+}
+
 export function readRoutine(text){
  const v=text.normalize('NFKC').replace(/(?:ひざ|膝)を曲げ(?=ながら|つつ)/g,'屈伸し').replace(/\s/g,'').replace(/[!。?]+$/,'')
  if(!marker.test(v)||/BPM|テンポ[0-9]|歩|しゃが|待機|スクワット|土下座|腕を下ろ|あとで/i.test(v))return

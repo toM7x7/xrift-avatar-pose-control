@@ -1,3 +1,4 @@
+import {editScenes} from './edit-scenes.mjs'
 import model from './consult.json' with {type:'json'}
 import {classifyPhrase} from './character-model.mjs'
 import {adjustmentFields,applyChanges} from './controls.mjs'
@@ -116,32 +117,26 @@ export function suggestions(r){
 
 // Resolve short replies against the controls of the playing take. Never
 // re-parse a partial instruction as a replacement for the entire motion.
-export function revise(text,current){
+export function revise(text,current,resolve){
  const s=normalize(text)
- if(!s||text.length>80||blocksMotion(text)||forbidden.test(s)||/取り消|キャンセル|不要|やめ|しな[いく]|変えない/.test(s))return
+ const routine=current?.motion==='routine'
+ const invalid={error:'変更は反映していません。場面と変えたい動きを1つ指定してください。',choices:[]}
+ if(!s||text.length>80||blocksMotion(text)||/取り消|キャンセル|不要|やめ|しな[いく]|変えない|禁止|せず|らず|ないで|なしで|翻訳|教えて|画像|調べて|説明|検索|映画|漫画|計算|逆立ち|宙返り|回転|片脚|片足|瞬間移動|拍手|バク転/.test(s))return routine?invalid:undefined
+ if(!routine)return /([1-6一二三四五六])場面目|冒頭|最初|最後/.test(s)?undefined:adjustControls(s,current)
+ try{return editScenes(s,current,consultation,adjustControls,resolve)}
+ catch{return invalid}
+}
+
+function adjustControls(part,current){
+ if(forbidden.test(part)||/お辞儀|会釈|バンザイ|伸び|手を振って|挨拶して|ストレッチ|かめは|連弾/.test(part))return
  const fields=adjustmentFields(current)
- if(/お辞儀|会釈|バンザイ|伸び|手を振って|挨拶して|ストレッチ|かめは|連弾/.test(s))return
  const patch={}
- const stage=s.match(/([1-6一二三四五六])場面目|冒頭|最初|最後/)
- const step=!stage?null:stage[1]?Number(stage[1])||' 一二三四五六'.indexOf(stage[1]):
-   stage[0]==='最後'?current.plan?.split('-').length:1
- const part=s.replace(/(?:[1-6一二三四五六]場面目|冒頭|最初|最後)(?:だけ|の動き)?[はをの]?/,'')
- if(step!=null&&(!current.plan||step>current.plan.split('-').length))return
- if(step&&current.plan.includes('-')){
-  const plan=current.plan.split('-')[step-1]
-  if(['approach','release','jump'].includes(plan)){
-   const one={motion:'routine',plan}
-   for(const [key,v] of Object.entries(current))if(key.endsWith(String(step)))one[key.slice(0,-1)+'1']=v
-   const change=revise(part,one)
-   if(!change?.intent)return change
-   const patch={}
-   for(const f of adjustmentFields(one))patch[f.key.slice(0,-1)+step]=change.intent[f.key]??null
-   return {intent:applyChanges(current,patch)}
-  }
- }
+ const count=part.match(/(\d+|[一二三四五六七八九十]+)回/)
+ if(current.motion==='routine'&&count&&(!/^[123一二三]$/.test(count[1])||!fields.some(f=>f.key.startsWith('beats'))))return {error:'回数はジャンプやダンスなど、回数を選べる動作で1〜3回を指定できます。',choices:[]}
+ if(current.motion==='routine'&&/秒|[0-9一二三四五六七八九十]+度|BPM/i.test(part))return
  const simple=current.plan&&['jump','approach','release'].includes(current.plan)
- if(current.plan==='jump'&&/最後.*着地/.test(s)){
-  const mode=/よろけ|ふらつ/.test(s)?'stumble':/ふわ|やわらか|柔らか/.test(s)?'soft':null
+ if(current.plan==='jump'&&/最後.*着地/.test(part)){
+  const mode=/よろけ|ふらつ/.test(part)?'stumble':/ふわ|やわらか|柔らか/.test(part)?'soft':null
   if(mode)return {intent:applyChanges(current,{landing1:mode+'End'})}
  }
  if(simple){
@@ -156,13 +151,11 @@ export function revise(text,current){
   }
  }
  // Applies tempo to every scene unless the request identifies just one.
- const count=part.match(/(\d+|[一二三四五六七八])回/)
  if(count&&/\.|回.*回/.test(part))return
- const magnitude=strong.test(part)?'strong':soft.test(part)?'soft':null
- const tempo=fast.test(part)?'fast':slow.test(part)?'slow':null
+ const magnitude=strong.test(part)||/元気(?![がの]?な[いく])|はしゃ|激し|オーバー|大胆|大げさ|堂々|得意げ|誇らしげ|自信満々/.test(part)?'strong':soft.test(part)||/さりげな|遠慮|恥ずかし|おとなし|落ち着(?!かない)|控え目|繊細/.test(part)?'soft':null
+ const tempo=fast.test(part)||/キビキビ|きびきび|シャキッ|テキパキ|テンポを上げ/.test(part)?'fast':slow.test(part)||/ゆったり|のんびり|しっとり|まったり|テンポを下げ/.test(part)?'slow':null
  if((fast.test(part)&&slow.test(part))||(strong.test(part)&&soft.test(part)))return
  for(const {key,defaultValue,options} of fields){
-  if(step!=null&&!key.endsWith(String(step)))continue
   const kind=key.replace(/\d+$/,'')
   const apply=v=>{if(options?.some(o=>o.value===v))patch[key]=v}
   if(tempo&&['rate','pace'].includes(kind))apply(tempo)
@@ -173,6 +166,7 @@ export function revise(text,current){
   if(magnitude&&['size','intensity'].includes(kind))apply(magnitude)
   if(kind==='width'&&/狭|広|大き|小さ/.test(part))apply(/狭|小さ/.test(part)?'narrow':'wide')
   if(kind==='depth'&&/深|浅/.test(part))apply(part.includes('深')?'low':'high')
+  if(kind==='look'&&/顔|向き|視線/.test(part)&&/左|右/.test(part))apply(part.includes('左')?'left':'right')
   if(['hand','side'].includes(kind)){
    if(turn.test(part))apply((current[key]??defaultValue)==='left'?'right':'left')
    else if(/左手|右手|両手/.test(part))apply(part.includes('左')?'left':part.includes('右')?'right':'both')

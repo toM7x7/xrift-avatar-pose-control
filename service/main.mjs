@@ -1,3 +1,4 @@
+import {resolveBeat} from './imagination.mjs'
 import {explainTake,suggestions,revise} from './consultation.mjs'
 import {criticBrief} from './critic-brief.mjs'
 import labels from '../src/authoring/learned-labels.json' with {type:'json'}
@@ -69,7 +70,7 @@ function controls(){
  $('photo').disabled=$('peak').disabled=!show||$('save').disabled
  for(const b of $('samples').children)b.setAttribute('aria-pressed',b.dataset.motion===draft?.intent?.motion)
  $('body-editor').disabled=busy||composing
- for(const b of document.querySelectorAll('#options button,#options input,#samples button'))b.disabled=busy||composing
+ for(const b of document.querySelectorAll('#takes button,#options button,#options input,#samples button'))b.disabled=busy||composing
 }
 const tips={
  ...Object.fromEntries(Object.entries(labels).map(([id,label])=>[id,label.phrases[1]+'。速さを変えて、間の取り方を比べてみてください。'])),
@@ -141,7 +142,29 @@ $('compare-cut').onclick=()=>{
  draft={intent,text:draft.text,source:'direct',comparison,mood,note:(comparison.showOriginal?'初稿　':'修正版　')+describe(intent)}
  generate()
 }
+function proposals(){
+ const {takes,selected,text}=draft
+ const list=$('takes')
+ list.replaceChildren()
+ $('proposals').hidden=!takes?.length
+ takes?.forEach((take,i)=>{
+  const b=document.createElement('button')
+  b.type='button'
+  b.textContent=take.label
+  b.title=take.note??take.title
+  b.setAttribute('aria-pressed',i===selected)
+  b.onclick=()=>{
+   if(composing||busy||text!==prompt.value)return
+   draft={...take,takes,selected:i,text,source:'suggestion',review:!!take.roles,
+    note:take.note??take.title}
+   adjust()
+   generate()
+  }
+  list.append(b)
+ })
+}
 function adjust(){
+ proposals()
  renderCritique()
  const {intent,source,error}=draft
  editor.update(intent)
@@ -186,9 +209,9 @@ function adjust(){
   const change=value=>{
    const next=applyChanges(intent,{[key]:value})
    if(suggested&&dirty){
-    draft={...draft,intent:next,review:false};adjust();controls()
+    draft={...draft,intent:next,selected:null,review:false,note:'手動調整　'+describe(next)};adjust();controls()
    }else{
-    draft={...draft,intent:next,comparison:null,review:false,source:'direct',example:false,note:draft.comparison?'調整後　'+describe(next):draft.note}
+    draft={...draft,intent:next,selected:null,comparison:null,review:false,source:'direct',example:false,note:draft.takes||draft.comparison?'調整後　'+describe(next):draft.note}
     generate()
    }
   }
@@ -256,7 +279,7 @@ function edit(fromLink=false){
   {...readRequest(text,generated?.intent,lessons),text}
  if(draft.roles)draft.review=true
  if(draft.editing)draft.parent=generated?.text
- if(draft.mood)draft.note='雰囲気からの提案　'+draft.mood
+ if(draft.mood&&!draft.note)draft.note='雰囲気からの提案　'+draft.mood
  if(!fromLink&&draft.intent?.motion==='dogeza'&&show?.largeHead&&draft.intent.headroom==null&&
     !/余裕を戻|標準/.test(text)){
   draft.intent={...draft.intent,headroom:'extra'}
@@ -275,6 +298,11 @@ function renderConsult(){
  replies.replaceChildren()
  const intent=generated.intent
  const prompts=suggestions(intent)
+ if(intent.plan?.includes('-')){
+  const beats=intent.plan.split('-')
+  const canAdd=beats.length<3||beats.length<6&&beats.some(r=>/jump|stomp|collapse|wild|dogeza|lie/.test(r))
+  prompts.splice(1,1,beats.at(-1).includes('scratch')?'最後はお辞儀に':'最後は照れ隠しに',canAdd?'最初に驚きを追加':'最後を削除')
+ }
  for(const text of prompts){
   const b=document.createElement('button')
   b.type='button'
@@ -293,12 +321,13 @@ $('consult').onsubmit=e=>{
  const change=follow.value.trim()
  if(!generated||busy||dirty||!change)return
  if(/^(?:一つ|ひとつ)?(?:元に戻す|戻して|取り消し)$/.test(change))return $('undo').click()
- const reply=revise(change,generated.intent)??readRequest(change,generated.intent,lessons)
+ const reply=revise(change,generated.intent,resolveBeat)??readRequest(change,generated.intent,lessons)
  if(!reply.intent){
+  hideFeedback()
   feedback(reply.error&&reply.choices?reply.error:'変更はまだ反映していません。下の調整項目から、変えたいところを選べます。')
   return
  }
- if(reply.intent.motion!==generated.intent.motion||reply.intent.plan!==generated.intent.plan){
+ if(reply.intent.motion!==generated.intent.motion||(!reply.editing&&reply.intent.plan!==generated.intent.plan)){
   feedback('別の動きに切り替える場合は、上の入力欄に書いてください。今の動きは残しています。')
   return
  }
@@ -308,7 +337,7 @@ $('consult').onsubmit=e=>{
 function showResult(){
  hideFeedback()
  dirty=false
- draft={intent:generated.intent,comparison:generated.comparison,text:generated.text,note:generated.note,mood:generated.mood,turns:generated.turns,source:'direct'}
+ draft={takes:generated.takes,selected:generated.selected,intent:generated.intent,comparison:generated.comparison,text:generated.text,note:generated.note,mood:generated.mood,turns:generated.turns,source:'direct'}
  prompt.value=generated.text
  renderConsult()
  adjust();ready();controls()
@@ -337,8 +366,8 @@ async function generate(undo=false){
    try{await show.load(result)}catch{disablePreview()}
   }
   if(undo)previous.pop()
-  else if(last&&describe(last)!==request){
-   previous.push({intent:last,text:generated.text,note:generated.note,mood:generated.mood,turns:generated.turns})
+  else if(last&&(describe(last)!==request||generated.text!==(requestDraft.parent??requestDraft.text))){
+   previous.push({takes:generated.takes,selected:generated.selected,intent:last,text:generated.text,note:generated.note,mood:generated.mood,turns:generated.turns})
    if(previous.length>20)previous.shift()
   }
   const comparison=result.critic?{...result.critic,revised:result.intent}:requestDraft.comparison
@@ -351,7 +380,7 @@ async function generate(undo=false){
   }
   const note=result.critic?.changed?'修正版　'+describe(result.intent):explainTake(result.intent)??requestDraft.note
   const turns=requestDraft.turns??(requestDraft.editing&&generated?[generated.text,...(generated.turns?.slice(1)??[]).slice(-2),requestDraft.text]:[requestDraft.text])
-  generated={...result,comparison,text:requestDraft.parent??requestDraft.text,note,mood,turns}
+  generated={...result,takes:requestDraft.takes,selected:requestDraft.selected,comparison,text:requestDraft.parent??requestDraft.text,note,mood,turns}
   // The preview can finish loading after the user has started another
   // sentence. Never put the previous sentence back into an active IME.
   if(draft!==requestDraft)return

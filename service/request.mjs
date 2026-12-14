@@ -1,3 +1,4 @@
+import {imagine} from './imagination.mjs'
 import {consultation,joinTakes} from './consultation.mjs'
 import {armsDownDance,blocksMotion,negativeMessage} from '../planner/text-guard.mjs'
 import {directStory} from '../planner/plan.mjs'
@@ -16,7 +17,7 @@ import {exerciseSuggestion} from './exercise-suggestion.mjs'
 import {reactionPlan} from './reaction-plan.mjs'
 import {interpretScene} from './scene-suggestion.mjs'
 import {suggestMaster,suggestScene} from './master-suggestion.mjs'
-import {readRoutine} from './routine-language.mjs'
+import {directedGesture,readRoutine} from './routine-language.mjs'
 export function prioritize(intent,text,suggested=false){
  const keys=[]
  const rows=adjustmentFields(intent)
@@ -40,6 +41,18 @@ export function prioritize(intent,text,suggested=false){
 
 export function readRequest(text,current,learner){
  const value=text.normalize('NFKC').trim()
+ if(/逆立ち|倒立|宙返り|バク転/.test(value))
+  return {error:'回転や逆さになる動作にはまだ対応していません。'}
+ if(/^(?:VRMA|モーション)(?:を)?(?:作って|ください)$/i.test(value))
+  return {error:'どんな様子にしますか？　「照れ隠し」「得意げ」など気分を一言足してみてください。',choices:[]}
+ if(/翻訳|(?:意味|訳|読み方|読み仮名|方法)を.*教えて|英語訳|何ですか|レシピ|天気予報|を検索|を調べて|(?:写真|画像|動画)を(?:作|保存|撮)/.test(value))
+  return {error:'動きを作る画面です。表したい気持ちや場面を入力してください。',choices:[]}
+ const result=readLiteral(text,current,learner)
+ return imagine(value,result,learner)??result
+}
+
+function readLiteral(text,current,learner){
+ const value=text.normalize('NFKC').trim()
  if(value.length<=80&&blocksMotion(value)){
   const intent=armsDownDance(value)
   return intent?{intent,source:'direct'}:{error:negativeMessage}
@@ -50,7 +63,7 @@ export function readRequest(text,current,learner){
    const step=suggestMaster(value)
    if(step?.motion==='A71')return {intent:step,source:'suggestion'}
   }
-  const consult=joinTakes(value)??consultation(value,current)
+  const consult=directedGesture(value)??joinTakes(value)??consultation(value,current)
   if(consult)return consult
   const body=explicitBody(value)
   if(body)return {intent:body,source:'direct'}
