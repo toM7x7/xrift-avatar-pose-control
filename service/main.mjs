@@ -9,6 +9,7 @@ import {preview} from './preview.mjs'
 import {canAnimate,seeds} from '../src/authoring/sprong.mjs'
 import {names,describe,decodeDraft,encodeDraft} from './draft.mjs'
 import {applyChanges} from './controls.mjs'
+import {otherReadings} from './other-readings.mjs'
 import {readRequest,prioritize} from './request.mjs'
 import {sceneEditor} from './scene-editor.mjs'
 import {requestOptions} from './request-options.mjs'
@@ -105,7 +106,7 @@ function controls(){
  $('photo').disabled=$('peak').disabled=!show||$('save').disabled
  for(const b of $('samples').children)b.setAttribute('aria-pressed',b.dataset.motion===draft?.intent?.motion)
  $('body-editor').disabled=busy||composing
- for(const b of document.querySelectorAll('#takes button,#options button,#options input,#samples button'))b.disabled=busy||composing
+ for(const b of document.querySelectorAll('#takes button,#readings button,#options button,#options input,#samples button'))b.disabled=busy||composing
 }
 const tips={
  ...Object.fromEntries(Object.entries(labels).map(([id,label])=>[id,label.phrases[1]+'。速さを変えて、間の取り方を比べてみてください。'])),
@@ -181,6 +182,24 @@ function proposals(){
  const {takes,selected,text}=draft
  const list=$('takes')
  list.replaceChildren()
+ const box=$('other-readings')
+ const extras=$('readings')
+ extras.replaceChildren()
+ box.hidden=dirty||!draft.readings?.length
+ if(box.hidden)box.open=false
+ if(!box.hidden)for(const {intent,label} of draft.readings){
+  const b=document.createElement('button')
+  b.type='button'
+  b.dataset.plan=intent.plan
+  b.textContent=label+'　'+describe(intent)
+  b.setAttribute('aria-pressed',describe(draft.intent)===describe(intent))
+  b.onclick=()=>{
+   if(composing||busy||dirty||text!==prompt.value)return
+   draft={intent,text,takes,readings:draft.readings,note:label+'　'+describe(intent),source:'direct'}
+   generate()
+  }
+  extras.append(b)
+ }
  $('proposals').hidden=!takes?.length
  takes?.forEach((take,i)=>{
   const b=document.createElement('button')
@@ -190,7 +209,7 @@ function proposals(){
   b.setAttribute('aria-pressed',i===selected)
   b.onclick=()=>{
    if(composing||busy||text!==prompt.value)return
-   draft={...take,takes,selected:i,text,source:'suggestion',review:!!take.roles,
+   draft={...take,takes,readings:draft.readings,selected:i,text,source:'suggestion',review:!!take.roles,
     note:take.note??take.title}
    adjust()
    generate()
@@ -379,7 +398,7 @@ function showResult(){
  dirty=false
  $('jury-note').hidden=!generated.advice
  $('jury-note').textContent=generated.advice??''
- draft={advice:generated.advice,seed:generated.seed,takes:generated.takes,selected:generated.selected,intent:generated.intent,comparison:generated.comparison,text:generated.text,note:generated.note,mood:generated.mood,turns:generated.turns,source:'direct'}
+ draft={readings:generated.readings,advice:generated.advice,seed:generated.seed,takes:generated.takes,selected:generated.selected,intent:generated.intent,comparison:generated.comparison,text:generated.text,note:generated.note,mood:generated.mood,turns:generated.turns,source:'direct'}
  prompt.value=generated.text
  renderConsult()
  adjust();ready();controls()
@@ -434,7 +453,7 @@ async function generate(undo=false){
   }
   if(undo)previous.pop()
   else if(last&&(generated.seed!==seed||describe(last)!==request||generated.text!==(requestDraft.parent??requestDraft.text))){
-   previous.push({advice:generated.advice,seed:generated.seed,takes:generated.takes,selected:generated.selected,intent:last,text:generated.text,note:generated.note,mood:generated.mood,turns:generated.turns})
+   previous.push({readings:generated.readings,advice:generated.advice,seed:generated.seed,takes:generated.takes,selected:generated.selected,intent:last,text:generated.text,note:generated.note,mood:generated.mood,turns:generated.turns})
    if(previous.length>20)previous.shift()
   }
   const comparison=result.critic?{...result.critic,revised:result.intent}:requestDraft.comparison
@@ -447,7 +466,8 @@ async function generate(undo=false){
   }
   const note=result.critic?.changed?'修正版　'+describe(result.intent):explainTake(result.intent)??requestDraft.note
   const turns=requestDraft.turns??(requestDraft.editing&&generated?[generated.text,...(generated.turns?.slice(1)??[]).slice(-2),requestDraft.text]:[requestDraft.text])
-  generated={...result,seed,advice,takes:requestDraft.takes,selected:requestDraft.selected,comparison,text:requestDraft.parent??requestDraft.text,note,mood,turns}
+  const readings=requestDraft.readings??(requestDraft.fresh?otherReadings(requestDraft.text,requestDraft):[])
+  generated={...result,seed,advice,readings,takes:requestDraft.takes,selected:requestDraft.selected,comparison,text:requestDraft.parent??requestDraft.text,note,mood,turns}
   // The preview can finish loading after the user has started another
   // sentence. Never put the previous sentence back into an active IME.
   if(draft!==requestDraft)return

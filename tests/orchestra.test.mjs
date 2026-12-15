@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {otherReadings} from '../service/other-readings.mjs'
 import {eligible,consultModels,localProvider} from '../service/local-votes.mjs'
 import {readRequest} from '../service/request.mjs'
 import {perform,blendChannels} from '../src/authoring/perform.mjs'
@@ -10,6 +11,19 @@ const text='なんかムカつく感じの喜び方を作って'
 const draft={...readRequest(text),text}
 const runVote=answers=>consultModels(draft,{kind:'dual',vote:()=>answers.shift()},()=>{},new AbortController().signal)
 
+test('alternative readings keep the original, skip direct instructions and edits, and offer different actions',()=>{
+ const first=structuredClone(draft)
+ const pool=otherReadings(text,draft)
+ assert.deepEqual(draft,first)
+ assert.ok(pool.some(t=>t.intent.plan==='open.proud'))
+ assert.ok(pool.length<=2)
+ for(const t of pool){
+  assert.equal(t.intent.motion,'routine')
+  assert.ok(!draft.takes.some(a=>a.intent.plan===t.intent.plan))
+ }
+ for(const t of ['ジャンプ','右手を振って','手を振らないで','土下座はしないで'])assert.deepEqual(otherReadings(t,readRequest(t)),[])
+ assert.deepEqual(otherReadings(text,{...draft,editing:true}),[])
+})
 test('a local vote cannot be swayed just by a stable answer position',async()=>{
  assert.ok(eligible(draft))
  assert.ok(!eligible({...draft,editing:true}))

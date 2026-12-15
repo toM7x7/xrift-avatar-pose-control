@@ -168,6 +168,11 @@ dialog::backdrop{background:#15233e66}
 #body-tools {margin-block:12px}
 #proposals{margin:12px 0 4px}
 #proposals span{font-size:13px;color:#435578;font-weight:600}
+#other-readings{margin:10px 0;color:#31579b}
+#other-readings summary{cursor:pointer;padding:6px 0;font-size:14px}
+#readings{display:grid;gap:6px;margin-top:4px}
+#readings button{min-width:0;white-space:normal;text-align:left;line-height:1.6;padding:10px 12px;border:1px solid #c6d7f2;border-radius:10px;color:#243f72;background:#f8faff;font-size:13px}
+#readings button:hover,#readings [aria-pressed=true]{background:#e9f0ff;border-color:#3566ef}
 #takes{display:flex;gap:5px;margin-top:6px}
 #takes button{flex:1;min-height:42px;padding:6px 2px;border:1px solid #bccdef;color:#284789;font-size:13px}
 #takes [aria-pressed=true]{background:#e9f0ff;border-color:#3566ef;color:#1744ba}
