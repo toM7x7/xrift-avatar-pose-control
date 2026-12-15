@@ -1,3 +1,5 @@
+import {eligible,localProvider,consultModels} from './local-votes.mjs'
+import {progressPanel} from './progress-panel.mjs'
 import {resolveBeat} from './imagination.mjs'
 import {explainTake,suggestions,revise} from './consultation.mjs'
 import {criticBrief} from './critic-brief.mjs'
@@ -15,6 +17,14 @@ import {notebook} from './notebook.mjs'
 
 const $=id=>document.getElementById(id)
 const prompt=$('prompt')
+const gauge=progressPanel($('generation'))
+let provider
+localProvider().then(model=>{
+ if(!model)return
+ provider=model
+ $('provider-name').textContent=model.kind==='dual'?'3案あるときは、このPCのQwenとSmolLM2にも相談する':'3案あるときは、端末のブラウザAIにも相談する'
+ $('local-choice').hidden=false
+})
 for(const b of document.querySelectorAll('#starter button'))b.onclick=()=>loadText(b.dataset.text)
 $('help').onclick=()=>$('guide').showModal()
 let worker,cancelCompile
@@ -43,6 +53,10 @@ function compile(intent,brief,seed){
   try{
    worker??=new Worker(new URL('../demo/ttm-worker.mjs',import.meta.url),{type:'module'})
    worker.onmessage=({data})=>{
+    if(data?.type==='progress'){
+     if(draft===submitted&&!draft?.example)gauge.update(data.value,data.label)
+     return
+    }
     clearTimeout(timer)
     cancelCompile=null
     if(data?.error)reject(Error(data.error))
@@ -50,7 +64,7 @@ function compile(intent,brief,seed){
     else reset('生成結果を受け取れませんでした。もう一度お試しください')
    }
    worker.onerror=worker.onmessageerror=()=>reset('生成に失敗しました。もう一度お試しください')
-   worker.postMessage(seed?{type:'sprong',intent,seed}:brief?{type:'review',intent,brief}:intent)
+   worker.postMessage({type:'perform',intent,seed,brief})
   }catch{reset('生成処理を開始できませんでした。もう一度お試しください')}
  })
 }
@@ -69,10 +83,11 @@ function controls(){
   b.disabled=busy||composing
   b.setAttribute('aria-pressed',Number(b.dataset.seed)===generated?.seed)
  }
- const retry=generated?.arrangement?.scenes.some(s=>s.reason)
- $('sprong-info').textContent=busy&&submitted?.seed?'上半身の動きを作り、3体格で検査中…':
-  retry?'急な姿勢変化があり、一部を別の案で生成しました。':
-  generated?.seed?'上半身をアレンジしました。VRMAに反映されます。':'A〜C は初回に約33 MBを取得し、端末内で生成します。'
+ const chosen=generated?.arrangement
+ const selected=chosen?.seed?'ABC'[seeds.indexOf(chosen.seed)]:'基本'
+ $('take-summary').textContent=generated?.seed===-1?'自動 · '+selected:selected
+ $('sprong-info').textContent=chosen?.passed===0?'3案の検査で気になる点があり、基本を使いました。':
+  chosen?.checked===3?'3案を比較し、検査を通った'+chosen.passed+'案から選びました。':'今の動きがVRMAに反映されます。'
  $('length').textContent=prompt.value.length+' / 80'
  $('length').classList.toggle('over',prompt.value.length>80)
  $('generate').disabled=!prompt.value.trim()
@@ -80,6 +95,7 @@ function controls(){
  $('starter').hidden=!!generated?.text
  for(const b of document.querySelectorAll('#starter button'))b.disabled=busy||composing
  $('create-label').textContent=busy&&(draft===submitted||queued)?'生成中…':draft?.choices?'候補から選ぶ':draft?.editing?'変更して再生':'モーションを生成'
+ $('local-assist').disabled=busy
  $('teach').disabled=busy
  $('undo').disabled=busy||!(dirty?generated:previous.length)
  $('undo').textContent=dirty&&generated?'入力を戻す':'元に戻す'
@@ -290,13 +306,15 @@ function offerAlternatives(proposal){
  feedback(message)
 }
 function edit(fromLink=false){
+ gauge.hide()
  hideFeedback()
  queued=null
  dirty=true
  const text=prompt.value
  draft=text.length>80?{text,error:'80文字以内で入力してください。'}:
-  {...readRequest(text,generated?.intent,lessons),text}
+  {...readRequest(text,generated?.intent,lessons),text,fresh:!fromLink}
  if(draft.roles)draft.review=true
+ $('jury-note').hidden=true
  if(draft.editing){
   draft.parent=generated?.text
   draft.seed=generated?.seed
@@ -359,7 +377,9 @@ $('consult').onsubmit=e=>{
 function showResult(){
  hideFeedback()
  dirty=false
- draft={seed:generated.seed,takes:generated.takes,selected:generated.selected,intent:generated.intent,comparison:generated.comparison,text:generated.text,note:generated.note,mood:generated.mood,turns:generated.turns,source:'direct'}
+ $('jury-note').hidden=!generated.advice
+ $('jury-note').textContent=generated.advice??''
+ draft={advice:generated.advice,seed:generated.seed,takes:generated.takes,selected:generated.selected,intent:generated.intent,comparison:generated.comparison,text:generated.text,note:generated.note,mood:generated.mood,turns:generated.turns,source:'direct'}
  prompt.value=generated.text
  renderConsult()
  adjust();ready();controls()
@@ -374,24 +394,47 @@ async function generate(undo=false){
   controls()
   return
  }
- const requestDraft=submitted=draft
- const seed=canAnimate(draft.intent)?draft.seed??0:0
+ let requestDraft=submitted=draft
+ const seed=canAnimate(draft.intent)?draft.seed??-1:0
  busy=dirty=true;controls()
+ if(!draft.example)gauge.update(5,'指示と演技の流れを確認しています')
  status('動きを作り、3体格で検査しています…')
  const last=generated?.intent
  try{
+  let advice=requestDraft.advice
+  if(provider&&$('local-assist').checked&&requestDraft.fresh&&eligible(requestDraft)){
+   const controller=new AbortController()
+   const deadline=setTimeout(()=>controller.abort(),18000)
+   cancelCompile=()=>controller.abort()
+   try{
+    const jury=await consultModels(requestDraft,provider,(value,message)=>{
+     if(draft===requestDraft)gauge.update(value,message)
+    },controller.signal)
+    if(draft!==requestDraft)return
+    const take=requestDraft.takes[jury.selected]
+    advice=jury.note
+    if(jury.selected!==0){
+     requestDraft=submitted=draft={...requestDraft,...take,review:!!take.roles,
+      mood:take.mood,selected:jury.selected,note:take.note??take.title,fresh:false}
+    }
+   }catch{
+    if(draft!==requestDraft)return
+    advice='追加の確認を省き、端末内の演技案で続けました。'
+   }finally{clearTimeout(deadline);cancelCompile=null}
+  }
   const request=describe(requestDraft.intent)
   const brief=requestDraft.review&&requestDraft.intent.motion==='routine'?criticBrief(requestDraft.text,requestDraft.intent):null
   if(brief)status('初稿を作り、批評AIが骨格の動きを比較しています…')
-  if(seed)status('SprongMotionで上半身をアレンジしています…')
+  if(seed)status('身振りを組み合わせて検査しています…')
   const result=await compile(requestDraft.intent,brief,seed)
   if(draft!==requestDraft&&generated)return
+  if(draft===requestDraft&&!requestDraft.example)gauge.update(96,'プレビューを準備しています')
   if(show){
    try{await show.load(result)}catch{disablePreview()}
   }
   if(undo)previous.pop()
   else if(last&&(generated.seed!==seed||describe(last)!==request||generated.text!==(requestDraft.parent??requestDraft.text))){
-   previous.push({seed:generated.seed,takes:generated.takes,selected:generated.selected,intent:last,text:generated.text,note:generated.note,mood:generated.mood,turns:generated.turns})
+   previous.push({advice:generated.advice,seed:generated.seed,takes:generated.takes,selected:generated.selected,intent:last,text:generated.text,note:generated.note,mood:generated.mood,turns:generated.turns})
    if(previous.length>20)previous.shift()
   }
   const comparison=result.critic?{...result.critic,revised:result.intent}:requestDraft.comparison
@@ -404,22 +447,24 @@ async function generate(undo=false){
   }
   const note=result.critic?.changed?'修正版　'+describe(result.intent):explainTake(result.intent)??requestDraft.note
   const turns=requestDraft.turns??(requestDraft.editing&&generated?[generated.text,...(generated.turns?.slice(1)??[]).slice(-2),requestDraft.text]:[requestDraft.text])
-  generated={...result,seed,takes:requestDraft.takes,selected:requestDraft.selected,comparison,text:requestDraft.parent??requestDraft.text,note,mood,turns}
+  generated={...result,seed,advice,takes:requestDraft.takes,selected:requestDraft.selected,comparison,text:requestDraft.parent??requestDraft.text,note,mood,turns}
   // The preview can finish loading after the user has started another
   // sentence. Never put the previous sentence back into an active IME.
   if(draft!==requestDraft)return
   $('more-samples').open=false
   showResult()
+  if(!requestDraft.example)gauge.update(100,show?'完成しました　再生を開始します':'完成しました　保存できます')
   if(!requestDraft.example)history.replaceState({seed},'',encodeDraft(result.intent))
  }catch(e){
   if(draft!==requestDraft)return
+  gauge.hide()
   if(seed&&last)showResult()
-  else if(seed&&!last){
+  else if(seed>0&&!last){
    draft={...requestDraft,seed:0,note:'アレンジの読み込みに失敗したので、基本の動きで開きました。'}
    queued=draft
    return
   }else adjust()
-  const message=(seed?'アレンジに失敗しました。':'')+e.message+'。'+(last?'前の動きは保持しています。':'')
+  const message=(seed>0?'アレンジに失敗しました。':'')+e.message+'。'+(last?'前の動きは保持しています。':'')
   status(message,true)
   feedback(message)
  }finally{
@@ -482,6 +527,7 @@ $('form').onsubmit=e=>{
  generate()
 }
 prompt.addEventListener('compositionstart',()=>{
+ gauge.hide()
  hideFeedback()
  composing=true
  dirty=true
@@ -532,7 +578,7 @@ function loadLink(){
    const text=decodeDraft(location.hash)
    const {v,...intent}=Object.fromEntries(new URLSearchParams(location.hash.slice(1)))
    prompt.value=text
-   const seed=seeds.includes(history.state?.seed)?history.state.seed:0
+   const seed=[0,...seeds].includes(history.state?.seed)?history.state.seed:-1
    draft={text,intent,source:'direct',seed}
    adjust()
    return generate()

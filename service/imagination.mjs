@@ -12,14 +12,27 @@ const literal=/隠密|(?<!旅)立って|(?<!旅)立つ|待機|忍び|スクワ�
 function allowed(text,focus=text){
  // Distinguish a reported event or a lack of energy from a request to
  // explain something or to perform the action mentioned inside it.
- const story=text.replace(/(?:説明|話)(?:を)?聞(?:い|か|く)/g,'聞く')
+ const story=text.replace(/(?:返事|口答え|反応)しない(?:もん|んだ|つもり)/g,'黙る').replace(/(?:残り|残量|表示の?)?\d+(?:\.\d+)?%(?=.{0,24}(?:驚|落胆|喜|悲|嬉|絶望|怒|びっくり))/g,'残量')
+  .replace(/(?:脱走|完走|逃走|競走|暴走)し/g,'出来事')
+  .replace(/(?:説明|話)(?:を)?聞(?:い|か|く)/g,'聞く')
   .replace(/(?:顔|腕|手|足|腰)を.{1,6}(?:元気|気力|余力)(?:も|が)ない/g,'気力がない')
   .replace(/(?:飛び出|料理長|料理人|上下逆|踊りの会場|勝手に|(?:振り子|ブランコ).{0,14}左右)/g,'')
   .replace(/(?:解け|分から|わから|耐えきれ)ずに/g,'困り')
   .replace(/負ける気がしない/g,'自信').replace(/(?:もらえ|会え|食べられ)ずに/g,'残念')
   .replace(/両手で(?:存在を)?(?:猛|大)?アピール/g,'自己主張')
+  .replace(/(?:口(?:を)?(?:き|利)いて|話して|見せて)あげない/g,'すねた')
+  .replace(/(?:靴下|くつ下|靴|手袋|イヤホン|スリッパ)の左右|(?:曲|音楽|歌|動画)の話/g,'')
+  .replace(/(?=.{0,12}(?:音楽|テーマ曲|の曲|の歌))体操/g,'')
+  .replace(/首を(?:捻|ひね)(?:った|る|り)/g,'困惑した')
+  .replace(/腹が立(?:つ|って|ち)/g,'怒り')
+  .replace(/立って(?:い)?(?:る|いられる)(?:の|こと)?(?:も|が|さえ)?(?:無理|辛|つら|しんど)/g,'疲れ')
+  .replace(/立っていられ(?:ず|ない)/g,'力尽き')
+  .replace(/(?:言われ|叱られ|怒られ|見つから|ばれ|気づかれ)ずに(?:済|す)ん/g,'無事に済ん')
+  .replace(/(?:飛び|跳び)?跳ね(?:ちゃう|上がる|る)(?=.{0,12}(?:靴|みたい|ような|弾み))/g,'バウンド')
+  .replace(/(?:一歩)?歩く(?:たび|度)(?:に)?/g,'')
+  .replace(/(?:みたいに|つもりで|のように|になりきって)左右に(?=しな|揺れ|ゆれ|なび)/g,'ゆらゆら')
   .replace(/旅立つ|に立つ(?=.{0,10}(?:風格|ような))/g,'')
-  .replace(/(?:手を[振ふ]って|首を(?:かし|傾)げ)(?=.{0,40}(?:のに|けど|途端|と思ったら))/g,'')
+  .replace(/(?:手を[振ふ]っ(?:て|た)|手を[振ふ]る|首を(?:かし|傾)げ)(?=.{0,40}(?:のに|けど|途端|と思ったら|[。!].*(?:驚|びっくり|気づ|がっかり)))/g,'')
  return text.length>=2&&text.length<=80&&/[ぁ-んァ-ヶ一-龥]/u.test(text)&&
   !/^(?:もう少し|もっと|少し|一旦)?(?:速く|遅く|早く|浅く|深く|戻して|ゆっくり|標準|小さく|大きく)(?:して)?$/.test(text)&&
   !blocksMotion(text)&&!unsafe.test(story)&&!literal.test(focus===text?story:focus)
@@ -121,7 +134,7 @@ function comparison(text){
  if(tail&&!literal.test(tail)&&reading(tail,true))return tail
  return text
 }
-const transition=/(?:ところに|直後に?|あげく|(?:その|た)途端に?|次の瞬間|とたんに|と思ったら|とおもったら|のはずが|はずなのに|ところが|それなのに|けれども?|だけど|けど|のに|たのに|そしたら|したら|たら|それから|してから|した(?:あと|後)(?:で|に)?|その(?:後|あと)に?|次は|途中から|最後[には]|一転(?:して?)?|でも実は)/
+const transition=/(?:ところに|直後に?|あげく|(?:その|た)途端に?|次の瞬間|とたんに|と思ったら|とおもったら|のはずが|はずなのに|ところが|ところへ|(?:[、,。!?]\s*)でも|それなのに|けれども?|だけど|けど|のに|たのに|そしたら|したら|たら|それから|してから|した(?:あと|後)(?:で|に)?|その(?:後|あと)に?|次は|途中から|最後[には]|一転(?:して?)?|でも実は)/
 const boundary=new RegExp(transition.source+'|[、,。!?]+')
 function storyline(text){
  const narrative=text.replace(/[「『]([^「」『』]*)[」』]/g,(_,line)=>line.replace(/[、,。!?]/g,'')).replace(/穴があったら/g,'穴があれば')
@@ -210,7 +223,8 @@ export function imagine(text,previous,learner){
  // alongside it when the sentence actually describes a change of scene.
  const reenact=previous.intent&&focused?.length>1&&transition.test(actor)&&
   (previous.intent.motion==='A51'||previous.intent.motion==='welcome')
- if(previous.intent&&!mood&&!previous.roles&&!standing&&!embodied&&!reenact&&actor===text)return
+ const payoff=focused?.length>1&&endsInReaction(actor)&&/[。!]/.test(actor)&&previous.intent?.motion==='wave'
+ if(previous.intent&&!payoff&&!mood&&!previous.roles&&!standing&&!embodied&&!reenact&&actor===text)return
  const keys=focused??storyline(focus)
  if(!keys.length){
   if(previous.intent||!/(?:気分|気持ち|みたい|のよう|瞬間|感じ|っぽく|反応|演技|ポーズ)/.test(text))return
@@ -230,7 +244,7 @@ export function imagine(text,previous,learner){
   const original={intent:previous.intent,label:mood?'揺れで表現':'場面に沿って',title:previous.mood,mood:previous.mood,note:previous.note,roles:previous.roles}
   const continuous=!focused&&text.length<=18&&keys.length===1&&!idioms.some(([re])=>re.test(text))&&
    !/褒め|ほめ|告白|隠す|見つけ|気づい|怒り|少し悲|心が|爆発/.test(text)
-  const flowing=mood&&text.length<=18&&/(?:ゆらゆら|揺れ|弾む|縦ノリ|ふわふわ|海藻|クラゲ|つむじ風|そうな感じ$)/.test(text)
+  const flowing=mood&&text.length<=18&&/(?:ゆらゆら|揺れ|弾む|縦ノリ|ふわふわ|海藻|クラゲ|つむじ風|そうな感じ$|なびく感じ$)/.test(text)
   if(previous.roles&&actor===text){
    // Keep an explicit setup such as handing someone a present when the
    // existing story already ends on the requested reaction.

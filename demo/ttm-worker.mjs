@@ -1,20 +1,18 @@
 import {learnedPeak} from '../src/authoring/dynamic-intent.mjs'
 import {parseMotion} from '../src/authoring/motion-intent.mjs'
 import {bakeVrma} from '../src/authoring/bake-vrma.mjs'
-import {directAndReview} from '../src/authoring/critic.mjs'
-
-import {browserGenerator} from '../service/sprong-runtime.mjs'
-import {arrangeWithModel} from '../src/authoring/sprong.mjs'
+import {perform} from '../src/authoring/perform.mjs'
 
 self.onmessage=async ({data})=>{
  try{
-  const model=data?.type==='sprong'
-  const input=model||data?.type==='review'?data.intent:data
-  let result=directAndReview(
-   typeof input==='string'?parseMotion(input):input,data?.type==='review'?data.brief:null)
-  if(model)result=arrangeWithModel(result,data.seed,await browserGenerator())
+  const interactive=data?.type==='perform'
+  const input=interactive||data?.type==='review'?data.intent:data
+  const progress=(value,label)=>{if(interactive)self.postMessage({type:'progress',value,label})}
+  const result=perform(typeof input==='string'?parseMotion(input):input,
+   {brief:data?.brief,seed:interactive?data.seed:0,progress})
   const {intent,clip,failed,bodies,issues,critic,arrangement}=result
   if(failed)throw new Error('品質検査で要修正　'+issues.join('、'))
+  progress(89,'関節の動きをVRMAに書き出しています')
   const bytes=bakeVrma(clip)
   const {duration:seconds,sway,breath,gait}=clip.idle
   const scenes=clip.idle.routine?.map(({start,length,row,beats,peak:marker})=>

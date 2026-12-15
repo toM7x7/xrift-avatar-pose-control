@@ -17,6 +17,7 @@
   },
   "scripts": {
     "build:pages": "vite build service --base /xrift-avatar-pose-control/ --outDir ../artifacts/motion-note-pages --emptyOutDir",
+    "start:local": "npm run build:service && node scripts/serve-local-motion.mjs",
     "build:service": "vite build service --outDir ../artifacts/motion-note --emptyOutDir",
     "pose": "node scripts/pose.mjs",
     "review:gallery": "node scripts/review-gallery.mjs specs/motion-gallery.v1.json artifacts/pose-review",

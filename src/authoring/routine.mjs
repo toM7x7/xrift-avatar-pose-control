@@ -1,3 +1,5 @@
+import {transitionFrame} from './routine-transition.mjs'
+export {connectScenes} from './routine-transition.mjs'
 import {followTrack,armTrack} from './sprong-flow.mjs'
 import {act,actingTiming} from './acting.mjs'
 import {fittedWrists,floorMoves,activeMoves,motionTiming,floorPose,accent} from './body-scenes.mjs'
@@ -96,15 +98,19 @@ export function makeRoutine(intent){
 }
 
 // Every layer shares one support frame. The quintic envelope returns both
-// velocity and acceleration to zero at scene boundaries, including the seam.
+// velocity and acceleration to zero at unlinked boundaries and the seam.
 function fade(x){
  const t=Math.min(1,Math.max(0,x))
  return t*t*t*(10+t*(-15+6*t))
 }
 export function sampleRoutine(steps,base,w,info){
+ const joined=transitionFrame(steps,base,w,info,sampleStep)
+ if(joined)return joined
  const step=steps.find(s=>w.time<s.start+s.length)??steps.at(-1)
+ return sampleStep(step,base,w,info,(w.time-step.start)/step.length)
+}
+function sampleStep(step,base,w,info,u,controls){
  const {row,hand,beats,power}=step,has=k=>row.includes(k)
- const u=(w.time-step.start)/step.length
  const weight=fade(Math.min(u,1-u)/.36)
  const p=weight*power,a=2*Math.PI*(u-.5),beat=a*beats
  const frame=structuredClone(base)
@@ -169,8 +175,11 @@ export function sampleRoutine(steps,base,w,info){
   }else if(has('dance'))angle+=p*26+12*d*shift
   if(has('wild'))flex+=19*p
   if(style)[angle,plane,flex]=armTrack(style,row,active,d,angle,plane,flex)
-  arm(frame,info,s,d,angle,plane,flex,roll,1.5,0,active&&(has('wave')||has('scratch'))?weight:0)
+  const up=active&&(has('wave')||has('scratch'))?weight:0
+  if(controls)controls[s]=[angle,plane,flex,roll,1.5,0,up]
+  else arm(frame,info,s,d,angle,plane,flex,roll,1.5,0,up)
  }
+ if(controls)return frame
  if(floorMoves.includes(row[0]))return {...fittedWrists(floorPose(frame,info,step,u),step,u),weight:1,phase:row[0],layers:w}
  return {...fittedWrists(frame,step,u),weight:1,phase:'idle',layers:w}
 }

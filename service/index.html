@@ -16,6 +16,10 @@
 <section class="left">
 <div class="stage">
 <div id="canvas"></div>
+<div id="generation" hidden>
+<div><i aria-hidden="true"></i><span role="status" aria-live="polite"></span><output aria-hidden="true"></output></div>
+<div class="meter" role="progressbar" aria-label="生成の進み具合" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+</div>
 <div class="overlay"><span id="avatar">標準モデル</span><button id="choose">＋ 自分のVRM</button><button id="reset" hidden>標準に戻す</button><input type="file" id="file" accept=".vrm" hidden></div>
 <div id="views" class="group" role="group" aria-label="アバターから見た撮影方向"><button data-angle="-90">右横</button><button data-angle="-35">右前</button><button data-angle="0" aria-pressed="true">正面</button><button data-angle="35">左前</button><button data-angle="90">左横</button></div>
 </div>
@@ -38,6 +42,7 @@
 <textarea id="prompt" aria-label="動きの指示" aria-describedby="length" rows="2" placeholder="例　うれしいけど、素直に喜ぶのは照れくさい" required></textarea>
 <div id="starter" class="quick"><button type="button" data-text="なんかムカつく感じの喜び方を作って">ちょっとウザい喜び方</button><button type="button" data-text="ジャンプ">ジャンプ</button><button type="button" data-text="親友が元気？って手を振りながら来た">駆け寄って挨拶</button><button type="button" data-text="両手で溜めて波動を放つ">溜めて放つ</button></div>
 <small id="local-info">気持ちや場面も一言から。入力文やVRMは端末から送信しません。</small>
+<label id="local-choice" hidden><input type="checkbox" id="local-assist" checked><span id="provider-name"></span></label>
 <details id="body-tools"><summary>全身の動きをつなぐ</summary>
 <fieldset id="body-editor"><legend>場面を選ぶ</legend></fieldset>
 </details>
@@ -60,16 +65,19 @@
 <div id="takes" role="group" aria-label="演技案を選ぶ"></div>
 </div>
 <p id="hint" aria-live="polite"></p>
-<section id="sprong" hidden aria-label="動きのアレンジ">
-<div><strong>動きのアレンジ</strong>
+<p id="jury-note" hidden></p>
+<details id="sprong" hidden>
+<summary>動きのアレンジ <span id="take-summary"></span></summary>
+<div>
 <div role="group" aria-label="上半身の動き">
+<button data-seed="-1">自動</button>
 <button data-seed="0">基本</button>
 <button data-seed="1">A</button>
 <button data-seed="7">B</button>
 <button data-seed="42">C</button>
 </div></div>
 <p id="sprong-info" aria-live="polite"></p>
-</section>
+</details>
 <form id="consult" hidden>
 <label for="follow">AIに相談　この動きをどう変える？</label>
 <p id="conversation"></p>
@@ -114,7 +122,8 @@
 <p>「深くゆっくり土下座」は膝をついたところから始まります。VRMを選んでから土下座を指定すると、頭が大きい場合は「頭の余裕」を「多め」にします。保存した設定リンクはそのまま再生します。横から床との重なりを確認してください。ジャンプ、回転にはまだ対応していません。</p>
 <p>「両手を振りながら屈伸して、最後にお辞儀」のように、手振り・バンザイ・腕を広げる・手を前に出す・頭をかく・うなずき・首かしげ・屈伸・左右揺れ・ダンス・お辞儀を最大3場面に組み合わせられます。地団駄・ジャンプ・崩れ落ち・寝転がり・土下座・激しいダンスのいずれかを含めると6場面まで使えます。床の動作とお辞儀は1場面ずつ指定します。仰向けは衣装や尻尾が床に入る場合があります。</p>
 <p>気持ちや出来事を書くと、日本語の学習済みモデルで演技を提案します。たとえば「告白したら振られた」。案の名前を押すと再生でき、調整前の案には「元に戻す」で戻れます。</p>
-<p>「動きのアレンジ」の A〜C は、SprongMotion-14M が作る上半身の動きを重ねます。初回は約33 MB。土下座など接地が大切な場面は基本の動きを使います。アレンジはVRMAに保存でき、共有URLでは基本の動きが開きます。<a href="./ai-notices.txt" target="_blank" rel="noopener">モデルと作者</a></p>
+<p>演技を組み合わせるときは、SprongMotion-14M であらかじめ作った身振りから3案を組み立て、動きと接地を検査して選びます。モデルの追加取得はありません。「動きのアレンジ」で基本や別の案も再生できます。床に手をつく場面などは元の動きを優先します。VRMAには選んだ動きが入ります。共有URLでは自動で選び直します。<a href="./ai-notices.txt" target="_blank" rel="noopener">モデルと作者</a></p>
+<p>3つの演技案を作れた場合、対応端末では準備済みのブラウザ内AIが演出と批評を分担します。PC専用のローカル版ではQwenとSmolLM2を使います。案を並べ替えても判断がそろった場合だけ選択を変えます。利用できないときも自動生成はそのまま動きます。</p>
 <p>「AIに相談」では、つないだ動きの「最初に驚きを追加」「最後は照れ隠しに」「2場面目を削除」などを一つずつ試せます。表現できる動きや場面数には限りがあります。</p>
 <p>作った後に「もう少し浅く」「3回にして」などと入力すると、残りの設定は保ったまま変更できます。画面のURLには動作設定だけが入ります。</p>
 <p>自分のVRMを選ぶと、同じ動きを自分の姿で確認できます。手の重なり、裾、足元は横からも確認してください。検査は標準骨格の大きさを3段階に変えて行います。</p>

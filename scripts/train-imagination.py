@@ -95,6 +95,10 @@ for label, group in events.items():
 scenes = json.loads(Path("scripts/acting-scenes.json").read_text(encoding="utf8"))
 for key, phrases in json.loads(Path("scripts/acting-metaphors.json").read_text(encoding="utf8")).items():
     scenes[key].extend(phrases)
+new_examples = json.loads(Path("scripts/acting-subtext.json").read_text(encoding="utf8"))
+subtext = {s for phrases in new_examples.values() for s in phrases}
+for key, phrases in new_examples.items():
+    scenes[key].extend(phrases)
 used = {s for s,_ in train+dev}
 for label, examples_list in scenes.items():
     for text in examples_list:
@@ -108,23 +112,61 @@ def features(rows):
 X, D = features(train), features(dev)
 y, target = [k for _,k in train], [k for _,k in dev]
 vec = TfidfVectorizer(analyzer='char', ngram_range=(1,3), binary=True, min_df=2)
-M = vec.fit_transform([s for s,_ in train])
+# Use the same word/character space for the base and enriched teachers.
+# Average the two heads before packing. Inference still costs one dot product.
+core = [(s,k) for s,k in train if s not in subtext]
+vec.fit([s for s,_ in core])
+M = vec.transform([s for s,_ in train])
 N = vec.transform([s for s,_ in dev])
 base = RidgeClassifier(alpha=1).fit(M,y)
 print('shapes',embedding.shape,len(train),len(dev),'char baseline',accuracy_score(target,base.predict(N)))
-scale = np.sqrt((X**2).sum(axis=1).mean())
+mask = np.array([s not in subtext for s,_ in train])
+scale = np.sqrt((X[mask]**2).sum(axis=1).mean())
+def fit(rows,semantic):
+    a, b = np.sqrt(semantic)/scale, np.sqrt(1-semantic)
+    combined = hstack((csr_matrix(X[rows]*a), M[rows]*b))
+    head = RidgeClassifier(alpha=1., class_weight='balanced', solver='lsqr').fit(combined,np.array(y)[rows])
+    head.coef_[:,:X.shape[1]] *= a
+    head.coef_[:,X.shape[1]:] *= b
+    return head
+teacher = fit(mask,.5)
+validation = hstack((csr_matrix(D), N))
 best = None
-for share in (1., .75, .5, .25):
-    alpha, beta = np.sqrt(share)/scale, np.sqrt(1-share)
-    for lam in (4.,1.,.5):
-        X2 = hstack((csr_matrix(X*alpha), M*beta))
-        clf = RidgeClassifier(alpha=lam, class_weight='balanced', solver='lsqr').fit(X2,y)
-        correct = int((target == clf.predict(hstack((csr_matrix(D*alpha), N*beta)))).sum())
-        print('semantic share',share,'alpha',lam,'correct',correct)
-        if not best or correct>best[0]:
-            best = (correct, alpha,beta,clf,share,lam)
-_,alpha,beta,clf,share,lam = best
-print('selection',share,lam)
+for share in (.25,.5,.75):
+    head=fit(np.ones(len(train),dtype=bool),share)
+    assert list(head.classes_) == list(teacher.classes_)
+    for mix in (0., .15, .35, .55, .8, 1.):
+        values = teacher.decision_function(validation)*(1-mix)+head.decision_function(validation)*mix
+        correct = int((target == teacher.classes_[np.argmax(values,axis=1)]).sum())
+        top3 = sum(k in teacher.classes_[np.argsort(row)[-3:]] for k,row in zip(target,values))
+        print('semantic share',share,'subtext mix',mix,'correct',correct,'top3',top3)
+        if not best or (correct,top3,mix)>best[0]:
+            best=((correct,top3,mix),head,share)
+(_,_,mix),clf,share=best
+print('selection',share,mix)
+# Score new captions without using their own label. The frozen core
+# vocabulary also excludes those captions. Only corroborated phrases
+# supplement the literal evidence used by the director.
+supported = set()
+extra = np.flatnonzero(~mask)
+fold = np.arange(len(extra))%5
+for k in range(5):
+    held = extra[fold==k]
+    rows = np.ones(len(train),dtype=bool)
+    rows[held] = False
+    student = fit(rows,.25)
+    vals = student.decision_function(hstack((csr_matrix(X[held]), M[held])))
+    for idx,scores in zip(held,vals):
+        a,b = np.argsort(scores)[-2:]
+        phrase,label = train[idx]
+        if student.classes_[b]==label and scores[b]-scores[a]>.1:
+            supported.add(phrase)
+print("selection out-of-fold",len(supported),"of",len(extra))
+if mix==0:
+    print("Retaining the base head and supplementing its caption index")
+clf.coef_=teacher.coef_*(1-mix)+clf.coef_*mix
+clf.intercept_=teacher.intercept_*(1-mix)+clf.intercept_*mix
+alpha=beta=1.
 # Project each token through the fitted semantic head, followed by the rows
 # for lexical features. Per-row symmetric scaling limits quantization loss.
 W = np.vstack(((embedding*alpha) @ clf.coef_[:,:X.shape[1]].T, beta*clf.coef_[:,X.shape[1]:].T))
@@ -145,7 +187,7 @@ for s in ['得意満面','テンション爆上がり','カレーライス','う
     scores=infer(s)
     print(s,ids(s),[(str(clf.classes_[i]), round(float(scores[i]),4)) for i in np.argsort(scores)[-3:]])
 pack = lambda a: base64.b64encode(a.tobytes()).decode('ascii')
-data = dict(examples=[[s for s,y0 in train if y0==k and len(s)<=8] for k in clf.classes_],
+data = dict(examples=[[s for s,y0 in train if y0==k and ((s not in subtext and len(s)<=8) or s in supported)] for k in clf.classes_],
             labels=list(clf.classes_),bias=bias.tolist(),tokens=[t for t,_ in vocab],
             grams=vec.get_feature_names_out().tolist(),idf=pack(np.round(vec.idf_*4096).astype('<u2')),
             costs=pack(np.round(-np.array([v for _,v in vocab])*2048).astype('<u2')),

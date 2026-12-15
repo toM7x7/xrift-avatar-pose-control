@@ -1,3 +1,4 @@
+import {physicalGesture} from './physical-gesture.mjs'
 import {imagine} from './imagination.mjs'
 import {consultation,joinTakes} from './consultation.mjs'
 import {armsDownDance,blocksMotion,negativeMessage} from '../planner/text-guard.mjs'
@@ -43,7 +44,8 @@ export function prioritize(intent,text,suggested=false){
 // is not an instruction to perform it. Keep quoted dialogue in scenes intact.
 function isInformationRequest(value){
  const text=value.replace(/[「『][^」』]*[」』]/g,'引用')
- return /(?:仕方|やり方|方法|手順|意味|由来|読み方|読み仮名|読みがな|発音|表記|英語|和訳|使い方|コツ)(?:を|が|は|って|について)?(?:[^。!?]{0,14}(?:教えて|知りたい|解説|説明|調べ|書[いく]|表示)|[?。!]*$)/.test(text)||
+ return /(?:どんな|どういう)(?:意味|違い)|(?:違い|意味|理由)(?:が|を)?知りたい|どう(?:すれ|作れ|書け|やれ)ば(?:いい|良い|よい)/.test(text)||
+  /(?:どう|なんて|何と|なんと)(?:読[むみ]|発音|書[くき])/.test(text)||/(?:仕方|やり方|方法|手順|意味|由来|読み方|読み仮名|読みがな|発音|表記|英語|和訳|使い方|コツ)(?:を|が|は|って|について)?(?:[^。!?]{0,14}(?:教えて|知りたい|解説|説明|調べ|書[いく]|表示)|[?。!]*$)/.test(text)||
   /(?:ファイル(?:名)?|拡張子|リンク|URL|データ|コード|歌詞|曲名|料金|価格|日時|日程|公開日|発売日|人数|件数|回数)(?:を|の|は|って|が|について).{0,16}(?:教えて|知りたい|調べ|一覧|保存|表示|出力|変更|確認|数え|いくら|いつ|何|どこ|どれ|[?]$)/i.test(text)||
   /(?:人|回数|個数|数)を数えて[。!]*$|(?:に|へ)(?:訳して|翻訳して)[。!]*$/.test(text)
 }
@@ -67,6 +69,10 @@ function readLiteral(text,current,learner){
   return intent?{intent,source:'direct'}:{error:negativeMessage}
  }
  if(value.length<=80&&learner?.lookup(value)!=='reject'){
+  // A quick opening, receiving an object, and dozing upright have
+  // different support requirements from an arm swing or lying down.
+  const physical=physicalGesture(value)
+  if(physical)return {intent:physical,source:'direct'}
   // Step-touch is one dance, not two competing lower-body layers.
   if(/ステップ(?:を踏み|し)ながら踊/.test(value)){
    const step=suggestMaster(value)

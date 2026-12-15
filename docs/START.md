@@ -1,5 +1,7 @@
 # ポーズラボの入口
 
+[Motion Note の端末内生成、2つのローカルLLMと演技の監査](experiments/orchestration-2026-12-15.md)
+
 [SprongMotion-14M と日本語の演技提案、Colab学習と実測結果](experiments/sprong-2026-12-15.md)
 
 [シンプルモードの演技案・部分編集・日本語モデルのColab学習と初見監査](experiments/imagination-2026-12-14.md)

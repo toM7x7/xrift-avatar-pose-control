@@ -1,4 +1,6 @@
 // node scripts/review-sprong.mjs [inputs.json] > artifacts/server/sprongReview1.json
+// --simple uses the published pipeline and checks its automatic winner.
+import {perform} from '../src/authoring/perform.mjs'
 // Optional JSON array: plans or Japanese prompts, routine intents, or {text,intent}.
 // The built-in matrix varies speed and amplitude on every scene. Supplied
 // intents retain their exact controls. Every input runs on all three seeds.
@@ -12,6 +14,8 @@ import {arrangeWithModel,seeds,canAnimate} from '../src/authoring/sprong.mjs'
 import {reviewLoop} from '../src/authoring/review-loop.mjs'
 import {bakeVrma} from '../src/authoring/bake-vrma.mjs'
 
+const simplePlans=['wave-scratch.turn','proud-scratch.turn','sad-cheer','shock-nod','proud-stomp',
+ 'cheer.proud-turn-wave.proud.sway','sad-collapse','sway','jump','open.dance-cheer.wild','turn-reach.proud','tilt-cheer-sad']
 const plans=['shock','jump','scratch.turn','proud','sway','sad','proud-shock-scratch.turn','dip-cheer.proud']
 const profiles=['normal','fast strong','slow soft']
 function matrix(plan,profile){
@@ -23,9 +27,10 @@ function matrix(plan,profile){
  })
  return {intent,profile}
 }
-const file=process.argv[2]
+const simple=process.argv.includes('--simple')
+const file=process.argv.slice(2).find(arg=>arg!=='--simple')
 const inputs=file?JSON.parse(readFileSync(file,'utf8').replace(/^\uFEFF/,'')):
- plans.flatMap(plan=>profiles.map(profile=>matrix(plan,profile)))
+ (simple?simplePlans:plans).flatMap(plan=>profiles.map(profile=>matrix(plan,profile)))
 if(!Array.isArray(inputs)||!inputs.length)throw Error('Expected a nonempty JSON array')
 
 async function direct(input){
@@ -47,7 +52,7 @@ async function direct(input){
  return directAndReview(intent,brief)
 }
 
-const model=await loadGenerator(name=>readFileSync(new URL('../service/public/sprong/'+name,import.meta.url)))
+const model=simple?null:await loadGenerator(name=>readFileSync(new URL('../service/public/sprong/'+name,import.meta.url)))
 const cache=new Map()
 function generate(prompt,seed){
  const key=seed+' '+prompt
@@ -109,20 +114,29 @@ for(const [index,input] of inputs.entries()){
   report({...meta,stage:'basic',seeds,message:e.message})
   continue
  }
- for(const seed of seeds){
+ for(const seed of (simple?[-1]:seeds)){
   totals.takes++
   const info={...meta,seed}
   const attempt=base
   let stage='arrange',bodies
   try{
-   const result=arrangeWithModel(attempt,seed,generate)
+   const result=simple?perform(base.intent,{seed}):arrangeWithModel(attempt,seed,generate)
+   if(simple){
+    const {arrangement:a}=result
+    totals.checked=(totals.checked??0)+a.checked
+    totals.passed=(totals.passed??0)+a.passed
+    totals.joins=(totals.joins??0)+a.joins
+    totals.winners??={}
+    totals.winners[a.seed]=(totals.winners[a.seed]??0)+1
+    if(!a.seed)throw Error('Only the base motion passed')
+   }
    bodies=result.bodies
    const scenes=result.arrangement.scenes
-   const changed=scenes.filter(s=>s.seed!==seed)
+   const changed=scenes.filter(s=>simple?s.substituted:s.seed!==seed)
    if(changed.length){
     totals.retriedTakes++
     totals.retriedScenes+=changed.length
-    retries.push({...info,used:scenes.map(s=>s.seed)})
+    retries.push({...info,used:simple?result.arrangement.seed:scenes.map(s=>s.seed)})
    }
    stage='review'
    measure(bodies,info)

@@ -104,6 +104,23 @@ h2{font-size:17px}
 #critique{font-size:13px;line-height:1.65;background:#eff5ff;border-left:3px solid #5276cb;padding:9px 12px;margin:10px 0;border-radius:4px;color:#203967}
 #compare-cut:not([hidden]){display:block;font-weight:700;padding:6px 0}
 #compare-cut[hidden]{display:none}
+#local-choice:not([hidden]){display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px;color:#2d4673;min-height:32px}
+#local-choice input{width:17px;height:17px;accent-color:#305cf4;flex-shrink:0}
+#jury-note{font-size:13px;color:var(--muted);margin:6px 0}
+#generation:not([hidden])~#views{visibility:hidden}
+#generation{position:absolute;z-index:1;bottom:10px;left:50%;transform:translateX(-50%);width:min(370px,94%);border:1px solid #ffffffdb;border-radius:16px;background:#122653ed;box-shadow:0 8px 30px #102b5529;color:white;padding:13px 15px;pointer-events:none}
+#generation>div:first-child{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600}
+#generation output{margin-left:auto;color:#c7dbff;font:600 13px system-ui;font-variant-numeric:tabular-nums}
+#generation i{display:block;width:9px;height:9px;flex:none;background:#81e2ff;border-radius:50%;box-shadow:0 0 10px #82daf9}
+#generation .meter{height:5px;border-radius:6px;background:#ffffff30;margin-top:10px;overflow:hidden}
+#generation .meter:after{content:'';display:block;width:var(--done);height:100%;background:linear-gradient(95deg,#629aff,#8df8d9);border-radius:inherit;transition:width .24s ease-out}
+#generation.finished{background:#134c46ed}
+#generation.finished i{background:#8df8d9}
+@media(max-width:760px){#generation{bottom:6px;padding:10px 12px}#generation>div:first-child{font-size:12px}}
+@media(prefers-reduced-motion:reduce){#generation .meter:after{transition:none}}
+#sprong summary{font-weight:650;color:#243865;font-size:14px}
+#sprong summary span{float:right;font-weight:500;color:#3052c3;font-size:13px}
+#sprong[open]>div{margin-top:10px}
 #sprong{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:14px}
 #sprong>div,#sprong [role=group]{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 #sprong strong{font-size:14px;margin-right:auto}
