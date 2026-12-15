@@ -36,7 +36,7 @@ export function endsInReaction(text){
  const tail=text.split(/(?:[。、,!?]+|から|たら|けど|のに|と思ったら)/).filter(Boolean).at(-1)?.slice(-16)??''
  return reactions.some(([,pattern])=>pattern.test(tail))
 }
-function lastCue(clause){
+export function lastCue(clause){
  // Avoid interpreting explicitly negated emotions as their positive form.
  const s=clause.replace(/(?:悲し|悔し|恥ずかし)くな[いか]|(?:感謝|緊張|大喜び|驚き|照れ)(?:し|て|は)?な(?:い|く)/g,'')
  let last=-1,chosen

@@ -64,6 +64,12 @@ export function floorPose(f,info,step,u){
  const travel=clamp(kneel*1.15)
  result.feet=lerpFrame(f,target,travel).feet
  result.pelvis.offset[2]+=.078*smooth((kneel-.51)/.18)*(1-smooth((kneel-.72)/.19))
+ // At heel transfer the knee limit used to lift the pelvis by 37 mm after
+ // wrist placement. Ease the descent here so arms follow the lifted chest.
+ if(id==='collapse')result.pelvis.offset[1]+=.041*smooth((kneel-.62)/.20)*(1-smooth((kneel-.85)/.15))
+ // Follow the shoulders straight into the slump. Keep the shared kneeling
+ // pose only on an edge connecting to another kneeling scene.
+ const freeArms=id==='collapse'&&!(u<.5?step.fromKnees:step.toKnees)
  result.knees.out=f.knees.out*(1-kneel)-12.26*smooth((kneel-.71)/.27)
  for(const [s,d] of sides){
   const foot=result.feet[s]
@@ -72,7 +78,9 @@ export function floorPose(f,info,step,u){
   foot.toeOut-=16*Math.sin(Math.PI*step)
   foot.heel=68.7*smooth(step/.82)+(d===-1?10*smooth((travel-.29)/.24)*(1-smooth((step-.1)/.4)):0)
   foot.lift+=.01*Math.sin(Math.PI*step)+.003*Math.sin(Math.PI*foot.heel/68.7)
-  if(kneel<1){
+  if(freeArms){
+   arm(result,info,s,d,16+24*kneel+14*lower*p,8+22*kneel,23+14*kneel,0)
+  }else if(kneel<1){
    const dest=result.hands[s]
    arm(result,info,s,d,16+14*kneel,8+45*kneel,23+26*kneel,0)
    const copy=structuredClone(result)

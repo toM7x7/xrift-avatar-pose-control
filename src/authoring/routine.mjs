@@ -47,7 +47,7 @@ export function routineFields({plan}){
    fields.push(field('landing','着地',[['normal','標準'],['soft','柔らかく'],['stumble','よろける'],['softEnd','最後だけ柔らかく'],['stumbleEnd','最後だけよろける']],'normal'),
     field('swing','腕',[['both','両腕'],['left','左だけ'],['right','右だけ'],['down','下ろす']],'both'))
   }
-  if(row.includes('turn'))fields.push(field('look','顔の向き',[['right','右'],['left','左']],'right'))
+  if(row.includes('turn')||row.includes('tilt'))fields.push(field('look',row.includes('tilt')?'傾ける側':'顔の向き',[['right','右'],['left','左']],'right'))
   if(row.some(x=>['wave','scratch','reach'].includes(x)))fields.push(field('hand','使う手',row.includes('scratch')?hands.slice(0,2):hands,'right'))
   if(row.some(x=>['dip','dance','sway',...activeMoves].includes(x)))fields.push(field('beats',row.includes('stomp')?'往復':row.includes('jump')?'回数':'繰り返し',[['1','1回'],['2','2回'],['3','3回']],'2'))
   return fields
@@ -119,7 +119,7 @@ function sampleStep(step,base,w,info,u,controls){
  const bow=has('bow')?p:0
  frame.pelvis={offset:[.064*shift,-.042-.128*dip-.043*bow,-.022-.055*bow],rot:[-5*shift,9*bow+4*dip,0]}
  frame.torso.rot=[8*shift,43*bow+5*dip,-6*shift]
- frame.head.rot=[-4*shift,34*bow+(has('nod')?16*p*(.5+.5*Math.cos(2*a)):0),has('tilt')?17*p:-2*shift]
+ frame.head.rot=[-4*shift,34*bow+(has('nod')?16*p*(.5+.5*Math.cos(2*a)):0),has('tilt')?(step.look==='left'?-17:17)*p:-2*shift]
  // Keep planted feet and arm layers. Borrow the timing of the Colab
  // tracks only for torso and gaze, with a smooth neutral seam.
  if(has('shock')||has('sad')){

@@ -205,6 +205,7 @@ function proposals(){
   const b=document.createElement('button')
   b.type='button'
   b.textContent=take.label
+  if(take.note)b.setAttribute('aria-description',take.note)
   b.title=take.note??take.title
   b.setAttribute('aria-pressed',i===selected)
   b.onclick=()=>{

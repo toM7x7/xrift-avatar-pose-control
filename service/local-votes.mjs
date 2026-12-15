@@ -48,7 +48,7 @@ export async function consultModels(draft,provider,progress,signal){
  for(const [i,order] of orders.entries()){
   signal.throwIfAborted()
   const role=i<2?'director':'critic'
-  const instruction=role==='director'?'人物の気持ちと展開に最も合う無言の演技を選ぶ。':'動きの順序と結末が依頼に一番忠実な案を選ぶ。'
+  const instruction=role==='director'?'主人公が何を期待し、何に気づき、最後にどう反応するか。比喩は方向・重さ・勢いで読み、無言で最も伝わる案を選ぶ。':'依頼を読み直して独立に採点。相手と主人公を混同せず、否定や指定を守り、最初の動きと結末が最も忠実な案を選ぶ。'
   const options=order.map((id,index)=>{
    const t=draft.takes[id]
    return index+' '+(t.note??t.title??t.label)+' '+t.intent.plan

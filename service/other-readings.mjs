@@ -7,7 +7,7 @@ import {blocksMotion} from '../planner/text-guard.mjs'
 
 export function otherReadings(text,draft){
  const pool=[]
- if(!text||text.length>80||!draft.intent||draft.editing||draft.parent||draft.example||draft.choices||
+ if(draft.directed||!text||text.length>80||!draft.intent||draft.editing||draft.parent||draft.example||draft.choices||
   /(?:しないで|禁止|せず|やめて|不要|なしで|ずに|秒|回|右手|左手|左腕|右腕|左足|右足)/.test(text)||draft.source!=='suggestion'||blocksMotion(text))return pool
  const seen=new Set([draft,...draft.takes??[]].map(d=>d.intent.plan??d.intent.motion))
  const parts=text.replace(/[「『]([^」』]*)[」』]/g,(_,s)=>s.replace(/[、,。!?]/g,''))

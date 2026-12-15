@@ -1,5 +1,7 @@
 # ポーズラボの入口
 
+[共通制作プロンプト](director-brief.md) ・ [演出家AIのColab学習、別の結末と初見試験](experiments/director-training-2026-12-15.md)
+
 [Motion Note の端末内生成、2つのローカルLLMと演技の監査](experiments/orchestration-2026-12-15.md)
 
 [SprongMotion-14M と日本語の演技提案、Colab学習と実測結果](experiments/sprong-2026-12-15.md)
