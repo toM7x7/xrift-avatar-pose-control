@@ -1,0 +1,112 @@
+[
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "clap",
+      "beats1": "1"
+    },
+    "digest": "6c93535b304621497c083a27cfe1530faa13b2c4b35e6f854843cea937c34aa2"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "jump",
+      "beats1": "1"
+    },
+    "digest": "165a9afb4014e668d239b282c021fdee2ee3ac7667ab38dbe4419d1760dca011"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "jump-clap",
+      "beats1": "1",
+      "beats2": "1"
+    },
+    "digest": "1349f0bade6f4f857a138359a7a8f2f62f1ca3abe892630b48646d89e507f456"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "clap-jump",
+      "beats1": "1",
+      "beats2": "1"
+    },
+    "digest": "874540c7ddb0d8d808f764fc2c7cd1e7e62bb81b17ee63a0c109830b8ce40bec"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "dodge"
+    },
+    "digest": "d3578f09ac5d4273f8b198eefccfa1967271c292bf8e529f677b742d4d6762d0"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "brace"
+    },
+    "digest": "36884374457e3302d898843d1644e74ca44c718e6bfd95d55b381d00b42885a7"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "dodge-clap",
+      "beats2": "1"
+    },
+    "digest": "35d066467725e3453c768f9d407028f0c00d405c0d5cc12e9b9b25dd68da0f86"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "sad-collapse"
+    },
+    "digest": "3703276384e52354c2dda12d769359b6563d29ce274ee194247c78f97dc3bece"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "dip",
+      "beats1": "1"
+    },
+    "digest": "c3d556603bec527f70258de46d3f5d15da40bcd11c95d6faf60e6bf54e44eccb"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "shock"
+    },
+    "digest": "e3bb2dedbbfb93efa344816072d5041ff111249cf29df2e467d19d2a1a20ffaa"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "cheer"
+    },
+    "digest": "6842d5061bba05cea6dff5f25083bcd3996ae06d4e19167c8328b245a68c6bf9"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "clap-dodge",
+      "beats1": "1"
+    },
+    "digest": "9f56e560e87a3f5417ca5330cceb1cd75dee2af763e47ba11e18982af897b7ee"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "shock-plop"
+    },
+    "digest": "f896109f6bc50e2b494d38e4caccf55cf9ed7a77bd4e6fb9d68f454c4259cfac"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "jump-clap",
+      "beats1": "1",
+      "beats2": "1",
+      "sync2": "touch"
+    },
+    "digest": "5e903935f78eddebd8b4b87c0eea3872bf64524edf76e6c79a2840df7b4bd4a3"
+  }
+]

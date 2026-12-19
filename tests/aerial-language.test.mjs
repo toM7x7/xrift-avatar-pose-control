@@ -126,7 +126,8 @@ test('quick consultation changes a control across all tested settings makes a vi
     variations.push(routine(plan,{...(size1&&{size1}),...(rate1&&{rate1}),...(mirror?{[plan==='stagger'?'look1':'hand1']:'left'}:{})}))
    }
  }
- assert.equal(variations.length,675)
+ // Three new moves × two landing profiles × nine size/rate pairs.
+ assert.equal(variations.length,729)
  for(const initial of variations)for(const reply of suggestions(initial)){
   const changed=change(initial,reply)
   assert.equal(changed?.plan,initial.plan,reply)

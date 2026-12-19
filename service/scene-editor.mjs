@@ -31,6 +31,8 @@ export function arrange(intent,indices){
  // left-handed tap to the right or leave a disconnected timing control.
  const rows=next.plan.split('-')
  for(const [i,id] of indices.entries()){
+  const timing='sync'+(i+1)
+  if(next[timing]&&(rows[i-1]!=='jump'||indices[i-1]!==id-1||next['impact'+i]))delete next[timing]
   const key='impact'+(i+1)
   if(next[key]==='linked'&&!['bonk','shock'].includes(rows[i+1])){
    next[key]=impactHand(intent,source,id)

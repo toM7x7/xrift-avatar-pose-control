@@ -322,7 +322,7 @@ def fit_captions(families, negatives, trajectories, definitions, flags, joint=Fa
                         heads=heads, pool=pool)
 
 def train(packet, joint=False, pool=False):
-    poses, errors = (None, {}) if packet.get('task') in {'endings', 'reactions', 'signals', 'mime', 'contact', 'character', 'jet'} else fit_poses(packet['poses'])
+    poses, errors = (None, {}) if packet.get('task') in {'endings', 'reactions', 'signals', 'mime', 'contact', 'character', 'jet', 'sky', 'cast'} else fit_poses(packet['poses'])
     text, tuning = fit_captions(packet['families'], packet['negatives'], packet['trajectories'], packet['definitions'], packet['features'], joint, pool)
     data = dict(poses=poses, text=text, errors=errors, tuning=tuning)
     path = Path('air-export.json')

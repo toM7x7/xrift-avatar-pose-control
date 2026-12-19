@@ -1,5 +1,7 @@
 // A number of jumps, a second impulse, and the number of turns in a
 // single jump have different meanings. Preserve those values across edits.
+import {onStage} from '../src/authoring/sky-basis.mjs'
+import {skySettings,skyReplies} from './sky-controls.mjs'
 import {isJet} from '../src/authoring/jet.mjs'
 import {jetSettings} from './jet-controls.mjs'
 import {matchesSignal,missingSignal,shieldKeys,armOnce,dropArmWords,overTime,signalEdit} from './hover-directives.mjs'
@@ -55,10 +57,11 @@ function number(n){
 }
 const invalid=message=>({error:message,choices:[]})
 export function airOptions(id,s,base,layer){
- if(isJet(id)){
-  const {patch,error,remove}=jetSettings(id,s,base,layer)
+ if(isJet(id)||onStage(id)){
+  const settings=isJet(id)?jetSettings:skySettings
+  const {patch,error,remove,body=s}=settings(id,s,base,layer)
   if(error)return invalid(error)
-  const result=paceAndHeight(id,s,base,patch)
+  const result=paceAndHeight(id,body,base,patch)
   if(result.error)return result
   for(const k of remove)delete result.intent[k]
   return {...result,note:routineText(result.intent),changed:!!(remove.length||Object.keys(patch).length)}
@@ -169,6 +172,7 @@ function paceAndHeight(id,s,base,patch,action){
 }
 
 export function airReplies(r){
+ if(onStage(r.plan))return skyReplies(r)
  const height=r.size1==='strong'?'もう少し低く':'もっと高く'
  const landing=r.landing1==='soft'?'着地を標準に':'着地を柔らかく'
  const pace=r.rate1==='fast'?'踏み切りをゆっくり':'踏み切りを速く'

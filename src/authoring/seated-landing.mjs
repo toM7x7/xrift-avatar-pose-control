@@ -15,7 +15,14 @@ export function connectFalls(steps){
     if(!step.air)step.jumpLength=step.length
     step.peak=landing.peak
     step.length=landing.at
-    const length=next.length
+    // A slow, cushioned hover has a longer compression than a jump.
+    // The seat is reached about a fifth of a cycle after the link.
+    // Count that extra time toward the descent without delaying the
+    // reaction relative to the hands catching the fall.
+    const touch=step.air?.segments.at(-1).end??step.length
+    const compression=step.length-touch
+    const limit=Math.round((1.6-compression)/.2*60)/60
+    const length=Math.min(next.length,limit)
     let skip=Math.round(length*.084*60)/60
     const react={}
     if(linked){
@@ -29,7 +36,7 @@ export function connectFalls(steps){
      skip+=beat.length
     }
     next.arrival={pose:landing.pose,length,skip,...react}
-    next.length-=skip
+    next.length=length-skip
     next.peak=(next.peak*length-skip)/next.length
    }
   }

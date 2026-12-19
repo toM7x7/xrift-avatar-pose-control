@@ -3,6 +3,8 @@ import {characterAliases} from './character-controls.mjs'
 import {characterIntent} from './character-language.mjs'
 import {mimeAliases,mimeIntent} from './mime-language.mjs'
 import {reactionIntent} from './reaction-language.mjs'
+import {skyAction} from './sky-language.mjs'
+import {onStage} from '../src/authoring/sky-basis.mjs'
 import {jetAction} from './jet-language.mjs'
 import {jetEditTarget} from './jet-controls.mjs'
 import {namedAerial,airOptions} from './air-directives.mjs'
@@ -18,6 +20,8 @@ const remove=/^(?:外[すし]|省[くい]|抜[くい]|消[すし]|削除|カッ�
 const replace=/(?:に|へ)(?:して|する|したい|変え[てる]|替え[てる]|変更(?:して|する)?|差し替え(?:て|る)?|置き換え[てる])?$/
 const error=(message='どの場面をどう変えるか教えてください。例「最後だけゆっくり」「最初にお辞儀を追加」')=>({error:message,choices:[]})
 const aliases=[
+ ['skybeat',/^(?:空中|ジャンプ)(?:拍手|クラップ|手拍子)$/],['floatbeat',/^(?:浮遊|ホバー)(?:拍手|クラップ|手拍子)$/],
+ ['spinkick',/^(?:空中|ジャンプ|飛び|跳び)?(?:回し蹴り|回転蹴り|スピンキック|旋風脚)$/],
  ['glide',/^(?:水平飛行|飛行|滑空|グライド)$/],['airdash',/^(?:空中ダッシュ|エアダッシュ|空中回避)$/],['airswim',/^(?:無重力の)?(?:平泳ぎ|水泳|空中遊泳|泳ぎ)$/],
  ['clap',/^(?:拍手|手拍子|手を(?:叩|たた)く)$/],['airkick',/^(?:飛び蹴り|跳び蹴り|空中蹴り|ジャンプキック)$/],
  ['airspin',/^(?:スピン|回転|スピンジャンプ|回転ジャンプ)$/],['flip',/^(?:前宙|後ろ宙|バク宙|バック宙)$/],
@@ -39,6 +43,8 @@ function oneScene(s,consult,resolve){
  const side=s.match(/^(左|右|両)の?(?:手|腕)(?:で|を)(?:バイバイ|[振ふ](?:る|って))$/)
  if(side)return {motion:'routine',plan:'wave',hand1:({左:'left',右:'right',両:'both'})[side[1]]}
  if(/→|てから|その後|それから|続いて/.test(s))return
+ const combined=skyAction(s)
+ if(combined?.intent)return combined.intent
  const flight=jetAction(s)
  if(flight)return flight.intent
  const physical=characterIntent(s)??mimeIntent(s)
@@ -63,12 +69,18 @@ function split(intent){
    const old=key.slice(0,-1)+(i+1)
    if(old in intent)one[key]=intent[old]
   }
+  // Store the identity of the pair out of band. It is not a valid
+  // control on a standalone clap and must not migrate to a new jump.
+  if(intent['sync'+(i+1)])one[touch]=i
+  if(intent['sync'+(i+2)])one[touch]=i+1
   return one
  })
 }
+const touch=Symbol('clap at touchdown')
 function combine(rows,prefix=''){
  const intent={motion:'routine',plan:rows.map(r=>r.plan).join('-')}
  rows.forEach((r,i)=>{
+  if(r.plan==='clap'&&r[touch]&&rows[i-1]?.[touch]===r[touch]&&rows[i-1].plan==='jump'&&!rows[i-1].impact1)intent['sync'+(i+1)]='touch'
   for(const [key,v] of Object.entries(r))if(key.endsWith('1'))intent[key.slice(0,-1)+(i+1)]=v
  })
  // Deleting the last full-body beat can also lower the allowed scene count.
@@ -166,6 +178,20 @@ export function editScenes(text,current,consult,adjust,resolve){
   if(mark.index>0&&add.test(s))s=s.replace(/を?に(?=追加|挿入|入れ|足し|付け|加え)/,'')
   if(selector.test(s))return error('一度に1つの場面を指定してください。')
  }
+ // A rotation can be a control of the selected move. In particular,
+ // removing it must not delete the entire hover or a separate jump.
+ if(/^(?:回転|スピン|ひねり|回らない)/.test(s)&&!add.test(s)){
+  const targets=rows.flatMap((r,i)=>(at===null||at===i)&&['floatbeat','spinkick'].includes(r.plan)?[i]:[])
+  if(targets.length){
+   if(targets.length>1||at===null&&rows.some(r=>r.plan==='airspin'))return error('回転を変える場面を番号で指定してください。')
+   const i=targets[0],settings=airOptions(rows[i].plan,s,rows[i])
+   if(settings.error)return settings
+   if(settings.changed){
+    rows[i]=settings.intent
+    return combine(rows)
+   }
+  }
+ }
  // A named action is a selector only when it identifies one scene.
  if(!add.test(s)||/の(?:前|後|あと)に/.test(s)){
   for(let cut=s.length-1;cut>0;cut--){
@@ -174,7 +200,9 @@ export function editScenes(text,current,consult,adjust,resolve){
    const label=s.slice(0,cut).replace(/^の/,'')
    const id=action(label)??[...mimeAliases,...characterAliases].find(([k,p])=>p.test(label)&&rows.some(row=>row.plan===k))?.[0]
    if(!id)continue
-   const hits=rows.flatMap((r,i)=>(at===null||at===i)&&r.plan.split('.').includes(id)?[i]:[])
+   const matches=r=>r.plan.split('.').includes(id)||onStage(r.plan)&&(
+    id==='clap'&&r.plan!=='spinkick'||id==='levitate'&&r.plan==='floatbeat'||id==='airkick'&&r.plan==='spinkick')
+   const hits=rows.flatMap((r,i)=>(at===null||at===i)&&matches(r)?[i]:[])
    if(hits.length!==1)return error('場面を1つに絞れません。「2場面目」のように番号で指定してください。')
    at=hits[0]
    named=id
@@ -268,6 +296,7 @@ export function editScenes(text,current,consult,adjust,resolve){
  }
  if(!change?.intent)return change??error()
  if(at===null)return interval?{...change,note:prefix+routineText(change.intent)}:change
+ if(rows[at]?.[touch])change.intent[touch]=rows[at][touch]
  rows[at]=change.intent
  return combine(rows,prefix)
 }

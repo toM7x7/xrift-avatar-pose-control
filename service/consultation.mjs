@@ -1,3 +1,4 @@
+import {clearSkySpin} from './sky-controls.mjs'
 import {resetJetEffect} from './jet-controls.mjs'
 import {bodySides} from './side-words.mjs'
 import {changeContact,contactReplies} from './contact-controls.mjs'
@@ -108,7 +109,7 @@ export function consultation(text,current){
 // A reply always describes the take that can actually be played.
 export function explainTake(r){
  if(r?.motion!=='routine')return
- if(Object.keys(r).some(k=>k.startsWith('impact')))return routineText(r)
+ if(Object.keys(r).some(k=>k.startsWith('impact')||k.startsWith('sync')))return routineText(r)
  if(r.plan==='brace')return (r.hand1==='left'?'左手':'右手')+'を高く構え、両手で衝撃を受け止めます。'
  if(r.plan==='dodge')return '膝を曲げて身を低くし、'+(r.look1==='left'?'左':'右')+'に頭を逃がします。'
  if(r.plan==='wall')return '見えない壁に両手を当て、'+(r.beats1??2)+'回押し込みます。'
@@ -122,6 +123,9 @@ export function explainTake(r){
 }
 export function suggestions(r){
  if(!r)return []
+ if(r.plan==='jump-clap'&&!r.impact1)return [
+  r.sync2?'拍手まで間を取る':'着地と一緒に拍手',
+  r.beats2==='3'?'拍手を1回に':'拍手を3回に',r.size1==='strong'?'最初を低く':'最初を高く']
  const contacts=contactReplies(r)
  if(contacts)return contacts
  if(isAerial(r.plan))return airReplies(r)
@@ -146,6 +150,21 @@ export function suggestions(r){
 export function revise(text,current,resolve){
  const s=normalize(text)
  const routine=current?.motion==='routine'
+ if(routine&&text.length<=80&&current.plan?.includes('jump-clap')){
+  const contact=/^(?:拍手を?)?着地(?:した瞬間|と同時|と一緒|直後|に合わせて)(?:に|で)?(?:拍手|手拍子|クラップ)?(?:して|する)?$/.test(s)
+  const pause=/^(?:着地から|着地後|拍手まで|拍手の前に)?(?:少し|もっと)?間を(?:取|と|空け|あけ)(?:る|っ?て)?$/.test(s)
+  if(contact||pause){
+   const ids=current.plan.split('-')
+   const hits=ids.flatMap((id,i)=>id==='clap'&&ids[i-1]==='jump'&&!current['impact'+i]?[i+1]:[])
+   if(hits.length!==1)return {error:'タイミングを変える拍手を一つ選んでください。',choices:[]}
+   const intent=applyChanges(current,{['sync'+hits[0]]:contact?'touch':null})
+   return {intent,note:routineText(intent),editing:true}
+  }
+ }
+ if(routine&&text.length<=80&&current.plan?.split('-').includes('floatbeat')&&clearSkySpin(s)&&
+    /^(?:(?:[1-6一二三四五六]場面目|最後|最初|浮遊拍手)(?:だけ|の|は)?)?(?:回らない(?:で)?|(?:回転|スピン|ひねり)(?:を|は)?(?:止め[るて]|やめる|外して|外す|なしで?|なく[しす]て?|不要))$/.test(s)){
+  try{return editScenes(s,current,consultation,adjustControls,resolve)}catch{return}
+ }
  if(routine&&text.length<=80&&resetJetEffect(s)&&/(?:glide|airswim)/.test(current.plan)&&
     /^(?:(?:[1-6一二三四五六]場面目|最後|最初|水平飛行|飛行|平泳ぎ|泳ぎ)(?:の|は|だけ)?)?(?:回らない|ひねらない|肩をすくめず|肩をすくめないで|(?:肩(?:を?すくめる)?|お手上げ|オチ|ロール|回転|ひねり|スピン)(?:は|を)?(?:いらない|要らない|不要|なし|やめる|やめて|しない|なしで|外す|外して|止めて))$/.test(s)){
   try{return editScenes(s,current,consultation,adjustControls,resolve)}catch{return}

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {hasContact} from './contact-check.mjs'
 import {readRequest} from '../service/request.mjs'
 import {hasAerial} from '../service/air-directives.mjs'
+import {onStage} from '../src/authoring/sky-basis.mjs'
 import {isJet} from '../src/authoring/jet.mjs'
 import {hasCharacter} from '../src/authoring/character-actions.mjs'
 import {hasMime} from '../src/authoring/mime.mjs'
@@ -50,7 +51,7 @@ function includesPerformance(first,other){
  }
  return expected.length===1||at===candidate.length
 }
-let flights=0,flightChoices=0
+let flights=0,flightChoices=0,sky=0,skyChoices=0,skyNeg=0
 const main=new Set(),all=new Set(),moves=new Set(),missing=[]
 let positives=0,alternatives=0,distinct=0,airNeg=0,reactNeg=0,mimeNeg=0,contactNeg=0,characterNeg=0,jetNeg=0,triples=0,stories=0,storyControls=0
 for(const name of names){
@@ -59,6 +60,11 @@ for(const name of names){
   const id=name+' '+i
   const {intent,takes=[]}=readRequest(text)
   const variants=[...new Map([intent,...takes.map(t=>t.intent)].filter(Boolean).map(r=>[key(r),r])).values()]
+  if(want==='!sky'){
+   skyNeg++
+   for(const r of variants)assert.ok(!r.plan?.split('-').some(onStage),id+' unexpected mid-air activity '+r.plan)
+   continue
+  }
   if(want==='!jet'){
    jetNeg++
    for(const r of variants)assert.ok(!r.plan?.split('-').some(isJet),id+' unexpected flight '+r.plan)
@@ -90,6 +96,18 @@ for(const name of names){
   const plans=new Set(variants.map(r=>r.plan))
   if(plans.size>=3)distinct++
   if(variants.length>=3)triples++
+  if(want.split('-').some(onStage)){
+   sky++
+   // For an open ending keep the event and its settings fixed.
+   // Other stories preserve all of the beats, including the last one.
+   const prefix=intent.plan.split('-')
+   const n=prefix.findLastIndex(onStage)+1
+   const kept=group==='余韻'||group==='結末'?variants.every(v=>v.plan.split('-').slice(0,n).join('-')===prefix.slice(0,n).join('-')&&
+     Object.entries(intent).filter(([k])=>Number(k.at(-1))<=n).every(([k,x])=>v[k]===x)):
+    variants.every(v=>includesPerformance(intent,v))
+   if((prefix.length===6||plans.size===3)&&kept)skyChoices++
+   else console.log('Concurrent variation changed',id,variants.map(v=>v.plan))
+  }
   if(want.split('-').some(isJet)){
    flights++
    if((intent.plan.split('-').length===6||plans.size===3)&&variants.every(v=>includesPerformance(intent,v)))flightChoices++
@@ -111,7 +129,8 @@ for(const name of names){
   }
  }
 }
-console.log({positives,alternatives,main:main.size,recipes:all.size,moves:moves.size,distinct,triples,airNeg,reactNeg,mimeNeg,contactNeg,characterNeg,jetNeg,stories,storyControls,flights,flightChoices})
+console.log({positives,alternatives,main:main.size,recipes:all.size,moves:moves.size,distinct,triples,airNeg,reactNeg,mimeNeg,contactNeg,characterNeg,jetNeg,stories,storyControls,flights,flightChoices,sky,skyChoices,skyNeg})
+assert.equal(skyChoices,sky,'alternatives must keep the airborne event')
 assert.equal(flightChoices,flights,'flight alternatives must preserve the request')
 if(disagreements.length)console.log('Text mismatches',disagreements.length,disagreements)
 if(missing.length)console.log('Unreviewed',missing.length,missing.slice(0,3))

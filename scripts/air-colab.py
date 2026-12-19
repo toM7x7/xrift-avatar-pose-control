@@ -16,7 +16,8 @@ HEADS = {'air': ('', 'air-model'), 'endings': ('-endings', 'air-ending-model'),
          'reactions': ('-reactions', 'reaction-model'), 'signals': ('-signals', 'signal-model'),
          'mime': ('-mime', 'mime-model'), 'contact': ('-contact', 'contact-model'),
          'character': ('-character', 'character-model'),
-         'jet': ('-jet', 'jet-model')}
+         'jet': ('-jet', 'jet-model'), 'sky': ('-sky', 'sky-model'),
+         'cast': ('-cast', 'cast-model')}
 FIELDS = ['families', 'negatives', 'trajectories', 'definitions', 'features']
 
 

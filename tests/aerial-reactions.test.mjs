@@ -73,7 +73,8 @@ test('particles and adverbs leave contact count, hand and direction intact',()=>
  expect('指の先を合わせてゆったりと拍手を2回','clap',{beats1:'2',rate1:'slow',meet1:'tips'})
  expect('長い袖がぶつからないようにパチパチ','clap',{meet1:'tips'})
  expect('ジャンプして三回の手拍子、そしてまたジャンプ','jump-clap-jump',{beats1:'1',beats2:'3',beats3:'1'})
- for(const t of ['自分では拍手しない','片手だけで拍手','腕をプロペラみたいに回す','左足だけで空中キック','空中で回し蹴り','誰かの宙返りを見守る','空中キックの代わりに地団駄']){
+ expect('空中で回し蹴り','spinkick')
+ for(const t of ['自分では拍手しない','片手だけで拍手','腕をプロペラみたいに回す','左足だけで空中キック','誰かの宙返りを見守る','空中キックの代わりに地団駄']){
   const id=readRequest(t).intent?.plan
   assert.ok(id!=='clap'&&!hasAerial(id),t)
  }

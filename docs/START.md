@@ -2,6 +2,7 @@
 
 Motion Note の[参照画と制作指示](concepts/2026-12-19/prompts.md)、動きを作って撮影し、Colabで学習した記録
 
+- [空中の拍手・回し蹴りと、演じる側の判別](experiments/sky-2026-12-20.md) ・ [空中技の参照画](concepts/2026-12-20/prompts.md)
 - [水平飛行・空中回避・宇宙で平泳ぎと、体型に応じた土下座](experiments/flight-2026-12-20.md)
 - [尻もち・ノック・手助け・拒否・後悔](experiments/character-2026-12-19.md) ・ [頭上の障害物](experiments/contact-2026-12-19.md) ・ [飛べない時の身ぶり](experiments/mime-2026-12-19.md)
 - [主語とオチ、相談で動作を変える](experiments/scene-links-2026-12-19.md) ・ [防御、羽ばたき、発射](experiments/wing-2026-12-19.md)

@@ -1,4 +1,6 @@
+import {directCast} from './cast-director.mjs'
 import {bodySides,sidedGreeting} from './side-words.mjs'
+import {directSky,skySubject} from './sky-director.mjs'
 import {directJet,jetSubject} from './jet-director.mjs'
 import {directCharacter} from './character-director.mjs'
 import {directContact} from './contact-director.mjs'
@@ -29,7 +31,15 @@ import {directedGesture,readRoutine} from './routine-language.mjs'
 export function prioritize(intent,text,suggested=false){
  const keys=[]
  const rows=adjustmentFields(intent)
- if(intent.motion==='routine')return rows.map(f=>({...f,mentioned:f.key in intent}))
+ if(intent.motion==='routine')return rows.map(f=>{
+  const field={...f,mentioned:f.key in intent}
+  // Preserve older shared links. Ending-only gestures remain valid
+  // in the motion file but need only one button on a single jump.
+  if(f.key.startsWith('landing')&&intent['beats'+f.key.slice(7)]==='1'){
+   field.options=f.options.filter(o=>!o.value?.endsWith('End')||o.value===intent[f.key])
+  }
+  return field
+ })
  if(intent.motion==='compose'&&hasMotionStyle(text))keys.push({key:'style',at:-1})
  const cues=intent.motion==='compose'?rows.map(({key,label})=>[key,label]):
   Object.hasOwn(dynamicNames,intent.motion)?dynamicCues:
@@ -68,6 +78,11 @@ function isInformationRequest(value){
 // benefactive verb belongs to the person who helped. Do this once,
 // after the information and title checks, never for quoted negatives.
 function stageSubject(text){
+ // Distinguish a target from the subject of the sentence.
+ if(/(?:キック|蹴り)(?:を)?(?:仕掛け|放[つっち]|繰り出|決め|お見舞い)/.test(text)&&!blocksMotion(text))
+  text=text.replace(/(相手|敵|ボス|ライバル)の(?:方|ほう)[にへ]/,'$1めがけて')
+ const witness=skySubject(text)
+ if(witness!==text)return witness
  const speaker=jetSubject(text)
  if(speaker!==text)return speaker
  if(blocksMotion(text))return text
@@ -93,10 +108,12 @@ export function readRequest(text,current,learner){
  if(/^(?:VRMA|モーション)(?:を)?(?:作って|ください)$/i.test(value))
   return {error:'どんな様子にしますか？　「照れ隠し」「得意げ」など気分を一言足してみてください。',choices:[]}
  const scene=value.replace(stranded,'$1戻り方がわからず困る')
- if(isInformationRequest(scene)||/(?:壁紙|設定|背景色|パスワード)(?:を|の).*(?:変更|変え|設定|忘れ|リセット)/.test(value)||/翻訳|(?:意味|訳|読み方|読み仮名|方法)を.*教えて|英語訳|何ですか|レシピ|天気予報|を検索|を調べて|(?:写真|画像|動画)を(?:作|保存|撮)/.test(value))
+ if(isInformationRequest(scene)||/(?:壁紙|設定|背景色|パスワード)(?:を|の).*(?:変更|変え|設定|忘れ|リセット)/.test(value)||/翻訳|(?:英語|日本語|中国語|韓国語|仏語|仏文|英文|和文)(?:にして|にする|に直し|に変[え換])|(?:意味|訳|読み方|読み仮名|方法)を.*教えて|(?:漢字|ひらがな|カタカナ|ローマ字)で[書か](?:く|い|け)|英語訳|何ですか|レシピ|天気予報|を検索|を調べて|(?:写真|画像|動画|イラスト|絵|漫画|スケッチ|ポスター|アイコン|壁紙|スタンプ)(?:を|が)(?:作|保存|撮|[描か]い|描く|描き|ください|欲しい|ほしい|生成)/.test(value))
   return {error:'動きを作る画面です。表したい気持ちや場面を入力してください。',choices:[]}
  if(value.length<=80&&learner?.lookup(value)!=='reject'&&!titles.has(value.replace(/^(?:ゆっくり|速く)/,''))){
-  const subject=stageSubject(scene)
+  const cast=directCast(scene)
+  if(cast)return cast
+  const subject=stageSubject(scene.replace(/^(?:ジャンプ|跳躍)からの(?=(?:空中|[飛跳]び)(?:キック|けり|蹴り))/,''))
   if(subject!==scene&&learner?.lookup(subject)!=='reject')return planPerformance(subject,subject,current,learner,true)
   return planPerformance(value,scene,current,learner,true)
  }
@@ -104,6 +121,8 @@ export function readRequest(text,current,learner){
 }
 function planPerformance(value,scene,current,learner,enabled){
  if(enabled){
+  const concurrent=directSky(scene)
+  if(concurrent)return concurrent
   const flight=directJet(scene)
   if(flight)return flight
   const everyday=directCharacter(scene)

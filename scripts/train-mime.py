@@ -58,6 +58,15 @@ def channels(packet):
         blend = [j+i for j in (9, 23) for i in (9, 11, 13)]
         scale = np.full(dim, 100)
         scale[positions] = 25000
+    elif packet.get('kind') == 'sky':
+        beats = {k + str(n) for k in ('skybeat', 'floatbeat') for n in range(1, 4)}
+        assert set(packet['poses']) == beats | {'spinkick'}
+        dim = 27
+        # Metres for ankle offsets. The same columns on the free
+        # kicking leg encode the swing weight, pitch and bend in radians.
+        positions, blend = [10, 11, 12, 19, 20, 21], [24, 25, 26]
+        scale = np.full(dim, 100)
+        scale[positions] = 14000
     elif packet.get('kind') == 'character':
         repeats = {k + str(n) for k in ['refuse', 'knock'] for n in range(1, 4)}
         assert set(packet['poses']) == repeats | {'plop2', 'comfort2', 'worry2'}
@@ -117,7 +126,7 @@ def main():
     parser.add_argument('--result', type=Path)
     parser.add_argument('--out', type=Path)
     parser.add_argument('--fit', type=Path)
-    parser.add_argument('--layer', choices=['mime', 'bump', 'character', 'jet'], default='mime')
+    parser.add_argument('--layer', choices=['mime', 'bump', 'character', 'jet', 'sky'], default='mime')
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[1]
     data = repo / 'artifacts' / 'air'

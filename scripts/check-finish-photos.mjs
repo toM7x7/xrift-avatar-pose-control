@@ -11,7 +11,10 @@ assert.match(tag??'',/^[a-z0-9_-]+$/i)
 const dir='artifacts/director-photos/'+tag+'/'
 const manifest=JSON.parse(read(dir+'manifest.json','utf8'))
 const type=process.argv[3]
-const shots=type==='jet-scenes'?(await import('./jet-scenes.mjs')).jetScenes():
+const shots=type==='cast'?(await import('./cast-gallery.mjs')).castShots():
+ type==='sky-scenes'?(await import('./sky-scenes.mjs')).skyScenes():
+ ['sky','skybeat','floatbeat','spinkick'].includes(type)?(await import('./sky-gallery.mjs')).skyShots(type==='sky'?null:type):
+ type==='jet-scenes'?(await import('./jet-scenes.mjs')).jetScenes():
  ['jet','airdash','glide','airswim'].includes(type)?(await import('./jet-gallery.mjs')).jetShots(type==='jet'?null:type):
  type==='landings'?(await import('./landing-gallery.mjs')).landingShots():type==='fall'?(await import('./landing-gallery.mjs')).reactionLandings(process.argv.includes('--soft')):['character','plop','knock','worry','refuse','comfort'].includes(type)?(await import('./character-gallery.mjs')).characterShots(type==='character'?null:type):
  type==='contact'?(await import('./contact-gallery.mjs')).contactShots():

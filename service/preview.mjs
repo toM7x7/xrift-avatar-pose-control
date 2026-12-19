@@ -49,11 +49,11 @@ export function preview($){
   fit?.apply(on)
   $('body-fit').hidden=!fit
   const parts=fit?.parts
-  const focus=parts?['feet','wall','temple','flip','glide','kneel'].filter(k=>parts.has(k)).map(k=>({feet:'足元',wall:'壁に触れる手',temple:'頭や耳に寄せる手',flip:'宙返り',glide:'ロールの高さ',kneel:'土下座の深さ'}[k])).join('と'):'宙返り'
+  const focus=parts?['feet','wall','temple','flip','glide','kneel','applause'].filter(k=>parts.has(k)).map(k=>({feet:'足元',wall:'壁に触れる手',temple:'頭や耳に寄せる手',flip:'宙返り',glide:'ロールの高さ',kneel:'土下座の深さ',applause:'拍手の手の間隔'}[k])).join('と'):'宙返り'
   $('fit-name').textContent=parts?focus+'を補正':'このVRMの体型に宙返りを合わせる'
   $('fit-info').textContent=parts?(on?
    'この体型に合わせた動きを再生・保存します。他の体型には標準版をお使いください。':
-   parts.has('kneel')?'標準版では、土下座で頭が床に沈む場合があります。':parts.has('glide')?'標準版では、回転中に頭が床を通り抜ける場合があります。':'標準版を再生・保存します。この体型では接地や手の位置がずれる場合があります。'):on?
+   parts.has('applause')?'標準版では、拍手する時に手が重なったり離れたりする場合があります。':parts.has('kneel')?'標準版では、土下座で頭が床に沈む場合があります。':parts.has('glide')?'標準版では、回転中に頭が床を通り抜ける場合があります。':'標準版を再生・保存します。この体型では接地や手の位置がずれる場合があります。'):on?
    '保存するVRMAも、この体型の高さに合わせます。他の体型には標準版をお使いください。':
    '標準版を再生・保存します。この体型では回転中に頭が床を通り抜ける場合があります。'
   $('fit-badge').hidden=!on

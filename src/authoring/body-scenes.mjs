@@ -98,6 +98,10 @@ function gaitClock({length,beats,row}){
  return {margin,stride:(length-2*margin)/beats}
 }
 const jumpFlight=p=>Math.sqrt(8*.19*p/9.81)
+export function touchdown(step){
+ const {margin,stride}=gaitClock(step)
+ return step.length-margin-(stride-jumpFlight(step.power))/2
+}
 export function jumpLanding(step){
  if(step.row.join('.')!=='jump'||step.bump)return
  const {margin,stride}=gaitClock(step)

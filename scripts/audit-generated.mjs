@@ -1,3 +1,4 @@
+import {checkLandingClap} from './landing-metrics.mjs'
 // Rehearse first choices and alternative plans. Deduplicate recipes (not
 // prompts) and save numeric outcomes only. Independent runs may use --part=1/3.
 import {readFileSync as read,writeFileSync as write,mkdirSync} from 'node:fs'
@@ -9,6 +10,8 @@ import {bakeVrma} from '../src/authoring/bake-vrma.mjs'
 import {contactScene,checkBump} from './bump-metrics.mjs'
 import {characterMoves,hasCharacter} from '../src/authoring/character-actions.mjs'
 import {checkCharacter,characterMeasures} from './character-metrics.mjs'
+import {onStage} from '../src/authoring/sky-basis.mjs'
+import {checkSky,skyMeasures} from './sky-metrics.mjs'
 import {isJet} from '../src/authoring/jet.mjs'
 import {checkJet,jetMeasures,glides} from './jet-metrics.mjs'
 import {readAir,checkSignal} from './aerial-metrics.mjs'
@@ -63,7 +66,7 @@ async function inspect({intent,uses}){
   for(const b of bodies)for(const v of b.verdicts)if(['fail','warn'].includes(v.status))issues.push(v)
   const bytes=bakeVrma(clip)
   const digest=createHash('sha256').update(bytes).digest('hex')
-  const {frames,traits}=await readAir(bytes,{gestures:hasCharacter(intent.plan)||intent.plan.split('-').some(isJet),glides:glides(clip.idle.routine)})
+  const {frames,traits}=await readAir(bytes,{gestures:hasCharacter(intent.plan)||intent.plan.split('-').some(id=>isJet(id)||onStage(id)),glides:glides(clip.idle.routine)})
   const {maxStep,seam,minHead,minHands,yaw,pitch,roll}=traits
   const slide=Math.max(...bodies.map(b=>b.maxSlide))
   const speed=Math.max(...bodies.map(b=>b.maxSpeed.value))
@@ -71,6 +74,10 @@ async function inspect({intent,uses}){
   let turns=0,rolls=0,barrels=0
   const jumps=[]
   for(const [idx,step] of clip.idle.routine.entries()){
+   if(step.afterJump){
+    const check=checkLandingClap({frames,traits},clip.idle.routine[idx-1],step)
+    ;(result.touch??=[]).push({scene:idx+1,...check})
+   }
    if(step.air?.impact||step.bump){
     const contact=contactScene(frames,clip.idle.routine,idx)
     checkBump(contact)
@@ -83,6 +90,11 @@ async function inspect({intent,uses}){
    }
    if(!step.air)continue
    const {air,start,row}=step
+   if(onStage(row[0])){
+    const m=skyMeasures(frames,step)
+    checkSky(step,m)
+    ;(result.sky??=[]).push({scene:idx+1,...m})
+   }
    if(isJet(row[0])){
     const m=jetMeasures(frames,step)
     checkJet(step,m)
@@ -90,7 +102,7 @@ async function inspect({intent,uses}){
    }
    if(row[0]==='glide'){
     if(air.spin)barrels+=air.spin==='left1'?-1:1
-   }else if(row[0]==='airspin'||air.spin)turns+=air.turns*air.direction
+   }else if(row[0]==='airspin'||row[0]==='spinkick'||air.spin)turns+=air.turns*air.direction
    if(row[0]==='flip')rolls+=air.flip
    const key=intent['signal'+(idx+1)]
    if(key){

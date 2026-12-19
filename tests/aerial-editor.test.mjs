@@ -30,7 +30,8 @@ test('reordering uses the same schema as direct edits and sharing',()=>{
 })
 
 test('the sampler uses actual requests and returns editable gestures and endings',()=>{
- const keys=['airdash','airdash','airdash-plop','glide','glide','bow-glide','airswim','airswim',
+ const keys=['skybeat','floatbeat','floatbeat-tilt-worry','spinkick','spinkick-plop',
+  'airdash','airdash','airdash-plop','glide','glide','bow-glide','airswim','airswim',
   'tuck','star','rebound','airspin','airspin','flip','flip','boost','airkick','levitate','levitate','star',
   'levitate','levitate','levitate','levitate','levitate','levitate','levitate-turn-sad',
   'flip-turn-sad','airspin-wave-curtain','airspin-stagger-collapse','boost-shock-bonk','boost','boost-shock-bonk','levitate-bow','boost-collapse','flip-shock-sad.dip',

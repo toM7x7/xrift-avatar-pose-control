@@ -1,8 +1,9 @@
 import {makeRoutine,routineText} from '../src/authoring/routine.mjs'
 
-export const landingMoves=['jump','tuck','airkick','star','flip','airspin','boost','levitate','rebound','airdash','glide','airswim']
+export const landingMoves=['jump','tuck','airkick','star','flip','airspin','boost','levitate','rebound','airdash','glide','airswim','skybeat','floatbeat','spinkick']
 export function landingIntent(k,extra={},beat=null){
- const first=k==='airdash'?{look1:'left'}:k==='glide'?{spin1:'right1',hand1:'left'}:
+ const first=k==='skybeat'?{beats1:'3'}:k==='floatbeat'?{spin1:'left1',beats1:'2',meet1:'above'}:k==='spinkick'?{look1:'left'}:
+  k==='airdash'?{look1:'left'}:k==='glide'?{spin1:'right1',hand1:'left'}:
   k==='airswim'?{beats1:'2',recoil1:'shrug'}:k==='airspin'?{look1:'left',turns1:'2'}:k==='levitate'?{signal1:'left'}:k==='flip'?{flip1:'back'}:{}
  const intent={motion:'routine',plan:k+'-plop',...first,...extra}
  if(k==='levitate')delete intent.landing1

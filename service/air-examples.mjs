@@ -1,6 +1,11 @@
 // Short, editable prompts for the same path as manual entry. Do not
 // special-case them in inference or ship a second copy of any animation.
 export const airExamples=[
+ ['空中でパンパン','跳びながら胸の前で2回拍手'],
+ ['宙でセルフ拍手','左膝を上げて右に回りながら宙に浮いて頭上で拍手'],
+ ['無音の宇宙','宇宙で浮いて拍手したのに音が出ない'],
+ ['空中回し蹴り','左に回転しつつ右足で飛び蹴り'],
+ ['着地でずっこけ','空中回し蹴りからの尻もち'],
  ['空中ダッシュ','右へ空中ダッシュして急停止'],
  ['スレスレ回避','ジャンプ中に左へ空中回避'],
  ['勢い余って尻もち','左へ空中ダッシュしてから尻もち'],
