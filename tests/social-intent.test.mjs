@@ -76,10 +76,13 @@ test('unknown, contradictory and multi-action requests stay out of the legacy cl
  const stale=createLearner([{text:'立って案内してジャンプ',motion:'standing'}])
  for(const text of ['左手と右手を振る','ゆっくり速くお辞儀','広く狭くバンザイ','左手で右手を振って',
   '会釈を深く','バンザイのあとで立つ','2回手を振って','ジャンプしながら逆立ち','お辞儀はしないで',
-  'しゃがんでから右手を振って','しゃがみ歩きで手を振る','両手を振って','立って案内してジャンプ',
+  'しゃがんでから右手を振って','しゃがみ歩きで手を振る','立って案内してジャンプ',
   '案内をやめて立ち姿で待つ','片手でバンザイ','立ち姿で歓迎してから歩く']){
   assert.ok(readRequest(text,undefined,stale).error,text)
  }
+ // The routine editor can raise both hands. The one-hand decoder below
+ // must still reject an invalid side even after this request became valid.
+ assert.deepEqual(readRequest('両手を振って',undefined,stale).intent,{motion:'routine',plan:'wave',hand1:'both'})
  for(const intent of [{motion:'bow',side:'right'},{motion:'wave',side:'both'},{motion:'present',pace:'slow'},
   {motion:'cheer',arms:'open'},{motion:'welcome',width:null},{motion:'standing',side:'left'}]){
   assert.throws(()=>makeMotion(intent))

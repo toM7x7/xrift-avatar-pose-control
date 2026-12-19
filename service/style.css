@@ -232,3 +232,6 @@ dialog::backdrop{background:#15233e66}
 #options .setting:is([data-key^=spin],[data-key^=meet]) .group{width:100%}}
 .setting[data-key^=spin] .group{flex-wrap:wrap}
 .setting[data-key^=spin] .group button{min-width:50px}
+#options .setting[data-key^=signal]{flex-direction:column;align-items:stretch}
+#options .setting[data-key^=signal] .group{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#options .setting[data-key^=signal] button{min-height:40px;white-space:normal;line-height:1.4}

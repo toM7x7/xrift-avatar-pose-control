@@ -8,6 +8,7 @@ import {directAir,rankAir} from '../service/air-director.mjs'
 import {hasReaction} from '../service/reaction-language.mjs'
 import {hasAerial} from '../service/air-directives.mjs'
 import {validateRoutine} from '../src/authoring/routine.mjs'
+import signals from './signal-stories.json' with {type:'json'}
 import families from './air-stories.json' with {type:'json'}
 import definitions from './air-definitions.json' with {type:'json'}
 import responseExamples from './reaction-anchors.json' with {type:'json'}
@@ -22,14 +23,15 @@ const old=baseline?(await import(pathToFileURL(resolve(baseline,'service/request
 const parts=args.filter(s=>!s.startsWith('--'))
 if(!parts.length)parts.push('air-dev')
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\s。、,?!]/g,'')
-const train=new Set([...[...families,...outcomes,...reactions].flatMap(row=>row.slice(1)),...Object.values(scenes).flat(),...Object.values(responseExamples).flat(),...Object.values(definitions).flat(),...Object.values(anchors).flat()].map(norm))
+const train=new Set([...[...families,...outcomes,...reactions,...signals].flatMap(row=>row.slice(1)),...Object.values(scenes).flat(),...Object.values(responseExamples).flat(),...Object.values(definitions).flat(),...Object.values(anchors).flat()].map(norm))
 const seen=new Set()
 function meets(r,plan,controls){
  if(plan==='!response')return !hasReaction(r?.intent?.plan)
  if(plan==='!')return !hasAerial(r?.intent?.plan)
  if(!r?.intent||r.intent.plan!==plan)return false
  validateRoutine(r.intent)
- return Object.entries(controls).every(([k,v])=>r.intent[k]===v)
+ // Explicit null requires the field to be absent (e.g. no added wave).
+ return Object.entries(controls).every(([k,v])=>(r.intent[k]??null)===v)
 }
 mkdirSync('artifacts/air',{recursive:true})
 for(const part of parts){

@@ -6,7 +6,9 @@ import {poseAt} from '../src/authoring/air-poses.mjs'
 import model from '../src/authoring/air-poses.json' with {type:'json'}
 import {bakeVrma} from '../src/authoring/bake-vrma.mjs'
 import {readAir,checkAir} from '../scripts/aerial-metrics.mjs'
-import {referenceTakes,edgeTakes,hoverTakes,kickTakes} from '../scripts/aerial-gallery.mjs'
+import {signals,signalTeacher} from '../src/authoring/hover-signal.mjs'
+import signalRows from '../scripts/signals-approved.json' with {type:'json'}
+import {referenceTakes,edgeTakes,hoverTakes,kickTakes,signalTakes} from '../scripts/aerial-gallery.mjs'
 import kicks from '../scripts/kicks-approved.json' with {type:'json'}
 import standard from '../scripts/air-approved.json' with {type:'json'}
 
@@ -39,6 +41,24 @@ test('every reviewed flight has a learned pose and hinge-safe settings',()=>{
     }
    }
    assert.ok(deg<=.08001&&mm<=.3001,key+' error '+deg+' deg, '+mm+' mm')
+  }
+ }
+ // The five optional upper-body tracks are separate residuals. Like
+ // the full-body clips, validate their off-grid samples after unpacking.
+ assert.deepEqual(signalTakes.map(r=>r.signal1),Object.keys(signals))
+ assert.deepEqual(signalRows.map(row=>row.intent),signalTakes)
+ for(const {digest,intent:{signal1}} of signalRows){
+  assert.match(digest,/^[a-f0-9]{64}$/)
+  const key='hover-'+signal1
+  seen.add(key)
+  assert.deepEqual(poseAt(key,0),poseAt(key,1))
+  for(let k=1;k<480;k+=2){
+   const u=k/480,expected=signalTeacher(signal1,u),actual=poseAt(key,u)
+   assert.equal(actual.length,24)
+   for(const [j,v] of expected.entries()){
+    const control=[10,11,12,19,20,21].includes(j)
+    assert.ok(Math.abs(actual[j]-v)<=(control ? .000301 : .08001),key+' phase '+k+' channel '+j)
+   }
   }
  }
  assert.deepEqual([...seen].sort(),Object.keys(model.curves).sort())

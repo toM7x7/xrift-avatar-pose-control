@@ -1,3 +1,4 @@
+import {clearSignal,signalEdit,armOnce} from './hover-directives.mjs'
 import {reactionIntent} from './reaction-language.mjs'
 import {namedAerial,airOptions} from './air-directives.mjs'
 import {actions,routineFields,routineText,validateRoutine} from '../src/authoring/routine.mjs'
@@ -91,6 +92,27 @@ function position(match,n){
  return 0
 }
 
+// An airborne gesture is an editable layer. Clearing it should preserve
+// the performer’s knee, spin, and every beat before and after the flight.
+export function clearHoverGesture(text,current){
+ const s=text.replace(/(?:ください|ほしい|お願い(?:します)?)$/,'')
+ const mark=s.match(selector)
+ const part=mark?.index===0?s.slice(mark[0].length).replace(/^(?:の場面|だけ)?[のはを]?/,''):s
+ if(!clearSignal.test(part))return
+ const rows=split(current)
+ const hits=rows.flatMap(({plan},i)=>plan==='levitate'?[i]:[])
+ const at=mark?position(mark,rows.length):hits.length===1?hits[0]:null
+ if(rows[at]?.plan!=='levitate')return error('動作を外す浮遊の場面を「2場面目」のように選んでください。')
+ if(!mark&&rows.length>1&&!/浮遊|空中|ホバリング/.test(part)&&rows.some(r=>r.plan.split('.').includes('wave')))
+  return error('空中の手振りを外す場合は「浮遊中の手振りなし」と指定してください。')
+ const row=rows[at]
+ const action=row.signal1
+ if(!action||/魔法/.test(part)&&action!=='pulse'||/慌て/.test(part)&&action!=='flail'||
+    /[振ふ]り|[振ふ]る|[振ふ]ら|挨拶/.test(part)&&!['left','right','both'].includes(action))
+  return error('その場面に指定の動作はありません。浮遊中の動作は「手の動きなし」で外せます。')
+ delete row.signal1
+ return combine(rows)
+}
 export function editScenes(text,current,consult,adjust,resolve){
  const rows=split(current)
  let s=text.replace(/(?:ください|ほしい|お願い(?:します)?)$/,'')
@@ -141,6 +163,17 @@ export function editScenes(text,current,consult,adjust,resolve){
  const placement=s.match(/^(?:の)?(前|後|あと)に/)
  const insert=!!placement||add.test(s)||s.startsWith('に')&&at!==null
  const subject=s.replace(placement?.[0]??/^に/,'').replace(add,'').replace(replace,'')
+ // When editing one hover scene, a new hand action is a setting.
+ // Adding a separate wave or explicitly replacing a scene is still possible.
+ const index=at??(rows.length===1?0:null)
+ if(rows[index]?.plan==='levitate'&&!insert&&!/(?:取り替え|置き換え|差し替え|場面ごと|をやめて|てから|[→⇒])/.test(s)&&
+    !/(?:ジャンプ|宙返り|拍手|お辞儀|会釈|着地|踊|ダンス|回し蹴り|土下座|地団駄)/.test(subject)&&
+    (signalEdit(subject,rows[index])!==undefined||armOnce.test(subject))){
+  const adjusted=airOptions('levitate',subject,rows[index])
+  if(adjusted.error)return adjusted
+  rows[index]=adjusted.intent
+  return combine(rows)
+ }
  const controls=/^(?:の|だけ|もう少し|少し|ちょっと|もっと)*(?:[左右両]の?(?:手|腕)|反対の手|低め|高め|早め|遅め|得意げ|自慢げ|誇らしげ|ドヤ顔|ゆっくり|ゆったり|控えめ|元気|遠慮がち|[0-9一二三]+回|(?:最後の)?着地|(?:顔|腕|手|テンポ|速さ|高さ|溜め|反動|向き|間|余韻|大きさ)[はを])/
  const setting=/^(?:長袖向け|手のひら|掌|指先)(?:で|に|$)|^(?:反対|逆|左|右)(?:回り|向き)|^(?:後ろ|前)向き|^(?:長|短)め|^(?:反対の)?(?:膝|ひざ)/.test(subject)||controls.test(subject)&&!action(subject)&&!/振|ダンス|ジャンプ|お辞儀|おじぎ|バイバイ/.test(subject)
  const emphasis=s.replace(/^の/,'').match(/^(?:もっと|もう少し|もうちょっと|より|さらに)(.+?)(?:な感じに|な感じで|っぽく|の雰囲気で|に(?:して)?|で)?$/)?.[1]

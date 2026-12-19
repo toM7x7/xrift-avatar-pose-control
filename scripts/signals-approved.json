@@ -1,0 +1,42 @@
+[
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "levitate",
+      "signal1": "right"
+    },
+    "digest": "fd66b78cca63a09e051af51788bc1231c01294158648330d77a198821645e5c2"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "levitate",
+      "signal1": "left"
+    },
+    "digest": "87d36cfa05f8b915afcf1c12c938bea407186d9828ddee565e70b36d552bc198"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "levitate",
+      "signal1": "both"
+    },
+    "digest": "01f65aa0f57b31874f7299ffbcea249f711376dd379a6e248dd85142068b9351"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "levitate",
+      "signal1": "pulse"
+    },
+    "digest": "0d92e924af481bd465f25b8b70c79199da31de60a05630f710ca4ea4bc0e205d"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "levitate",
+      "signal1": "flail"
+    },
+    "digest": "abee90f1bde657374fcb88039a1e945bf940c5c778b5daa7b48d057f213178e5"
+  }
+]

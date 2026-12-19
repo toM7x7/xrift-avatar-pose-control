@@ -41,7 +41,11 @@ test('inserting then removing a beat restores all control values at both extreme
  const plans=[...Object.keys(actions),'wave.sad','open.dip','scratch.turn','sway.tilt.wave','cheer.jump','reach.nod.dance']
  for(const plan of plans)for(const idx of [null,0,-1]){
   const source={motion:'routine',plan}
-  if(idx!==null)for(const field of routineFields(source))source[field.key]=field.options.at(idx).value
+  if(idx!==null)for(const field of routineFields(source)){
+   // The UI unsets a field when the default option is selected.
+   const value=field.options.at(idx).value
+   if(value!==null)source[field.key]=value
+  }
   Object.freeze(source)
   for(const [insert,remove] of [
    ['最初に驚きを追加','最初を削除'],['最後に土下座を追加','最後を削除'],['最初の後に会釈を追加','2場面目を削除']

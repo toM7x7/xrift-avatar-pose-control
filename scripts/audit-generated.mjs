@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import {readRequest} from '../service/request.mjs'
 import {perform} from '../src/authoring/perform.mjs'
 import {bakeVrma} from '../src/authoring/bake-vrma.mjs'
-import {readAir} from './aerial-metrics.mjs'
+import {readAir,checkSignal} from './aerial-metrics.mjs'
 import {encodeDraft,decodeDraft,describe} from '../service/draft.mjs'
 
 const args=process.argv.slice(2)
@@ -70,6 +70,13 @@ async function inspect({intent,uses}){
    const {air,start,row}=step
    if(row[0]==='airspin'||air.spin)turns+=air.turns*air.direction
    if(row[0]==='flip')rolls+=air.flip
+   const key=intent['signal'+(idx+1)]
+   if(key){
+    assert.equal(row[0],'levitate')
+    const [seg]=air.segments
+    const reach=checkSignal(frames,key,{...seg,start:start+seg.start})
+    ;(result.gestures??=[]).push({scene:idx+1,key,...reach})
+   }
    const peaks=[]
    for(const {start:a,end:b} of air.segments){
     const lo=Math.round(60*(start+a)),hi=Math.round(60*(start+b))

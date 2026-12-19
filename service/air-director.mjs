@@ -1,4 +1,4 @@
-import {motionText,implicitFlight,interaction,onlooker,propInMotion,propulsion,asObject,airVocabulary} from './air-context.mjs'
+import {motionText,airborneTarget,otherFlight,hasAirborneActor,implicitFlight,interaction,onlooker,propInMotion,propulsion,asObject,airVocabulary} from './air-context.mjs'
 import {interpretScene} from './scene-suggestion.mjs'
 import {suggestResponse} from './reaction-candidate.mjs'
 import {reactionIntent} from './reaction-language.mjs'
@@ -6,6 +6,8 @@ import model from './air-model.json' with {type:'json'}
 import {motionCues,motionFeatures} from './air-features.mjs'
 import {cueRanker} from './packed-scorer.mjs'
 import {finishStory} from './air-story.mjs'
+import {planSignal,hoverContext} from './hover-director.mjs'
+import {unsupportedWhile,withoutSignal} from './hover-directives.mjs'
 import {airOptions,hasAerial,isAerial,namedAerial} from './air-directives.mjs'
 import {routineText,validateRoutine} from '../src/authoring/routine.mjs'
 import {blocksMotion} from '../planner/text-guard.mjs'
@@ -15,9 +17,9 @@ import {resolveBeat} from './imagination.mjs'
 // It ranks interpretations. Literal direction, count and timing win.
 export const rankAir=cueRanker(model,motionFeatures)
 const grounded=/(?:離[さしれ]ず|浮かせず|地面から動[かき]ない)|(?:床|地面|地上|フロア|マット)(?:の上)?で(?:の)?(?:くるっ?と|くるりと|一度|ゆっくり)?(?:前転|後転|転が|回|スピン|ターン)|足を(?:着|つ)けたまま|(?:手|肩|腕|首|腰|足首)(?:だけ)?を?(?:ぐるぐる|くるくる)?回[しす]|(?:腕|手|首|指|腰|肩|片脚)だけ|宙を見|指先(?!.{0,10}(?:拍手|手拍子|手を[た叩]))|指[差さ][しす]|見送|見守|目で追|を(?:たた|畳)んで(?:片[付づ]|しま)|曲名|BGM|写真|画像|イラスト|動画|教えて|翻訳|調べ|方法|発音|歌詞|作り方|検索|意味/i
-const unsupported=/(?:地面を離れず|(?:[足床]を?|地面に)つけたまま|(?:手のひら|掌)(?:の上)?に|(?:飛|跳)ばない|逆さ(?:ま)?にならず|手を(?:つい|着い|つき|着き)|片(?:足|脚)(?:で|だけ)|[左右]の?[足脚](?:だけで|のみで|で(?:踏み切|踏切|着地))|歩きながら|走りながら|前進しながら|側転|逆立ち|倒立|バク転|(?:前|後)転跳び|瞬間移動|水平飛行|[0-9]+(?:[.][0-9]+)?(?:m|メートル|秒)|[三四五六七八九十3-9]段(?:跳び|ジャンプ)|三角跳び|回し蹴り|回転(?:しながら)?キック|キックボード|まわしげり|回しげり|ドロップキック|飛び膝蹴り|二段蹴り|かかと落とし|両足で(?:空中)?キック)/i
+const unsupported=/(?:地面を離れず|(?:[足床]を?|地面に)つけたまま|(?:手のひら|掌)(?:の上)?に(?!(?:電気|エネルギー|魔力|気|光|力)(?:を|が)(?:ため|貯め|溜め|集め))|(?:飛|跳)ばない|逆さ(?:ま)?にならず|手を(?:つい|着い|つき|着き)|片(?:足|脚)(?:で|だけ)|[左右]の?[足脚](?:だけで|のみで|で(?:踏み切|踏切|着地))|歩きながら|走りながら|前進しながら|側転|逆立ち|倒立|バク転|(?:前|後)転跳び|瞬間移動|水平飛行|[0-9]+(?:[.][0-9]+)?(?:m|メートル|秒)|[三四五六七八九十3-9]段(?:跳び|ジャンプ)|三角跳び|回し蹴り|回転(?:しながら)?キック|キックボード|まわしげり|回しげり|ドロップキック|飛び膝蹴り|二段蹴り|かかと落とし|両足で(?:空中)?キック)/i
 const decline=/(?:しない|せず|やめて|禁止|なしで|いらない|不要|しなく|回らな|跳ばな|飛ばな|浮か(?:ばな|ず)|しません|(?:回転|ジャンプ|宙返り|スピン|浮遊)[はをも]?なし)/
-const observer=/(?:先輩|友人|友達|親友|仲間|相手|観客|彼女?|他人|知り合い|あの子|みんな|目の前の人|隣の人|その人|選手|先生|子供|子ども)(?:は|が|の(?!前で|目の前で|前に立|イメージ|気分|ように|真似|まね|つもり|役で|ふりを)|だけ)|(?:様子|姿|ところ|の|人)を(?:見て|見ながら|眺め|指差|見送)/
+const observer=/(?:先輩|友人|友達|親友|仲間|相手|観客|彼女?|他人|知り合い|あの子|みんな|目の前の人|隣の人|その人|選手|先生|子供|子ども)(?:は|が|の(?!みなさん|皆さん|方々|みんな|前で|目の前で|前に立|イメージ|気分|ように|真似|まね|つもり|役で|ふりを)|だけ)|(?:様子|姿|ところ|の|人)を(?:見て|見ながら|眺め|指差|見送)/
 // A metaphor may name no technique. Use evidence about what is moving
 // and how, instead of firing on substrings like 空 alone (お腹が空いた).
 function kickCue(c,s){
@@ -192,7 +194,10 @@ function direct(rows,interpretation,other=[]){
  const intent=compose(rows),note=routineText(intent)
  if(!interpretation||rows.length>=6)return {intent,source:'direct',note}
  const ix=rows.findIndex(r=>isAerial(r.plan))
- const [a,b]=reactions[rows[ix].plan]
+ const signal=rows[ix].signal1
+ const [a,b]=signal?({
+  pulse:[['dip','proud'],['shock','stagger']],flail:[['tilt','stagger'],['shock','collapse']]
+ }[signal]??[['tilt','bow'],['cheer','scratch']]):reactions[rows[ix].plan]
  const variants=[[intent,'そのまま']]
  for(const [before,after] of [a,b]){
   const more=rows.slice()
@@ -276,7 +281,11 @@ export function directAir(text,{literalOnly=false,setupOnly=false}={}){
  const focus=s.match(/(?:自分も|私も|こちらも|こっち[はもが]|僕も|ぼくも|わたしも|俺も|私は|わたしは|僕[はが]|ぼく[はが]|私だけ|自分は|自分だけ|こちらは|俺は|私が)(.+)$/)
  if(focus&&focus.index>0){
   const before=s.slice(0,focus.index)
-  const reacting=/(?:手拍子|拍手).{0,7}(?:もら|され|くれ|送ら|贈ら|貰)/.test(before)||observer.test(before)||onlooker(before)||/(?:人|彼女?|友達|先輩|先生|相手|選手|誰か|様子|ボール|ロボット|ドローン|飛行機|宙返り|回転|ジャンプ|キック|子).*(?:追|見|眺|応援|隣|近く)|(?:人|友達|友人|先生|仲間|相手|選手|先輩|子)[にへ]$/.test(before)
+  // A new grammatical subject after punctuation can mark a perspective
+  // change even if the first performer is not in a list of common nouns.
+  const differentSubject=/^(?!私|自分|俺|僕|こちら|こっち)[^、,。]{1,15}(?:が|は).{0,22}(?:浮かん|浮い|飛ん|跳ん|宙返り|ジャンプ|ホバリング|キック|浮遊|滞空).{0,10}(?:。|[たるだいでてす][、,])$/.test(before)
+  const reacting=differentSubject||/(?:手拍子|拍手).{0,7}(?:もら|され|くれ|送ら|贈ら|貰)/.test(before)||observer.test(before)||onlooker(before)||
+    /(?:船|ロケット|飛行機|機体|宇宙船|魔法使い|ロボット|機械|戦士|ドローン|敵|友だち|味方)(?:は|が).{0,30}(?:撃|放|挨拶|振|近づ|突っ込|飛|現れ)/.test(before)||/(?:人|彼女?|友達|先輩|先生|相手|選手|誰か|様子|ボール|ロボット|ドローン|飛行機|宙返り|回転|ジャンプ|キック|子).*(?:追|見|眺|応援|隣|近く)|(?:人|友達|友人|先生|仲間|相手|選手|先輩|子)[にへ]$/.test(before)
   if(reacting&&!blocksMotion(s)&&!decline.test(s)){
    const part=focus[1].replace(/^[、,。]/,'')
    const series=replySequence(part)
@@ -287,7 +296,7 @@ export function directAir(text,{literalOnly=false,setupOnly=false}={}){
    // A turn can refer back to the jump just described.
    if(namedAerial(before)==='airspin'&&/回転|回り|まわり|スピン/.test(part))
     return airOptions('airspin',part)
-   if(namedAerial(before)||evidence(before)||/跳[んぶね]|はね[るた]|ジャンプ|アクロバット|回転|スピン|眺める役/.test(before)){
+   if(differentSubject||hoverContext(before)||namedAerial(before)||evidence(before)||/跳[んぶね]|はね[るた]|ジャンプ|アクロバット|回転|スピン|眺める役/.test(before)){
     const command=neighbour(part,false)
     if(command)return direct([command],false)
     return namedAerial(before)?error('演じる人の動きだけを指定してください。'):undefined
@@ -302,9 +311,30 @@ export function directAir(text,{literalOnly=false,setupOnly=false}={}){
   if(response)return direct([response],false)
   return
  }
+ // A reaction to somebody else's flying gesture stays on the ground.
+ if(otherFlight(s)&&!decline.test(s)&&!blocksMotion(s)&&!/(?:教えて|翻訳|画像|動画|記事|写真|撮影|保存|何ですか)/.test(s)){
+  const parts=s.split(/(?:くれた|された|呼ばれ(?:て)?|驚いて|ので|たら|を受けて|てきて|きたから)/)
+  const answer=parts.at(-1)
+  const response=neighbour(answer,false)
+  if(parts.length>1){
+   if(/(?:[左右両](?:の)?手で)?(?:手を)?[振ふ]り[返かえ]/.test(answer)&&/手を[振ふ]|挨拶/.test(s)){
+    const hand1=/左/.test(answer)?'left':/両/.test(answer)?'both':'right'
+    return direct([plain('wave',{hand1})],false)
+   }
+   if(/固ま|かたま|呆然|呆気|ぽかん/.test(answer))return direct([plain('shock')],false)
+   if(/嬉し|うれし/.test(answer))return direct([plain('cheer')],false)
+   if(response?.plan==='wave')return direct([response],false)
+  }
+  if(response?.plan==='bow'&&/(?:照れ|恥ずかし)/.test(answer))return direct([plain('scratch'),response],false)
+  if(response&&!isAerial(response.plan)&&!['jump','wave','release'].includes(response.plan))return direct([response],false)
+  if(/(?:ギョッ|仰天|驚|おどろ|びっくり|のけぞ|ひる[むん])/i.test(s))return direct([plain('shock')],false)
+  if(/(?:焦|慌て|あたふた|うろた|おろおろ|パニック)/.test(s))return direct([plain('shock'),plain('stagger')],false)
+  if(/手を[振ふ]|合図|声をかけ|挨拶/.test(s))return direct([plain('tilt'),plain('wave')],false)
+  return
+ }
  // Objects in the sky can be the recipients of a greeting.
  const recipient=s.match(/(?:ufo|飛行機|船|鳥|風船|ドローン|ロボット|友達|友人|相手|人|仲間|子)(?:に|へ)(?:向かって)?(.+)$/i)
- if(recipient&&!(namedAerial(s.slice(0,recipient.index))&&transition.test(s.slice(0,recipient.index)))&&!decline.test(s)&&!blocksMotion(s)&&/(?:空中|空|宙|浮|回転|ホバ|飛[んぶ]|ジャンプ)/.test(s.slice(0,recipient.index))){
+ if(recipient&&!hasAirborneActor(s.slice(0,recipient.index))&&!(namedAerial(s.slice(0,recipient.index))&&transition.test(s.slice(0,recipient.index)))&&!decline.test(s)&&!blocksMotion(s)&&/(?:空中|空|宙|浮|回転|ホバ|飛[んぶ]|ジャンプ)/.test(s.slice(0,recipient.index))){
   const series=replySequence(recipient[1])
   if(series)return series
   const command=neighbour(recipient[1],false)
@@ -319,7 +349,7 @@ export function directAir(text,{literalOnly=false,setupOnly=false}={}){
  // If hands reach towards a performer, the trick belongs to that
  // performer. The action to animate is the gesture after the particle.
  const target=s.match(/^(.+?)(?:する|した|したばかりの|している|してる|中の)([^、。]{1,10}?)(?:の(?:方|ほう))?(?:へ|に)(?:向かって)?(.+)$/)
- if(target&&namedAerial(target[1])&&!/^(?:ら|い|あと|後)|ず$/.test(target[2])&&/(?:手|腕|指|両手|声)(?:だけ)?を(?:伸ば|のば|向け|振|ふる|かけ|貸|差し|さし)|指[差さ]す/.test(target[3])&&!/(?:ため|とき|ついで|瞬間|前|あと|後|たび|自分|私|僕|つもり|よう|音|調子)/.test(target[2])){
+ if(target&&namedAerial(target[1])&&!/^(?:ら|い|あと|後)|ず$/.test(target[2])&&/(?:手|腕|指|両手|声)(?:だけ)?を(?:伸ば|のば|向け|振|ふる|かけ|貸|差し|さし)|指[差さ]す/.test(target[3])&&!/(?:ため|とき|ついで|瞬間|前|あと|後|たび|自分|私|僕|つもり|よう|みたい|気分|真似|役で|風|なりき|音|調子)/.test(target[2])){
   const response=neighbour(target[3],false)
   return response&&!decline.test(s)&&!blocksMotion(s)?direct([response],false):undefined
  }
@@ -343,6 +373,7 @@ export function directAir(text,{literalOnly=false,setupOnly=false}={}){
    return {...gesture,note:gesture.note+'。対象物や指先の動きは含みません。'}
   }
  }
+ if(airborneTarget(s))return
  if(propInMotion(s)){
   if(/目(?:だけ|のみ)で/.test(s))return error('目だけの追従には対応していません。顔を向けるか、首をかしげることができます。')
   const subject=s.match(/(?:ように|みたいに|合わせて|につられて)(.{2,})$/)
@@ -354,10 +385,18 @@ export function directAir(text,{literalOnly=false,setupOnly=false}={}){
   return reaction||undefined
  }
  if(/(?:風車|独楽|コマ|ドローン|乗り物|おもちゃ|鳥|雲|気球|ロケット|風船|飛行機|人形|ボール|物体)を.{0,9}(?:見|眺め|目で追|撮る|撮影)/.test(s))return
- if(!propulsion(s)&&!asObject(s)&&/(?:(?:雲|鳥|気球|風船|ボール|飛行機|コイン|ドローン|ホログラム|星)(?:が|は)(?!自分|ぼく|私|.{0,5}(?:頭|額|おでこ)(?:を|に))|筋斗雲|雲乗り|雲(?:の上)?(?:に|を|で)乗|(?:ボール|玉|球)を.{0,9}(?:バウンド|投げ|弾ま)|(?:ボール|玉|球)を(?:キャッチ|受け|つか|手で)|(?:ボール|球|風船|人形|ぬいぐるみ|物)を.{0,12}(?:させる|させて|片手で|投げ|回して|両手で)|ボール運び|つかんで|(?:箱|ボール|荷物|大玉)を持ち上げ|雲の上.*(?:踏ん張|転ば|立つ))/.test(s))return
+ const passing=/(?:空中|宙|上空|浮遊|ホバリング|滞空|無重力).{0,15}(?:ボール|玉|球)を両手で(?:パス|送り出|押し返)/.test(s)
+ if(!passing&&!propulsion(s)&&!asObject(s)&&/(?:(?:雲|鳥|気球|風船|ボール|飛行機|コイン|ドローン|ホログラム|星)(?:が|は)(?!自分|ぼく|私|.{0,5}(?:頭|額|おでこ)(?:を|に))|筋斗雲|雲乗り|雲(?:の上)?(?:に|を|で)乗|(?:ボール|玉|球)を.{0,9}(?:バウンド|投げ|弾ま)|(?:ボール|玉|球)を(?:キャッチ|受け|つか|手で)|(?:ボール|球|風船|人形|ぬいぐるみ|物)を.{0,12}(?:させる|させて|片手で|投げ|回して|両手で)|ボール運び|つかんで|(?:箱|ボール|荷物|大玉)を持ち上げ|雲の上.*(?:踏ん張|転ば|立つ))/.test(s))return
  if(/(?:[三四五六七八九十]|[3-9]|\d\d+)段(?:階)?(?:で|の)?(?:飛び|跳び|ジャンプ|跳躍)|トリプルジャンプ/.test(s))
   return error('一度の踏み切りで跳べるのは二段までです。着地を挟む場合は「3回ジャンプ」と指定できます。')
  const named=namedAerial(s)
+ // Airborne hand work is often the only evidence for the base motion.
+ // Consider it before the general scene interpreter, and in each part of
+ // a sequence. Do not lose the second beat to an early "wave" match.
+ const possibleHover=hoverContext(s)
+ const layer=possibleHover?planSignal(s,named,literalOnly):undefined
+ const orderedHover=!named&&possibleHover&&transition.test(s)&&gestures(s).some(part=>planSignal(part,namedAerial(part),literalOnly))
+ const hover=layer||orderedHover
  if(named&&/(?:仲間|友達|友人|相手|家族|先輩|人|選手|子|彼女?)に.{0,18}(?:して|やって|見せて)(?:もら|貰|いただ)/.test(s)&&!blocksMotion(s)&&!decline.test(s)){
   const rest=s.split(/(?:もら|貰|いただ)(?:い|き|った|いた|って|いて)(?:から|ので|[、。])?/).at(-1)
   if(rest&&rest!==s){
@@ -376,11 +415,13 @@ export function directAir(text,{literalOnly=false,setupOnly=false}={}){
   if(impact?.intent.plan==='bonk')return impact
  }
  if(!named&&/(?:椅子|いす|イス|ソファ|ベンチ|床)(?:に|で)(?:座[るりっ]|腰[掛か]け)|仰向け|寝転[がん]/.test(s)&&/膝|ひざ|両[脚足]|もも/.test(s)&&!/(?:空中|ジャンプ|跳[びぶん]|飛[ぶびん]|浮[かき遊]|ふり|振りをする)/.test(s))return
- if(!named&&interpretScene(s))return
+ if(!named&&!hover&&interpretScene(s))return
  // Only split a story once. The setup still goes through the same
  // parsing and controls as an isolated technique, including constraints.
- if(!setupOnly&&!literalOnly&&!decline.test(s)&&!blocksMotion(s)&&!unsupported.test(s)&&
-    (named||/ジャンプ|跳[んぶ]|飛び跳ね/.test(s)||evidence(s))){
+ const inFlight=layer?.value==='flail'&&/(?:上空|雲(?:より上|の上)|高い所|空の上|空中|宙)で|(?:足元|眼下|下界).{0,10}(?:みたい|遠く|小さく)|(?:尽き|切れ|こけ|落ち)そう/.test(s)&&!/(?:回転|スピン|ジャンプ)/.test(s)&&
+   /(?:怖|こわ|ビビ|びび|焦|パニック|あたふた|取り乱|もが|慌)/.test(s)&&!/(?:着地|落ちた|その後|歓声|拍手|誰|客席|最後|倒れ|オチ|仲間|友達)/.test(s)
+ if(!setupOnly&&!inFlight&&!literalOnly&&!decline.test(s)&&!blocksMotion(s)&&!unsupported.test(s)&&
+    (named||hover||/ジャンプ|跳[んぶ]|飛び跳ね/.test(s)||evidence(s))){
   const result=finishStory(s,part=>{
    if(observer.test(part)||grounded.test(part))return
    const row=directAir(part,{setupOnly:true})
@@ -390,6 +431,17 @@ export function directAir(text,{literalOnly=false,setupOnly=false}={}){
    if(action?.plan==='jump'&&!/(?:回転|スピン|飛行|[4-9]回|[四五六七八九十]回)/.test(part))return action
   })
   if(result)return result
+ }
+ // A concurrent upper-body gesture is a layer, not a later beat. Resolve
+ // the actor and the ending first. Preserve an explicit sequence.
+ if(layer&&!observer.test(s)&&!unsupported.test(s)&&
+    !grounded.test(s.replace(/(?:お?見送[りるっ]|(?:右|左|片)手だけ)/g,''))){
+  const instruction=layer.value===null?withoutSignal(s):s
+  if(!blocksMotion(instruction)&&!decline.test(instruction)){
+   const part=airOptions('levitate',s,undefined,layer)
+   if(!part.intent)return part
+   return direct([part.intent],layer.guess||story.test(s)&&s.length>8)
+  }
  }
  if(!named&&!blocksMotion(s)&&!decline.test(s)&&/ジャンプ.*着地[。、,].*ジャンプ/.test(s)){
   const two=s.split(/着地[。、,]+/)
@@ -401,22 +453,28 @@ export function directAir(text,{literalOnly=false,setupOnly=false}={}){
    }
   }
  }
- if(!named&&!setupOnly&&!literalOnly&&!observer.test(s)&&!blocksMotion(s)&&!decline.test(s)&&!unsupported.test(s)){
+ if(!named&&!orderedHover&&!setupOnly&&!literalOnly&&!observer.test(s)&&!blocksMotion(s)&&!decline.test(s)&&!unsupported.test(s)){
   const result=explicitReactions(s)
   if(result)return result
   const response=suggestResponse(s)
   if(response)return response
  }
- if(!named&&(!evidence(s)||/ゆらゆら/.test(s)&&!/[空宙]|浮[いき遊]/.test(s)||/上下に(?:弾|はず|揺)|腕を上げた|横揺れ|左右に揺|バランスを|(?:指|肩|手首|腰).{0,4}回[しす]|(?:ように|みたいに)[、,]?(?:手を振|踊)/.test(s)))return
+ if(!named&&!orderedHover&&(!evidence(s)||/ゆらゆら/.test(s)&&!/[空宙]|浮[いき遊]/.test(s)||/上下に(?:弾|はず|揺)|腕を上げた|横揺れ|左右に揺|バランスを|(?:指|肩|手首|腰).{0,4}回[しす]|(?:ように|みたいに)[、,]?(?:手を振|踊)/.test(s)))return
  if(grounded.test(s)||decline.test(s)||blocksMotion(s)||unsupported.test(s)){
   if(named)return error('その場で両足から踏み切る動作に対応しています。技と前後の仕草を分けて指定してください。')
   return
  }
  if(observer.test(s))return
- if(named&&/(?:振り|踊り|拍手し|走り|パンチし|横揺れし|円を描き|お辞儀し)ながら|ながら.{0,6}(?:手を振|踊|拍手|お辞儀)/.test(s))
+ if(named&&(named==='levitate'?unsupportedWhile.test(s):/(?:振り|踊り|拍手し|走り|パンチし|横揺れし|円を描き|お辞儀し)ながら|ながら.{0,6}(?:手を振|踊|拍手|お辞儀)/.test(s)))
   return error('空中の技は全身を使います。「手を振ってから宙返り」のように順番を指定できます。')
  const choose=part=>{
   const id=namedAerial(part)
+  const signal=planSignal(part,id,literalOnly)
+  if(signal){
+   const result=airOptions('levitate',part,undefined,signal)
+   if(signal.guess&&result.intent)result.source='suggestion'
+   return result
+  }
   return id?airOptions(id,part):!literalOnly?infer(part):undefined
  }
  // A tuck can be the preparation of the inversion, separated by a
@@ -427,7 +485,7 @@ export function directAir(text,{literalOnly=false,setupOnly=false}={}){
  // one aerial episode. An explicit landing or a new named trick splits it.
  if((named==='boost'||named==='airspin')&&!/着地|降りた|地上|次に|→|⇒|お辞儀|手を振|ダンス|地団駄|礼|拍手|万歳|最後|バンザイ/.test(s)){
   const single=named==='boost'?
-   /(?:ジャンプ|跳ん|飛ん|離陸|踏み切).{0,25}(?:空|宙|浮[いか]|頂点).{0,22}(?:追加|さらに|もっと|もう[一1]|再び)|(?:空中|上空|宙|頂点).{0,16}(?:噴射|加速|爆発|破裂|点火|反発|推進).{0,6}(?:再び|さらに|もう[一1]).{0,8}(?:上|高|跳|飛)/.test(s):
+   /(?:ジャンプ|跳ん|飛ん|離陸|踏み切|上がっ|上昇し).{0,25}(?:空|宙|浮[いか]|頂点).{0,22}(?:追加|さらに|もっと|もう[一1]|再び)|(?:空中|上空|宙|頂点).{0,16}(?:噴射|加速|爆発|破裂|点火|反発|推進).{0,6}(?:再び|さらに|もう[一1]).{0,8}(?:上|高|跳|飛)/.test(s):
    /(?:ジャンプ|跳ね|跳ん|飛ん|飛び上が).{0,12}(?:竜巻|渦|風|つむじ|トルネード|旋風).{0,12}(?:くる|クル|回転|ぐる|回[るり])/.test(s)
   if(single){
    const scene=airOptions(named,s)
@@ -454,7 +512,7 @@ export function directAir(text,{literalOnly=false,setupOnly=false}={}){
  }
  // と joins two actions only when it sits between independent
  // action names. Keep body pairs like 腕と足 and similes intact.
- const parts=gestures(s)
+ const parts=gestures(s.replace(/(?:[、,。]?着地してから|[、,。]?着地した後に?)/g,'→'))
  // A preparatory squat already exists in the tuck itself. Explicit
  // sequences, numbered dips and a later action remain separate beats.
  if(parts.length===2&&named==='tuck'&&/^(?:一旦|いったん|軽く|深く)?しゃがん$/.test(parts[0])&&

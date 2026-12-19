@@ -30,6 +30,17 @@ export const hoverTakes=[
  {spin1:'left2',hand1:'left',rate1:'fast',size1:'soft',hold1:'long'}
 ].map(r=>({motion:'routine',plan:'levitate',...r}))
 
+export const signalTakes=['right','left','both','pulse','flail'].map(signal1=>({motion:'routine',plan:'levitate',signal1}))
+
+// Exercise every combination of hand, raised knee, speed, time, height,
+// and spin. The five basic gestures have no spin for the photo review.
+export function* signalCases(){
+ for(const {signal1} of signalTakes)for(const r of airCases())if(r.plan==='levitate'){
+  yield {...r,signal1}
+  for(const spin1 of ['left1','right1','left2','right2'])yield {...r,signal1,spin1}
+ }
+}
+
 export function* hoverCases(){
  for(const r of airCases())if(r.plan==='levitate'){
   for(const spin1 of ['left1','right1','left2','right2'])yield {...r,spin1}
@@ -59,6 +70,13 @@ export function airShots(intent){
   data[2][1]='大の字';data[3][1]='あわてる'
   break
  case 'levitate':
+  if(intent.signal1){
+   const times=intent.signal1==='pulse'?[[.16,'上昇'],[.32,'溜め'],[.526,'放つ'],[.666,'反動'],[.837,'降下']]:
+    intent.signal1==='flail'?[[.139,'浮く'],[.26,'右手'],[.37,'左手'],[.49,'右手'],[.783,'持ち直す']]:
+    [[.149,'上げる'],[.245,'内へ'],[.383,'外へ'],[.493,'内へ'],[.632,'外へ']]
+   data.splice(0,data.length,...times.map(([u,label])=>[at(u),label]))
+   break
+  }
   data[2][1]=intent.spin1?(air.turns===2?'一周':'背面'):'浮遊';data[3][1]='降下'
   break
  case 'rebound':

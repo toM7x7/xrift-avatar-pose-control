@@ -213,6 +213,21 @@ test('aerial sequences survive suggestion, dynamic options, preview and targeted
  assert.deepEqual((await read('motion_options',last)).fields,adjustmentFields(last))
 })
 
+test('a hover gesture uses its own option, independent of spin and knee',async()=>{
+ const {draft}=await read('motion_suggest',{text:'右膝を上げて左に2周しながら浮いて左手で挨拶'})
+ assert.deepEqual(draft,{motion:'routine',plan:'levitate',hand1:'right',spin1:'left2',signal1:'left'})
+ const {fields}=await read('motion_options',draft)
+ assert.deepEqual(fields,adjustmentFields(draft))
+ assert.equal(fields.find(f=>f.key==='signal1').options.length,6)
+ const updated=await read('motion_adjust',{draft,changes:{signal1:'pulse'}})
+ assert.deepEqual(updated.draft,{...draft,signal1:'pulse'})
+ assert.equal(decodeDraft(new URL(updated.preview).hash),describe(updated.draft))
+ const moved={motion:'routine',plan:'bow-dance-jump-clap-bow-levitate',signal6:'both',spin6:'left1'}
+ assert.deepEqual((await read('motion_options',moved)).fields,adjustmentFields(moved))
+ for(const changes of [{signal1:'beam'},{signal2:'pulse'},{hand1:'left2'}])
+  assert.equal((await call('motion_adjust',{draft,changes})).isError,true)
+})
+
 test('learned step dance and its pace use the same link in MCP and browser',async()=>{
  const {draft}=await read('motion_suggest',{text:'左右にステップを踏んでダンスしたい'})
  assert.equal(draft.motion,'A71')

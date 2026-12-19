@@ -31,6 +31,7 @@ test('reordering uses the same schema as direct edits and sharing',()=>{
 
 test('the sampler uses actual requests and returns editable gestures and endings',()=>{
  const keys=['tuck','star','rebound','airspin','airspin','flip','flip','boost','airkick','levitate','levitate','star',
+  'levitate','levitate','levitate','levitate','levitate-turn-sad',
   'flip-turn-sad','airspin-wave-curtain','airspin-stagger-collapse','boost-shock-bonk','boost-collapse','flip-shock-sad.dip',
   'boost-sad-lie','flip-scratch-turn','boost-proud-cheer','airkick-clap-proud','clap','curtain']
  const cases=[...airExamples,...endingExamples]
@@ -38,7 +39,7 @@ test('the sampler uses actual requests and returns editable gestures and endings
  for(const [i,[,text]] of cases.entries()){
   const r=readRequest(text)
   assert.equal(r.intent?.plan,keys[i],text)
-  if(i>=12&&i<22)assert.equal(r.takes?.length,3)
+  if(i>=airExamples.length-1&&i<airExamples.length+10)assert.equal(r.takes?.length,3)
   for(const {intent} of r.takes??[r]){
    validateRoutine(intent)
    assert.equal(decodeDraft(encodeDraft(intent)),describe(intent))

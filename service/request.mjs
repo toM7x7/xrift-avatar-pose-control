@@ -1,3 +1,4 @@
+import {bodySides,sidedGreeting} from './side-words.mjs'
 import {directAir} from './air-director.mjs'
 import {directScene} from './stage-director.mjs'
 import {physicalGesture} from './physical-gesture.mjs'
@@ -44,6 +45,9 @@ export function prioritize(intent,text,suggested=false){
 
 // A movement mentioned as the subject of a question or file operation
 // is not an instruction to perform it. Keep quoted dialogue in scenes intact.
+// A plea for help can be the last line of a role-play. Only paraphrase
+// it after a first-person transformation, never a standalone help request.
+const stranded=/((?:自分|体|身体|僕|私|俺|ぼく|わたし)(?:だけ)?(?:が|は|も).{1,10}にな(?:って|り).{0,12}(?:浮|飛|上が|漂).{0,9}[、。,!])どうやって(?:元に|地上に|地面に|下に)?(?:戻|降り|帰|止ま)[るれ](?:の|んだ|んだろ|のかな|んだよ)[!?。]*$/
 function isInformationRequest(value){
  // A hypothetical performance can itself be a question. Preserve
  // explicit help, factual and language questions handled below.
@@ -58,18 +62,22 @@ function isInformationRequest(value){
 // Preserve canonical names in an imported link, including pace.
 const titles=new Set([...Object.values(learnedNames),...Object.values(dynamicNames),...Object.values(socialNames)])
 export function readRequest(text,current,learner){
- const value=text.normalize('NFKC').trim()
+ const original=text.normalize('NFKC').trim()
+ const value=original.length<=80?bodySides(original):original
  if(/逆立ち|倒立|バク転/.test(value))
   return {error:'手を床について身体を支える技にはまだ対応していません。'}
  if(/^(?:VRMA|モーション)(?:を)?(?:作って|ください)$/i.test(value))
   return {error:'どんな様子にしますか？　「照れ隠し」「得意げ」など気分を一言足してみてください。',choices:[]}
- if(isInformationRequest(value)||/(?:壁紙|設定|背景色|パスワード)(?:を|の).*(?:変更|変え|設定|忘れ|リセット)/.test(value)||/翻訳|(?:意味|訳|読み方|読み仮名|方法)を.*教えて|英語訳|何ですか|レシピ|天気予報|を検索|を調べて|(?:写真|画像|動画)を(?:作|保存|撮)/.test(value))
+ const scene=value.replace(stranded,'$1戻り方がわからず困る')
+ if(isInformationRequest(scene)||/(?:壁紙|設定|背景色|パスワード)(?:を|の).*(?:変更|変え|設定|忘れ|リセット)/.test(value)||/翻訳|(?:意味|訳|読み方|読み仮名|方法)を.*教えて|英語訳|何ですか|レシピ|天気予報|を検索|を調べて|(?:写真|画像|動画)を(?:作|保存|撮)/.test(value))
   return {error:'動きを作る画面です。表したい気持ちや場面を入力してください。',choices:[]}
  if(value.length<=80&&learner?.lookup(value)!=='reject'&&!titles.has(value.replace(/^(?:ゆっくり|速く)/,''))){
-  const aerial=directAir(value)
+  const aerial=directAir(scene)
   if(aerial)return aerial
+  const greeting=sidedGreeting(value)
+  if(greeting)return {intent:greeting,source:'direct'}
  }
- const result=readLiteral(text,current,learner)
+ const result=readLiteral(value,current,learner)
  const draft=imagine(value,result,learner)??result
  return directScene(value,draft,learner)??draft
 }

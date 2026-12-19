@@ -2,6 +2,7 @@
 // non-rotating frame. The solver then places the whole body on its flight path.
 import {arm} from './item-motion.mjs'
 import {poseAt} from './air-poses.mjs'
+import {presentArm,signalAt,shapeHands} from './hover-signal.mjs'
 
 export const aerialNames={
  tuck:'抱え込みジャンプ',airspin:'空中スピン',flip:'宙返り',levitate:'浮遊',
@@ -20,7 +21,7 @@ const height={
  tuck:[.22,.33,.45],airspin:[.28,.39,.51],double:[.59,.69,.81],flip:[.43,.54,.67],
  levitate:[.16,.32,.51],boost:[.48,.69,.91],star:[.21,.32,.45],rebound:[.17,.27,.38],airkick:[.54,.66,.8]
 }
-export function aerialTiming(id,{size,rate,beats,turns,flip,landing,hand,look,hold,spin}){
+export function aerialTiming(id,{size,rate,beats,turns,flip,landing,hand,look,hold,spin,signal}){
  if(!aerialMoves.includes(id))return
  const scale=rate==='slow'?1.23:rate==='fast'?.88:1
  const float=id==='levitate',double=id==='airspin'&&turns==='2'
@@ -43,7 +44,7 @@ export function aerialTiming(id,{size,rate,beats,turns,flip,landing,hand,look,ho
  const length=clock(segments.at(-1).end+(landing==='soft'?.97:.76)*scale)
  return {length,peak:segments[0].peak/length,air:{segments,scale,landing,
   direction:(float?spin?.startsWith('left'):look==='left')?1:-1,
-  ...(float&&spin?{spin}:{}),turns:float&&spin?Number(spin.at(-1)):Number(turns??1),flip:flip==='back'?-1:1,side:hand==='left'?1:-1}}
+  ...(float&&signal?{signal}:{}),...(float&&spin?{spin}:{}),turns:float&&spin?Number(spin.at(-1)):Number(turns??1),flip:flip==='back'?-1:1,side:hand==='left'?1:-1}}
 }
 
 // Accelerate while gathering in the limbs. For two turns keep a longer
@@ -158,12 +159,16 @@ function localPose(step,index,u){
  const [id]=step.row,{air}=step
  const key=id+(id==='rebound'?index:air.side===1&&(id==='boost'||id==='levitate'||id==='airkick')?'Left':'')
  const q=typeof __MOTION_NOTE_ONLY__==='undefined'&&step.teacher?referenceChannels(step,index,u):poseAt(key,u)
+ const layer=air.signal&&signalAt(air.signal,u,step.teacher)
  const trunk=q.slice(0,3),head=q.slice(3,6)
+ if(layer)for(let i=0;i<3;i++){trunk[i]+=layer[i];head[i]+=layer[i+3]}
  return d=>{
   const offset=d===1?6:15
   const foot=q.slice(offset+4,offset+9)
   if(!step.teacher&&(id==='tuck'||id==='flip'))foot[2]+=.024*(air.segments[index].speed-1)*windowAt(u,0,.45,.55,1)
-  return {trunk,head,hand:q.slice(offset,offset+4),foot}
+  const hand=q.slice(offset,offset+4)
+  const gesture=layer&&presentArm(hand,layer,offset)
+  return {trunk,head,hand:gesture?.angles??hand,foot,gesture}
  }
 }
 
@@ -238,6 +243,7 @@ export function sampleAerial(frame,info,step,time){
    frame.feet[side]={pos:[d*.15,0],lift:0,toeOut,heel:4.3+6*point,pivot:0,swing:[x,z,lift,heel]}
   }
   arm(frame,info,side,d,...a.hand)
+  if(a.gesture)shapeHands(frame,side,d,air.signal,a.gesture)
   if(seg&&(id==='tuck'||id==='flip')){
    const grip=windowAt(u,0,.45,.55,1)
    for(const key of ['index','middle','ring','little'])frame.fingers[side][key].curl+=grip*40

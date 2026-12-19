@@ -41,7 +41,8 @@ def fit_poses(poses):
     curves, validation = {}, {}
     for name, rows in poses.items():
         # Kick replaces each ankle XYZ with a blend weight, hip pitch
-        # and knee flexion. Keep all six at micro-unit precision.
+        # and knee flexion. A hover gesture uses blend, elbow direction
+        # and lift at these positions. Keep all six at micro-unit precision.
         kick = name.startswith('airkick')
         Y = np.asarray(rows)
         base = Y[0]
@@ -68,6 +69,10 @@ def fit_poses(poses):
             rad_error = err[1::2, [11, 12, 20, 21]].max()
             angle_error = max(angle_error, np.degrees(rad_error))
             blend_error = err[1::2, [10, 19]].max()
+            validation[name] = [spans, float(angle_error), None, float(blend_error)]
+            print('curve', name, spans, 'max deg/blend', round(angle_error, 5), round(blend_error, 6))
+        elif name.startswith('hover-'):
+            blend_error = err[1::2, positions].max()
             validation[name] = [spans, float(angle_error), None, float(blend_error)]
             print('curve', name, spans, 'max deg/blend', round(angle_error, 5), round(blend_error, 6))
         else:
@@ -312,7 +317,7 @@ def fit_captions(families, negatives, trajectories, definitions, flags, joint=Fa
                         heads=heads, pool=pool)
 
 def train(packet, joint=False, pool=False):
-    poses, errors = (None, {}) if packet.get('task') in {'endings', 'reactions'} else fit_poses(packet['poses'])
+    poses, errors = (None, {}) if packet.get('task') in {'endings', 'reactions', 'signals'} else fit_poses(packet['poses'])
     text, tuning = fit_captions(packet['families'], packet['negatives'], packet['trajectories'], packet['definitions'], packet['features'], joint, pool)
     data = dict(poses=poses, text=text, errors=errors, tuning=tuning)
     path = Path('air-export.json')

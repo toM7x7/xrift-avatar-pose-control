@@ -5,8 +5,8 @@ import {createHash} from 'node:crypto'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {chromium} from 'playwright'
-import {preview} from 'vite'
-import {referenceTakes,edgeTakes,hoverTakes,kickTakes,airShots} from './aerial-gallery.mjs'
+import {build,preview} from 'vite'
+import {referenceTakes,edgeTakes,hoverTakes,kickTakes,signalTakes,airShots} from './aerial-gallery.mjs'
 import {clapTakes,clapShots} from './clap-gallery.mjs'
 import {endingTakes,endShots} from './ending-gallery.mjs'
 
@@ -15,16 +15,21 @@ assert.match(tag??'',/^[a-z0-9_-]+$/i)
 assert.ok(process.env.AIR_VRM,'Point AIR_VRM at a permitted avatar')
 // Reuse the same phase and camera presets across body types. Every
 // reference here has been photographed and audited on the human model.
-const rows=which==='rig'?[
+const rows=which==='finish'?(await import('./finish-gallery.mjs')).finishShots():which==='rig'?[
   ...[...referenceTakes,hoverTakes[1],kickTakes[0]].map(airShots),
   ...clapTakes.filter(r=>r.beats1==='2').map(clapShots)
  ]:which==='endings'?endingTakes.map(r=>endShots(r.intent)):
  ['reactions','clap'].includes(which)?JSON.parse(readFileSync('artifacts/air/'+which+'.json','utf8')):
- ({standard:referenceTakes,edges:edgeTakes,kick:kickTakes,hover:hoverTakes})[which]?.map(airShots)
-assert.ok(rows?.length,'Choose standard, edges, kick, hover, endings, reactions, clap or rig')
+ ({standard:referenceTakes,edges:edgeTakes,kick:kickTakes,hover:hoverTakes,signal:signalTakes})[which]?.map(airShots)
+assert.ok(rows?.length,'Choose standard, edges, kick, hover, signal, endings, finish, reactions, clap or rig')
 const out=resolve('artifacts/director-photos',tag)
 mkdirSync(out,{recursive:true})
-const server=await preview({configFile:false,publicDir:false,build:{outDir:'artifacts/motion-note'},preview:{host:'127.0.0.1',port:0}})
+// Teacher builds are local and must never overwrite the website or Pages.
+const teacher=process.argv.includes('--teacher')
+const outDir=teacher?'artifacts/air/rehearsal':'artifacts/motion-note'
+if(teacher)await build({root:'service',logLevel:'error',define:{__MOTION_NOTE_ONLY__:'undefined',__AIR_TEACHERS__:'true'},
+ build:{outDir:resolve(outDir),emptyOutDir:true}})
+const server=await preview({configFile:false,publicDir:false,build:{outDir},preview:{host:'127.0.0.1',port:0}})
 let browser
 const pad=n=>String(n+1).padStart(2,'0')
 const manifest=[],errors=[]

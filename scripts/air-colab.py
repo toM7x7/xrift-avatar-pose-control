@@ -13,7 +13,7 @@ import zlib
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'artifacts' / 'air'
 HEADS = {'air': ('', 'air-model'), 'endings': ('-endings', 'air-ending-model'),
-         'reactions': ('-reactions', 'reaction-model')}
+         'reactions': ('-reactions', 'reaction-model'), 'signals': ('-signals', 'signal-model')}
 FIELDS = ['families', 'negatives', 'trajectories', 'definitions', 'features']
 
 

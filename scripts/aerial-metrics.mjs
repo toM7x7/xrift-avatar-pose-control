@@ -138,3 +138,57 @@ export function checkAir({frames,traits},intent){
   traits.boost=[first,valley,second]
  }
 }
+
+// De-yaw the written motion and work in metres relative to the hip.
+// A turning avatar can appear to wave even with a fixed arm in world space.
+export function checkSignal(frames,key,segment){
+ const vertical=new Vector3(0,1,0)
+ const at=u=>{
+  const f=frames[Math.round(60*(segment.start+u*segment.duration))]
+  const [head,left,right]=f.xyz.slice(1,4).map(p=>
+   p.clone().sub(f.xyz[0]).applyAxisAngle(vertical,-f.yaw/angle))
+  return {head,left,right}
+ }
+ const phase=Array.from({length:55},(_,k)=>at(.23+k/100))
+ const min=fn=>Math.min(...phase.map(fn))
+ const max=fn=>Math.max(...phase.map(fn))
+ const near=min(f=>Math.min(f.left.distanceTo(f.head),f.right.distanceTo(f.head)))
+ const gap=min(f=>f.left.x-f.right.x)
+ const result={near,gap}
+ assert.ok(near>.21&&gap>.17,'overlapping wrists or face')
+ if(key==='pulse'){
+  const z=u=>{const p=at(u);return (p.left.z+p.right.z)*.5}
+  const extension=z(.52)-z(.30)
+  const recovery=z(.52)-z(.72)
+  const recoil=at(.52).head.z-at(.72).head.z
+  assert.ok(extension>.18&&recovery>.18&&recoil>.09,'missing windup, extension, or recoil')
+  assert.ok(at(.52).left.x-at(.52).right.x>.23,'hands obscured on release')
+  return {...result,extension,recovery,recoil}
+ }
+ if(key==='flail'){
+  const beats=[.26,.37,.49,.62].map((u,k)=>{
+   const p=at(u)
+   return (p.right.y-p.left.y)*(k%2?-1:1)
+  })
+  const alternation=Math.min(...beats)
+  const lean=max(f=>f.head.x)-min(f=>f.head.x)
+  assert.ok(alternation>.15&&lean>.125,'missing alternating arms or torso recovery')
+  return {...result,alternation,lean}
+ }
+ for(const s of ['left','right']){
+  if(key!==s&&key!=='both'){
+   assert.ok(max(f=>f[s].y-f.head.y)<-.23,'wrong hand lifted')
+   continue
+  }
+  const side=s==='left'?1:-1
+  const x=u=>at(u)[s].x*side
+  const wave=Math.min(x(.38)-x(.249),x(.38)-x(.5),x(.639)-x(.5),x(.639)-x(.763))
+  const rise=min(f=>f[s].y-f.head.y)
+  assert.ok(wave>.045&&rise>-.1,'missing two visible waves with '+s+' hand')
+  const a=35/angle
+  const clearance=min(f=>Math.abs(f[s].x-f.head.x)*Math.cos(a)-Math.abs(f[s].z-f.head.z)*Math.sin(a))
+  assert.ok(clearance>.2,'hand and head overlap from a three-quarter view')
+  result[s]={wave,rise,clearance}
+ }
+ return result
+}

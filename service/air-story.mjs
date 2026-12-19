@@ -1,4 +1,5 @@
 import model from './air-ending-model.json' with {type:'json'}
+import {separateFinish} from './story-finishes.mjs'
 import {endingFeatures} from './ending-features.mjs'
 import {cueRanker} from './packed-scorer.mjs'
 import {isEndingPlan,playEnding} from './air-endings.mjs'
@@ -12,7 +13,7 @@ export const rankOutcome=cueRanker(model,endingFeatures)
 
 // A concrete action after the jump is not an invitation to improvise.
 // Protect the actor's own directions, negations and the landing control.
-const explicit=/(?:カーテンコール|最敬礼|照れ隠し|大喜び|へたり込|腰を抜か|膝をつ|膝から崩|頭を押さえ|深く礼|手を?[振ふ][るっり]|バイバイ|頭を[か掻]|会釈|お[辞じ][儀ぎ]|一礼|土下座|万歳|バンザイ|ばんざい|寝転|寝そべ|横にな|うなず|首を|顔を[背そ]|胸を張|ドヤ|得意[げ気]|誇らし|決め顔|キメ顔|踊|ダンス|地団駄|[腕手]を[上広]|うなだれ|落ち込|屈伸|波動|[崩くず]れ落ち|ジャンプ|しゃが|キック|飛び蹴り|拳を|力こぶ|のけぞ|驚[いく]|しょんぼり|自分で拍手(?!したくな|を?送りたくな))/
+const explicit=/(?:カーテンコール|最敬礼|照れ隠し|大喜び|へたり込|腰を抜か|膝をつ|膝から崩|頭を押さえ|深く礼|手を?[振ふ][るっり]|バイバイ|頭を[か掻]|会釈|お[辞じ][儀ぎ]|一礼|土下座|万歳|バンザイ|ばんざい|寝転|寝そべ|横にな|うなず|首を|顔を[背そ]|胸を張|ドヤ|得意[げ気]|誇らし|決め顔|キメ顔|踊|ダンス|地団駄|[腕手]を[上広]|うなだれ|落ち込|屈伸|波動|[崩くず]れ落ち|ジャンプ|しゃが|キック|飛び蹴り|拳を|力こぶ|のけぞ|驚[いく]|しょんぼり|自分で拍手(?!しちゃ|してしま|したくな|を?送りたくな))/
 const other=/^.{0,8}(?:友達|友人|先輩|相手|彼女?|隣の人|仲間|先生|親友)(?:は|が)/
 const response=/(?:[拍喝歓声称褒]|手を[た叩]|喜|盛り上が|見て|視線|見つ|夢中|無視|沸|目が合|ほめ|ウケ|受け|帰|寝て|よそ見|スルー)/
 const skip=/(?:^(?:だんだん|徐々に|次第に|少しずつ|最後は)?(?:勢い|弾み|跳ね|高さ|速さ|速度|振幅|回転|スピード)(?:を|は|が|も)(?:落と|[小低弱遅]く|小さく|無く|なく|減|弱[まめ])|ないで|ないよう|なかったことに|しない|せず|避け|禁止|せずに|ません|こけず|ずに|[な無]しで|しなく|ならない|怖くない|(?:頭|足|脚)(?:が|は)(?:下|上)(?:向き|だ|になる|に)?$|[がは]ないよう|(?:柔らか|やわらか|ふんわり|静か|そっと|慎重|ソフト).{0,4}(?:着地|降り)|(?:着地|降り).{0,5}(?:柔らか|やわらか|静か|ふんわり|慎重))/
@@ -21,11 +22,21 @@ export function consequences(s){
  const inputs=[]
  for(const m of s.matchAll(passage)){
   const prefix=s.slice(0,m.index).replace(/(?:からの|の|し|[、。,])+$/,'')
-  const after=s.slice(m.index+m[0].length).replace(/^(?:その後|そのまま|しかし|なのに|ところが|最後[はに]|(?:オチ|おち|結末)[はにが]|[、。,])+/,'')
+  let after=s.slice(m.index+m[0].length).replace(/^(?:その後|そのまま|しかし|なのに|ところが|最後[はに]|(?:オチ|おち|結末)[はにが]|[、。,])+/,'')
+  // "ホバリングで技を出したら…" describes one setup. A split at
+  // the particle で would drop the entire gesture before the consequence.
+  if(m[0]==='で'&&/(?:ホバリング|浮遊|滞空)$/.test(prefix)&&
+     /(?:手|腕|撃|振|放|挨拶|魔法|もが|あたふた|慌).{0,15}(?:たら|のに|着地|と思ったら|はずが)/.test(after))continue
+  // A named shape can follow the word "jump". Keep it together
+  // until the turn of events instead of replacing it with a plain jump.
+  if(m[0]==='して'&&/ジャンプ$/.test(prefix)&&
+     /^(?:大の字|[Xx]字|開脚|膝|両足|体|身体|手足).{0,16}(?:瞬間|たら|着地|とき|時|直後|はずが|のに)/.test(after))continue
   // In "AでBのはずがC" the expectation B and the actual
   // outcome C disagree. Give the classifier only what happened.
   if(/(?:思ったら|はずが|つもりが|のに|ところが|けれど|けど|しかし|実際は).{2}/.test(after))continue
   if(/(?:ぷかぷか|ふわふわ|ふんわり|漂[いうっ]|浮かんで|ふわり|浮いてる|(?:水|風|空気|流れ|波|気流|上昇気流)(?:に|を|で)(?:運ば|揺ら|押さ|巻か|乗[るっり]|受け|まかせ|任せ))/.test(after)&&!/(?:ふら|フラ|眩|酔|目|病|転ん|衝突|めまい)/.test(after))continue
+  const fixed=separateFinish(after)
+  if(fixed)after=fixed.cause
   if(selfClap(after)&&!(/^(?:盛大な|大きな)(?:拍手|手拍子)$/.test(after)&&/たら|のに|決め|ところ|瞬間/.test(m[0])))continue
   // A decaying impact sound describes the movement itself. It is not
   // a second character's mishap or a failure *after* the jump.
@@ -38,7 +49,7 @@ export function consequences(s){
   if(prefix.length<2||after.length<2||explicit.test(after)||skip.test(after))continue
   if(/(?:[一二三123](?:周|回転)|スピン|反転|くるり|[0-9]+[度°])/.test(after))continue
   if(namedAerial(after)||other.test(after)&&!response.test(after))continue
-  inputs.push([prefix,after,m[0].startsWith('着地')])
+  inputs.push([prefix,after,m[0].startsWith('着地'),fixed?.id])
  }
  return inputs
 }
@@ -74,7 +85,7 @@ function classify(text,onLanding=false){
 }
 export function finishStory(text,setupFor){
  const tested=new Set()
- for(const [prefix,after,onLanding] of consequences(text)){
+ for(const [prefix,after,onLanding,finish] of consequences(text)){
   // Bound ambiguous long input, including repeated punctuation.
   if(tested.has(after)||tested.size>=6)continue
   tested.add(after)
@@ -82,7 +93,7 @@ export function finishStory(text,setupFor){
   if(!top)continue
   const start=setupFor(prefix)
   if(!start)continue
-  const draft=playEnding(start,top.key)
+  const draft=playEnding(start,top.key,finish)
   // A second comma can be inside the consequence. Once we have a
   // complete reading, do not invent a new beat from the first half.
   if(draft)return draft
@@ -118,10 +129,12 @@ export function changeEnding(text,current){
   validateRoutine(intent)
   return {editing:true,intent,note:routineText(intent)}
  }
- if(!s||explicit.test(s)||skip.test(s)||/拍手(?:する|し[てた])|禁止|しない|やめ|教えて|調べて|翻訳/.test(s))return
- const outcome=classify(s)
+ const fixed=separateFinish(s)
+ const event=fixed?.cause??s
+ if(!event||explicit.test(event)||skip.test(s)||/拍手(?:する|し[てた])|禁止|しない|やめ|教えて|調べて|翻訳/.test(s))return
+ const outcome=classify(event)
  if(!outcome)return
- const result=playEnding(setup,outcome.key)
+ const result=playEnding(setup,outcome.key,fixed?.id)
  if(result)return {...result,editing:true}
 }
 

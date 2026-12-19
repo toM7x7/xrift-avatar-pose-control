@@ -1,5 +1,6 @@
 // A number of jumps, a second impulse, and the number of turns in a
 // single jump have different meanings. Preserve those values across edits.
+import {armOnce,dropArmWords,overTime,signalEdit} from './hover-directives.mjs'
 import {aerialMoves} from '../src/authoring/aerial.mjs'
 import {routineText} from '../src/authoring/routine.mjs'
 
@@ -7,7 +8,7 @@ export const isAerial=id=>aerialMoves.includes(id)
 export const hasAerial=plan=>!!plan?.split('-').some(isAerial)
 const vertical=/(?:空を(?:蹴|踏)|宙いっぱい|飛[びぶんべ]|跳[びぶんべね躍]|ジャンプ|空中|[宙空]に|上空|離陸|着[地氷]|滞空|舞い上が|浮[くかいき])/
 const rotation=/(?:スピン|旋回|回転|回[りるっ]|まわ[りるっ]|ターン|ひねり|くる[りんっく]|クル[リッンク]|[0-9一二三四五六七八九十]周|周[すし]|360[度°]|720[度°]|ピルエット)/
-const suspension=/(?:[宙空](?:中)?(?:に|で)(?:しばらく|そのまま)?(?:留ま|とどま)|浮遊|ホバ(?:ー|リング)|反重力|無重力|浮上|滞空|空中(?:に|で)?(?:長く|しばらく|一瞬|長めに|そのまま)?(?:静止|停止|待機)|(?:浮[いきくか]|う[いきくか])(?:て|び)?(?:ながら|たまま|つつ|続け|ゆっくり)|ふわふわ(?:と)?(?:漂|回|まわ|浮)|宙(?:に|で)漂)/
+const suspension=/(?:[宙空](?:中)?(?:に|で)(?:しばらく|そのまま)?(?:留ま|とどま)|浮遊|ホバ(?:ー|リング)|反重力|無重力|浮上|滞空|空中(?:に|で)?(?:長く|しばらく|一瞬|長めに|そのまま)?(?:静止|停止|待機)|(?:浮[いきくか]|う[いきくか])(?:て|び)?(?:ながら|たまま|つつ|続け|ゆっくり)|ふわふわ(?:と)?(?:漂|回|まわ|浮)|宙(?:に|で)漂|(?:しながら|りながら|つつ)(?:ふわっ?と|静かに|ゆっくり|宙に|空中に|上空に){0,3}浮[いくかき])/
 // The part and the spin have independent sides, in either word order.
 // "膝は左" names a limb. "左へ回る" only sets direction.
 const legSide=/([左右])(?:の)?(?:足|脚|膝|ひざ|もも|あし)/
@@ -50,16 +51,23 @@ function number(n){
  return ({一:1,二:2,三:3,七百二十:720,三百六十:360,ひと:1,ふた:2})[n]??Number(n)
 }
 const invalid=message=>({error:message,choices:[]})
-export function airOptions(id,s,base){
+export function airOptions(id,s,base,layer){
  const edit=!!base,patch={}
  const spin=id==='airspin',flip=id==='flip',float=id==='levitate'
  // "一段の台" describes scenery. "二段ジャンプの二段目" still
  // describes two pushes, not two independent repetitions.
+ const action=float&&!overTime(s)?(layer?layer.value:base?signalEdit(s,base):undefined):undefined
+ if(float&&armOnce.test(s)&&!['right','left'].includes(base?.signal1))
+  return invalid('片手で振るときに左右を入れ替えられます。「右手を振って」「左手を振って」と指定できます。')
+ if(action==='pulse'&&/(?:片|右|左)(?:の)?(?:手|腕)(?:で|から)/.test(s))
+  return invalid('浮遊中に放つ技は両手を使います。「両手で放つ」か、片手なら「左手を振る」を指定できます。')
+ const limbText=float?dropArmWords(s):s
  const knee=(float||id==='airkick'||id==='boost')&&(s.match(legSide)??s.match(legTopic))
- const rest=knee?s.replace(knee[0],''):s
+ const rest=(knee?limbText.replace(knee[0],''):limbText).replace(/空回り|目(?:が|も)回[りっる]|振り回[しす]/g,'')
  const turning=float&&(rotation.test(rest)||/反時計|時計回|[0-9一二三四五六七八九十]周|回って|ぐる|逆向|逆に|くるり/.test(rest))
  const halt=edit&&float&&/(?:回転|スピン|旋回)(?:は|を)?(?:なし|やめ|外|止め)|回らない/.test(rest)
  const count=[...s.matchAll(countRe)].filter((m,i,ms)=>{
+  if(spin&&number(m[1])===1&&['度','回'].includes(m[2])&&/^(?:の)?(?:踏み切り|ジャンプ|跳躍|離陸)/.test(s.slice(m.index+m[0].length)))return false
   if(id==='boost'&&number(m[1])===1&&m[2]==='段'&&secondImpulse(s))return false
   if(id==='rebound'&&number(m[1])===1&&/[度回]/.test(m[2])&&/^.{0,8}(?:ごと|毎|たび|度)に/.test(s.slice(m.index+m[0].length)))return false
   if(id==='boost'&&number(m[1])===1&&/もう$/.test(s.slice(0,m.index))&&/段|回|度/.test(m[2]))return false
@@ -92,7 +100,7 @@ export function airOptions(id,s,base){
  const sideText=id==='airkick'&&knee?s.replace(/[左右](?:手|腕)(?:を|で)?/g,''):paired
  const left=/左|反時計/.test(sideText),right=/右|(?<!反)時計回/.test(sideText)
  if(left&&right)return invalid('左か右のどちらかを指定してください。')
- const reverse=edit&&/反対|逆回|逆向|反転|逆に/.test(s)
+ const reverse=edit&&/反対|逆回|逆向|反転|逆に/.test(limbText)
  if(spin){
   if(reverse||left||right)patch.look1=(reverse?base.look1!=='left':left)?'left':'right'
   if(/ダブル|二重/.test(s))patch.turns1='2'
@@ -132,7 +140,9 @@ export function airOptions(id,s,base){
  }
  const intent={motion:'routine',plan:id,...base,...patch}
  if(halt)delete intent.spin1
- return {intent,source:'direct',note:routineText(intent),editing:edit,changed:halt||Object.keys(patch).length>0}
+ if(action===null)delete intent.signal1
+ else if(action)intent.signal1=action
+ return {intent,source:'direct',note:routineText(intent),editing:edit,changed:halt||action!==undefined||Object.keys(patch).length>0}
 }
 
 export function airReplies(r){
@@ -142,7 +152,8 @@ export function airReplies(r){
  switch(r.plan){
  case 'airspin':return [r.turns1==='2'?'1回転に':'2回転に','反対回り',landing]
  case 'flip':return [r.flip1==='back'?'前向きに':'後ろ向きに',height,landing]
- case 'levitate':return [r.hold1==='long'?'短めに':'長めに','反対の膝で',r.spin1?'逆回りに':'左に一周']
+ case 'levitate':return [r.hold1==='long'?'短めに':'長めに',r.signal1?
+   ['left','right'].includes(r.signal1)?'反対の手で':'手振りに変更':'右手を振って',r.spin1?'逆回りに':'左に一周']
  case 'rebound':return [r.beats1==='2'?'3回に':'2回に',height,r.rate1==='slow'?'速く':'ゆっくり']
  case 'airkick':return ['反対の足で',height,landing]
  case 'boost':return ['反対の手で',height,landing]

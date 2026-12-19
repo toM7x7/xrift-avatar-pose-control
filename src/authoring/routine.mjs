@@ -1,3 +1,4 @@
+import {signals} from './hover-signal.mjs'
 import {reactionNames,reactionMoves,reactionTiming,sampleReaction} from './reactions.mjs'
 import {aerialMoves,aerialNames,aerialTiming,sampleAerial} from './aerial.mjs'
 import {transitionFrame} from './routine-transition.mjs'
@@ -56,7 +57,8 @@ export function routineFields({plan}){
    if(id==='airkick')fields.push(field('hand','蹴る足',[['right','右足'],['left','左足']],'right'))
    if(id==='boost')fields.push(field('hand','突き上げる手',hands.slice(0,2),'right'))
    if(id==='levitate')fields.push(field('hand','浮かす膝',[['right','右膝'],['left','左膝']],'right'),
-    field('hold','浮かぶ時間',[['short','短く'],[null,'標準'],['long','長く']]),field('spin','浮遊中の回転',hoverSpin))
+    field('hold','浮かぶ時間',[['short','短く'],[null,'標準'],['long','長く']]),field('spin','浮遊中の回転',hoverSpin),
+    field('signal','浮遊中の動作',[[null,'なし'],...Object.entries(signals)]))
    if(id==='rebound')fields.push(field('beats','跳ねる回数',[['2','2回'],['3','3回']],'3'))
    if(id!=='levitate')fields.push(field('landing','着地',[['normal','標準'],['soft','柔らかく']],'normal'))
    return fields
@@ -100,7 +102,8 @@ export function routineText(intent){
    if(id==='flip')label[0]=intent['flip'+j]==='back'?'後方宙返り':'前方宙返り'
    if(id==='levitate')label[0]=(hand?hand[0]+'膝を上げて':'')+
     ({short:'短く',long:'長く'}[intent['hold'+j]]??'')+'浮遊'+
-    (intent['spin'+j]?'・'+hoverSpin.find(([v])=>v===intent['spin'+j])[1]:'')
+    (intent['spin'+j]?'・'+hoverSpin.find(([v])=>v===intent['spin'+j])[1]:'')+
+    (intent['signal'+j]?'・'+signals[intent['signal'+j]]:'')
    if(id==='airkick')label[0]=(hand?.[0]??'右')+'足で空中キック'
    if(id==='boost'&&hand)label[0]=hand+'を上げて二段ジャンプ'
    if(id==='rebound')label[0]=(intent['beats'+j]??'3')+'回弾む'
@@ -136,10 +139,12 @@ export function makeRoutine(intent){
  clip.idle.routine=rows.map((row,i)=>{
   const j=i+1,start=duration,rate=intent['rate'+j],size=intent['size'+j],beats=Number(intent['beats'+j]??2)
   const aerial=aerialTiming(row[0],{rate,size,beats:intent['beats'+j],turns:intent['turns'+j],flip:intent['flip'+j],
-   landing:intent['landing'+j],hand:intent['hand'+j],look:intent['look'+j],hold:intent['hold'+j],spin:intent['spin'+j]})
+   landing:intent['landing'+j],hand:intent['hand'+j],look:intent['look'+j],hold:intent['hold'+j],spin:intent['spin'+j],signal:intent['signal'+j]})
   if(aerial){
    duration+=aerial.length
-   return {row,start,...aerial,beats:aerial.air.segments.length}
+   const step={row,start,...aerial,beats:aerial.air.segments.length}
+   if(typeof __AIR_TEACHERS__!=='undefined'&&__AIR_TEACHERS__)step.teacher=true
+   return step
   }
   const {length:custom,peak,delay}=reactionTiming(row,rate,beats)??actingTiming(row,rate,intent['hold'+j])??motionTiming(row,rate,beats)
   const length=custom??((rate==='fast'?2:rate==='slow'?3.6:2.8)+(beats===3?.6:0))

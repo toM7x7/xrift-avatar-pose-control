@@ -39,7 +39,7 @@ export function packedScorer(model){
  }
 }
 
-// All three heads use the same token basis and projection. Each owns
+// All four heads use the same token basis and projection. Each owns
 // its own calibration and feature bank. Keep negative scores visible
 // to the caller, who may also need to enforce a physical constraint.
 export function cueRanker(model,features){

@@ -1,7 +1,8 @@
+import {bodySides} from './side-words.mjs'
 import {changeEnding} from './air-story.mjs'
 import {changeReaction} from './reaction-language.mjs'
 import {airOptions,airReplies,isAerial} from './air-directives.mjs'
-import {editScenes} from './edit-scenes.mjs'
+import {editScenes,clearHoverGesture} from './edit-scenes.mjs'
 import model from './consult.json' with {type:'json'}
 import {classifyPhrase} from './character-model.mjs'
 import {adjustmentFields,applyChanges} from './controls.mjs'
@@ -20,7 +21,7 @@ const slow=/ゆっくり|遅く|スロー/
 const fast=/素早く|速く|早く|スピーディ/
 const turn=/左右反転|反対|逆[の側向手]|入れ替|反転/
 const segment=/たら|けど|のに|と思ったら|その後|最後に|次に|それから|してから|たあと|た後|→/
-const normalize=s=>s.normalize('NFKC').replace(/[\s。!?、,「」]/g,'')
+const normalize=s=>bodySides(s.normalize('NFKC')).replace(/[\s。!?、,「」]/g,'')
 const invalidCount='ジャンプの回数は1〜3回から選べます。'
 function setOptions(s,plan,label,prior){
  const patch={}
@@ -130,6 +131,10 @@ export function suggestions(r){
 export function revise(text,current,resolve){
  const s=normalize(text)
  const routine=current?.motion==='routine'
+ if(routine&&text.length<=80&&current.plan?.split('-').includes('levitate')){
+  const clear=clearHoverGesture(s,current)
+  if(clear)return clear
+ }
  if(routine&&text.length<=80&&!blocksMotion(text)&&!/キャンセル|取り消|やめ|ないで|禁止|しない|変えない|不要/.test(s)){
   const ending=changeEnding(s,current)
   if(ending)return ending

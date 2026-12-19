@@ -8,6 +8,9 @@ import {hasReaction} from '../service/reaction-language.mjs'
 import {validateRoutine} from '../src/authoring/routine.mjs'
 const key=r=>JSON.stringify(Object.entries(r).sort(([a],[b])=>a.localeCompare(b,'en')))
 const args=process.argv.slice(2)
+// Also allow auditing the exact physical outputs from a study with
+// imperfect text matching. Always count and print semantic differences.
+const observed=args.includes('--observed'),disagreements=[]
 const names=args.filter(s=>s.startsWith('air-'))
 const reports=args.filter(s=>s.startsWith('--out=')).map(s=>s.slice(6))
 assert.ok(names.length&&reports.length)
@@ -39,8 +42,9 @@ for(const name of names){
    continue
   }
   positives++
-  assert.equal(intent?.plan,want,id)
-  for(const [k,v] of Object.entries(opts))assert.equal(intent[k],v,id+' '+k)
+  assert.ok(intent?.plan,id+' missing routine')
+  if(intent.plan!==want||Object.entries(opts).some(([k,v])=>(intent[k]??null)!==v))
+   disagreements.push({id,want,opts,intent})
   main.add(key(intent))
   alternatives+=variants.length-1
   const plans=new Set(variants.map(r=>r.plan))
@@ -63,6 +67,7 @@ for(const name of names){
  }
 }
 console.log({positives,alternatives,main:main.size,recipes:all.size,moves:moves.size,distinct,triples,airNeg,reactNeg,stories,storyControls})
+if(disagreements.length)console.log('Text mismatches',disagreements.length,disagreements)
 if(missing.length)console.log('Unreviewed',missing.length,missing.slice(0,3))
 assert.equal(missing.length,0)
 const rows=[...all].map(k=>records.get(k))
@@ -74,3 +79,4 @@ for(const k of ['slide','speed','floor','maxStep','seam','minHands','minHead','s
  console.log(k,value,key(rows[values.indexOf(value)].intent))
 }
 console.log({frames:rows.reduce((n,r)=>n+r.frames,0),uniqueVRMA:new Set(rows.map(r=>r.digest)).size,duration:rows.reduce((n,r)=>n+r.seconds,0),aerial:rows.filter(r=>r.jumps.length).length,arranged:rows.filter(r=>r.seed>=0).length})
+if(!observed)assert.equal(disagreements.length,0,'text mismatches')

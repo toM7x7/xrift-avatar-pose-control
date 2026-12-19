@@ -5,9 +5,9 @@ import {mkdirSync,readFileSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {preview} from 'vite'
 import {checkClap} from './clap-gallery.mjs'
-import {readAir,checkAir} from './aerial-metrics.mjs'
+import {readAir,checkAir,checkSignal} from './aerial-metrics.mjs'
 import {readRequest} from '../service/request.mjs'
-import {routineFields} from '../src/authoring/routine.mjs'
+import {routineFields,makeRoutine} from '../src/authoring/routine.mjs'
 
 const server=process.argv[2]?null:await preview({configFile:false,build:{outDir:'artifacts/motion-note'},preview:{host:'127.0.0.1',port:0}})
 const url=process.argv[2]??server.resolvedUrls.local[0]
@@ -233,7 +233,7 @@ try{
    }
    await examples('ending',12,'自画自賛')
    await match({plan:'airkick-clap-proud',meet2:'tips'})
-   await examples('air',12,'浮遊しながら回る')
+   await examples('air',17,'浮遊しながら回る')
    await match({plan:'levitate',hand1:'left',spin1:'right2'})
    if(!await q('body-tools').evaluate(el=>el.open))await press('body-tools summary')
    await q('body-tools').scrollIntoViewIfNeeded()
@@ -248,6 +248,54 @@ try{
    assert.ok(Math.abs(moved.traits.yaw+720)<.1&&moved.traits.seam<1e-6,'rotation after reordering '+moved.traits.yaw)
    await press('undo')
    await match({plan:'levitate-clap',hand1:'left',spin1:'right2',meet2:'tips'})
+   // The side of each arm, the knee, and rotation have independent state.
+   const motion={plan:'levitate',hand1:'right',spin1:'left2'}
+   await generate('右膝を上げて左に2周しながら浮いて左手で挨拶',{...motion,signal1:'left'})
+   const original=page.url()
+   const verifyGesture=async signal=>{
+    const {v,...intent}=hash()
+    assert.equal(intent.signal1,signal)
+    const data=await readAir(await download('save'))
+    checkAir(data,intent)
+    checkSignal(data.frames,signal,makeRoutine(intent).idle.routine[0].air.segments[0])
+   }
+   await verifyGesture('left')
+   await q('generation').waitFor({state:'hidden'})
+   const group=page.locator('[data-key="signal1"]')
+   await group.scrollIntoViewIfNeeded()
+   assert.equal(await group.locator('button').count(),6)
+   await shot('signal')
+   await consult('反対の手で',{...motion,signal1:'right'})
+   await consult('手振りなし',{...motion,signal1:null})
+   await consult('両手で放つ',{...motion,signal1:'pulse'})
+   await verifyGesture('pulse')
+   await click(group.locator('button').filter({hasText:'慌てる'}))
+   await match({...motion,signal1:'flail'})
+   await verifyGesture('flail')
+   await click(group.locator('button').filter({hasText:'両手を振る'}))
+   await match({...motion,signal1:'both'})
+   await verifyGesture('both')
+   await click(group.locator('button').filter({hasText:'なし'}))
+   await match({...motion,signal1:null})
+   await press('undo')
+   await match({...motion,signal1:'both'})
+   await page.goto(original)
+   await match({...motion,signal1:'left'})
+   await generate('空中で左手を振ったら誰も見てくれなかった',{plan:'levitate-turn-sad',signal1:'left'})
+   assert.equal(await q('takes button').count(),3)
+   await consult('オチは拍手喝采',{plan:'levitate-wave-curtain',signal1:'left'})
+   await consult('最初は両手で',{plan:'levitate-wave-curtain',signal1:'both'})
+   await consult('浮遊中の手振りなし',{plan:'levitate-wave-curtain',signal1:null})
+   await generate('両手でやっほー',{plan:'wave',hand1:'both'})
+   await generate('浮きながら衝撃波を撃ったら充電が切れて寝転んだ',{plan:'levitate-sad-lie',signal1:'pulse'})
+   assert.equal(await q('takes button').count(),3)
+   await click(q('takes button').nth(1))
+   await match({plan:'levitate-stagger-lie',signal1:'pulse'})
+   await click(q('takes button').nth(2))
+   await match({plan:'levitate-tilt-lie',signal1:'pulse'})
+   await q('takes').scrollIntoViewIfNeeded()
+   await shot('finish')
+   await consult('オチは大歓声が起こったのでお辞儀',{plan:'levitate-wave-bow',signal1:'pulse'})
    await generate('ロケット花火になって空へ上がる感じ',{plan:'star'})
    await click(q('takes button').nth(2))
    await match({plan:'boost'})

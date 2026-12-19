@@ -9,4 +9,5 @@ service/motion-item-ja-v1.json linguist-generated=true -diff
 service/air-model.json linguist-generated=true -diff
 service/air-ending-model.json linguist-generated=true -diff
 service/reaction-model.json linguist-generated=true -diff
+service/signal-model.json linguist-generated=true -diff
 src/authoring/air-poses.json linguist-generated=true -diff

@@ -14,7 +14,7 @@ import {makeRoutine} from '../src/authoring/routine.mjs'
 import {localRig} from './local-rig.mjs'
 import {clapTakes,clapShots} from './clap-gallery.mjs'
 import {verifyPhotos} from './air-photos.mjs'
-import {airCases,airShots,referenceTakes,kickTakes,hoverTakes} from './aerial-gallery.mjs'
+import {airCases,airShots,referenceTakes,kickTakes,hoverTakes,signalTakes} from './aerial-gallery.mjs'
 
 const tag=process.argv[2]
 assert.match(tag??'',/^[a-zA-Z0-9_-]+$/)
@@ -24,7 +24,9 @@ if(capture){assert.ok(!sweep);assert.match(capture,/^[a-z0-9_-]+$/i)}
 const path='artifacts/director-photos/'+capture+'/'
 const manifest=capture?JSON.parse(read(path+'manifest.json')):null
 let maxDelta=0,images=0
-const clips=sweep?[...airCases()].filter(r=>r.plan==='flip'):[...referenceTakes,hoverTakes[1],kickTakes[0],...clapTakes.filter(r=>r.beats1==='2')]
+const signal=process.argv.includes('--signal')
+assert.ok(!signal||!sweep)
+const clips=signal?signalTakes:sweep?[...airCases()].filter(r=>r.plan==='flip'):[...referenceTakes,hoverTakes[1],kickTakes[0],...clapTakes.filter(r=>r.beats1==='2')]
 const {vrm,unpack}=await localRig()
 const bone=n=>vrm.humanoid.getRawBoneNode(n)
 const at=n=>bone(n).getWorldPosition(new Vector3())
@@ -106,7 +108,7 @@ function extent(check){
  return {top,floor,feet:Math.min(...bottom.slice(0,2)),head:bottom[2],finger:left-right}
 }
 const home='artifacts/air/'
-const files=['fitted','fitted-hover','fitted-kick','clap']
+const files=signal?['fitted-signal']:['fitted','fitted-hover','fitted-kick','clap']
 const samples=sweep?[]:files.flatMap(set=>JSON.parse(read(home+set+'/metrics.json','utf8')).map(r=>({...r,set})))
 const key=intent=>JSON.stringify(Object.entries(intent).sort())
 const mm=value=>Number.isFinite(value)?Math.round(value*1e4)/10:null

@@ -1,3 +1,4 @@
+import {fixedPaths,fixedEnding} from './story-finishes.mjs'
 import {actions,routineText,validateRoutine} from '../src/authoring/routine.mjs'
 
 // Endings are reactions of the avatar. An audience applauding does not
@@ -29,12 +30,14 @@ const short={
 }
 export function isEndingPlan(remaining,tail){
  if(remaining===1)return Object.values(short).some(ids=>ids.includes(tail))
- return Object.values(endings).some(set=>set.some(([,plan])=>plan===tail))
+ return fixedEnding(tail)||Object.values(endings).some(set=>set.some(([,plan])=>plan===tail))
 }
-export function playEnding(setup,key){
+export function playEnding(setup,key,finish){
  const offset=validateRoutine(setup).length
  if(offset===6)return
- const choices=offset===5?short[key].map(id=>[id.split('.').map(x=>actions[x]).join('＋'),id]):endings[key]
+ if(finish&&offset===5)return
+ const choices=finish?fixedPaths(key,finish).map(path=>[path.split('-').map(id=>actions[id]).join(' → '),path])
+  :offset===5?short[key].map(id=>[id.split('.').map(x=>actions[x]).join('＋'),id]):endings[key]
  const takes=[]
  for(const [label,plan] of choices){
   const moves=plan.split('-')
