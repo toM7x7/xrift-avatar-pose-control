@@ -9,7 +9,15 @@ import {shieldSide,explicitSignal,gestureArm,overTime,unsupportedWhile} from './
 
 export const rankSignal=cueRanker(model,signalFeatures)
 const floating=/(?:浮遊|浮上|浮[いくかき]|空中|滞空|宙(?:[でにを]|から)|(?<![架青虚])空で|反重力|無重力|ホバ|空に|漂[いっう]|空から|空の上|ぷかぷか|宇宙遊泳|重力(?:を|が|の|から)|重さが|無重|空をふわ|上空|低空|宙ぶらりん|雲(?:から|の上[でか])|天空から|雲間|中空|飛んで(?:い?る|い?た)(?!.{0,8}(?:ボール|もの|人|友|物|相手|仲間|風船|鳥|機体)))/
+export function freeFall(s){
+ // Losing support becomes a hover with scrambling hands only when
+ // panic is also present. A calm fall and a landing stay separate.
+ return /(?:引力|重力|足場|足元(?:の床)?|足下|床|地面|地板)(?:を|が|から)?(?:突然|急に|一瞬で)?(?:失[いうっ]|なくな|消え|抜け|無くな)/.test(s)&&
+   /(?:あたふた|あわて|ジタバタ|じたばた|パニック|慌て|ワタワタ|手足を泳が|必死に?もが)/.test(s)&&
+   !/(?:静か|慌てず|落ち着|立て直|踏ん張|着地|落下|降り|平気|落ち[てる]|見[てた守]|眺め|演技を見|助け|支え)/.test(s)
+}
 export function hoverContext(s){
+ if(freeFall(s))return true
  const {fly,passive,spectate,defend}=flightRole(s)
  if(/(?:空|雲[間海]|大空|上空|空高く|空の上)(?:に|で|を)(?:ただよ|漂|舞[ういっ]|浮|飛[ぶびん])/.test(s)&&
     /(?:羽ばた|はばた|翼|両翼|羽根?を)/.test(s)&&!spectate)return true
@@ -37,7 +45,7 @@ export function planSignal(s,named,literalOnly=false){
  if((motif.fly||motif.defend)&&/(?:[仲友]達|仲間|友人|相手|敵|誰か|飛行機|ロボット|選手|人)(?:は|が|の).{0,20}(?:張っ|羽ばた|はばた|守っ|守[るり]|ガードす|防御す|防い|ブロックし|かばっ)(?:てくれ|たの|てい[るた]|のを|姿)|空(?:中|に).{0,6}(?:シールド|バリ[アヤ]|盾)(?:に|を狙)|(?:鳥|蝶|飛ぶ人|相手|空中の人|龍|竜).{0,10}(?:を見|を眺|を撮|を目で追|を応援|に手を振)/.test(s))return
  // Loss of support can motivate frantic movement. Do not confuse
  // it with a carefully specified still pose or an actual landing.
- const slipping=/(?:足場|足[元下]|踏み場|床|足の置き場)(?:が|を|から)?(?:突然|急に|すっかり)?(?:[無な]く[すしな]|失[いうっ]|消え|なくな|見失|抜け|外れ)|(?:足|脚)を?(?:踏み外|ふみはず)/.test(s)&&
+ const slipping=freeFall(s)||/(?:足場|足[元下]|踏み場|床|足の置き場)(?:が|を|から)?(?:突然|急に|すっかり)?(?:[無な]く[すしな]|失[いうっ]|消え|なくな|見失|抜け|外れ)|(?:足|脚)を?(?:踏み外|ふみはず)/.test(s)&&
     !/(?:静か|静止|じっと|じーっ|じいっ|のんびり|穏やか|平気|待機|落ち着|転[んび倒]|倒れ|落下|ゆったり)/.test(s)
  if(!slipping&&/(?:[左右両]?(?:靴|くつ|足|脚)(?:の裏)?(?:を(?!上げ|挙げ|曲げ|あげ|残す|[ばバ]|じた|ジタ|必死に)|で(?!必死|もが|[ばバ]|じた|ジタ))|スニーカー|大の字|[xX](?:字|の|を)|星形|足裏|でんぐり|逆さ|頭から|縦.{0,5}回|宙返|つか[まみむん]|を(?:眺め|撮影)|からの|そして|攻撃を(?:受(?!け止め)|食ら))/.test(s))return
  // A continuing movement followed by a recipient (浮かんだまま友達を歓迎)

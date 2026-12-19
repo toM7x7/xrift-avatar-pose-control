@@ -2,7 +2,7 @@
 // alone. Never replace a named finish with the outcome's default ending.
 const finishes=[
  ['lie',/(?:寝転(?:がる|ぶ|んだ|がった|がって)|寝そべ(?:る|った|って)|横にな(?:る|った|って))$/],
- ['collapse',/(?:崩れ落ち(?:る|た|て)|へたり込(?:む|んだ|んで)|膝をつ(?:く|いた|いて))$/],
+ ['collapse',/(?:(?:膝|ひざ)から[崩く]ず?れ(?:る|た|て)|崩れ落ち(?:る|た|て)|へたり込(?:む|んだ|んで)|膝をつ(?:く|いた|いて))$/],
  ['bonk',/(?:頭|おでこ)を(?:押さえ|おさえ)(?:る|た|て)$/],
  ['curtain',/(?:深[くい]|深々と)(?:お辞儀|おじぎ|礼|一礼)(?:した|する|して)?$/],
  ['bow',/(?:会釈|お辞儀|おじぎ|一礼)(?:した|する|して)?$/],
@@ -17,10 +17,11 @@ export function separateFinish(text){
  for(const [id,re] of finishes){
   const end=re.exec(text)
   if(!end)continue
-  const cause=text.slice(0,end.index).replace(/(?:[、,。]|思わず|そのまま|最後に|しまいに|つい|ついに|感謝の|すっかり|とうとう|ついでに)+$/,'')
+  const cause=text.slice(0,end.index).replace(/(?:[、,。]|思わず|そのまま|最後に|しまいに|つい|ついに|感謝の|すっかり|とうとう|ついでに|静かに)+$/,'')
   // An adverb like ぐったり modifies the following pose. Only a
   // separate event earns a reaction between landing and that pose.
-  if(!/(?:[てたでしだき]|ので|から|ため|が|なのに|のに|のあまり|切れ|気味|たら|ったら|つかり|となり|くなり|あって|され|になり)$/.test(cause))return
+  const separated=/[、,。](?:そのまま|最後に|静かに|とうとう|思わず|ついに)?$/.test(text.slice(0,end.index))
+  if(!separated&&!/(?:[てたでしだき]|(?:しま|もら)い|ので|から|ため|が|なのに|のに|のあまり|切れ|気味|たら|ったら|つかり|となり|くなり|あって|され|になり)$/.test(cause))return
   if(cause.length<3||/(?:速く|早く|遅く|ゆっくり|勢いよく|小さく|軽く|右に|左に|だけ|ために|ずに|ではなく|しないで|しない|しそう|振り|フリ|させて)$|(?:仲間|お客|子供|相手|他人|選手|友達)(?:は|が)$/.test(cause))return
   return {cause,id}
  }

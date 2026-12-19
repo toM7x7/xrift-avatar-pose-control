@@ -6,8 +6,8 @@ import {makeRoutine,routineText} from '../src/authoring/routine.mjs'
 import cases from './air-finish.json' with {type:'json'}
 import {endShots} from './ending-gallery.mjs'
 
-export function finishShots(){
- return cases.filter(([group])=>group==='結末').flatMap(([,s,plan])=>{
+export function finishShots(rows=cases.filter(([group])=>group==='結末')){
+ return rows.flatMap(([,s,plan])=>{
   const {intent:primary,takes}=readRequest(s)
   assert.equal(primary.plan,plan)
   assert.equal(takes.length,3)

@@ -6,7 +6,7 @@ import model from './air-model.json' with {type:'json'}
 import {motionCues,motionFeatures} from './air-features.mjs'
 import {cueRanker} from './packed-scorer.mjs'
 import {finishStory} from './air-story.mjs'
-import {planSignal,hoverContext} from './hover-director.mjs'
+import {planSignal,hoverContext,freeFall} from './hover-director.mjs'
 import {unsupportedWhile,withoutSignal} from './hover-directives.mjs'
 import {airOptions,hasAerial,isAerial,namedAerial} from './air-directives.mjs'
 import {routineText,validateRoutine} from '../src/authoring/routine.mjs'
@@ -194,6 +194,7 @@ function direct(rows,interpretation,other=[]){
  const intent=compose(rows),note=routineText(intent)
  if(!interpretation||rows.length>=6)return {intent,source:'direct',note}
  const ix=rows.findIndex(r=>isAerial(r.plan))
+ if(ix<0)return {intent,source:'suggestion',note}
  const signal=rows[ix].signal1
  const brace=[['shock','proud'],['dip','stagger']]
  const [a,b]=signal?({
@@ -225,7 +226,20 @@ function direct(rows,interpretation,other=[]){
 function explicitReactions(s){
  // A simple hop followed by a greeting is sequential. "While jumping"
  // and holding the waving arm in midair belong to different parsers.
- const hop=s.match(/^(.{0,20}?(?:ジャンプして|はねて|跳ねて|跳んで|飛び上がって|跳び上がって))(?:から)?[、,]?(?:次に)?((?:[左右両]の?)?(?:手|腕)(?:で|を)?(?:[振ふ][るっり]|バイバイ|ばいばい|挨拶|あいさつ).*)$/)
+ const landing=s.match(/^((?:両(?:足|脚)を(?:揃え|そろえ)て)?(?:軽く|小さく|高く|大きく)?)(?:ジャンプ|跳[びん]|とび)(?:し[てた]|で)?[、,。]?(?:地面に|床に)?(?:着[い地]|降り|下り)(?:てから|たら|後|したら|してから)[、,。]?(.*)$/)
+ if(landing&&!namedAerial(s)){
+  const end=neighbour(landing[2],false)
+  if(end&&end.plan!=='jump')return direct([neighbour(landing[1]+'ジャンプ',false),end],false)
+ }
+ const basic=s.match(/^((?:大きな|小さな|ハイ|低い|高い|かるい|軽い|小さく|高く|低く)?ジャンプ)(?:のあと|したら|したあと|の後|してから)[にで]?[、,]?(.*)$/)
+ if(basic&&!namedAerial(s)&&!/(?:と思|はず|つもり|ながら)/.test(s)){
+  const end=neighbour(basic[2],false)
+  if(end&&!['jump','dip'].includes(end.plan)){
+   const lead=neighbour(basic[1].replace('ハイジャンプ','高くジャンプ'),false)
+   if(lead?.plan==='jump')return direct([lead,end],false)
+  }
+ }
+ const hop=s.match(/^(.{0,20}?(?:ジャンプして|はねて|跳ねて|跳んで|飛び上がって|跳び上がって))(?:から)?[、,]?(?:次に)?((?:上機嫌で|笑顔で|嬉しそうに|楽しげに|元気に|張り切って)?(?:[左右両]の?)?(?:手|腕)(?:で|を)?(?:[振ふ][るっり]|バイバイ|ばいばい|挨拶|あいさつ).*)$/)
  if(hop&&!namedAerial(hop[1])&&!/(?:見て|相手|友達|彼女?|[人鳥]が|くれ)/.test(s)&&
    /(?:ジャンプ|ぴょん|ピョン|跳[びんね]|飛び上が)/.test(hop[1])){
   const welcome=neighbour(hop[2],false)
@@ -244,7 +258,11 @@ function explicitReactions(s){
 }
 
 function gestures(s){
- return s.replace(/((?:[左右両]の?)?手を?[振ふ])(?:って|り返して)(?=(?:軽く|深く|ゆっくり)?(?:会釈|お[辞じ][儀ぎ]|一礼|土下座|ジャンプ|飛び蹴り|空中|前宙|後ろ宙|拍手|万歳|バンザイ))/g,'$1る→')
+ return s.replace(/[、。,]?(?:そして|それから)/g,'→')
+  .replace(/(?:地面|地上|床)で(?=深[くい](?:お[辞じ]|礼|一礼))/g,'')
+  .replace(/深く(?:お)?礼(?:を)?(?:す[るれ]|した|して)?/g,'深く一礼')
+  .replace(/(?<=お(?:辞儀|じぎ)|万歳|会釈|土下座|挨拶|拍手)して(?=(?:[大小左右]|ゆっくり|勢いよく|すぐに|両足で)?(?:前宙|バク宙|後方宙返り|前方宙返り|ホバリング|浮遊|二段ジャンプ|空中|飛び蹴り))/g,'→')
+  .replace(/((?:[左右両]の?)?手を?[振ふ])(?:って|り返して)(?=(?:軽く|深く|ゆっくり)?(?:会釈|お[辞じ][儀ぎ]|一礼|土下座|ジャンプ|飛び蹴り|空中|前宙|後ろ宙|拍手|万歳|バンザイ))/g,'$1る→')
   .replace(/(?<=地団駄|宙返り|前宙|後宙|浮遊|ホバリング|ジャンプ|ダンス|土下座|踊り|回転|スピン|会釈|一礼|バウンド)と(?=(?:最後の|次の)?(?:土下座|前宙|バク宙|宙返り|浮遊|空中|一礼|お辞儀|会釈|ダンス|地団駄|バンザイ|万歳|ジャンプ|ホバリング|二段ジャンプ))/g,'→')
   .split(transition).filter(Boolean)
 }
@@ -260,11 +278,29 @@ function replySequence(s){
 export function directAir(text,{literalOnly=false,setupOnly=false}={}){
  if(!text||text.length>80)return
  const s=motionText(text)
+  // A conditional success followed by a complete instruction does
+  // not call for a second, unsolicited celebration.
+  .replace(/[、。,](?:無事に)?(?:成功したら|うまくいったら)(?=(?:胸を張|手を振|ぺこり|会釈|お辞儀|万歳|バンザイ))/g,'→')
+  // A sustained pose during a drift describes an airborne leg, not a
+  // request for a new tuck jump after touching down.
+  .replace(/(漂[いっう]|浮き|浮い[てた]|浮遊|ホバリング)[、。,](?=[左右]の?(?:膝|ひざ|足)を(?:高く|低く)?(?:維持|保[っつ]|キープ|上げたまま))/g,'$1')
  const ground=groundedResponse(s)
  if(ground){
   if(ground.accessory)return error('服や小物だけを動かすことはできません。見上げる、手を振るなど、体の動きを指定できます。')
   const answer=ground.reply
+  if(ground.stay&&/(?:手|腕).{0,9}(?:翼|鳥|羽ばた|飛)/.test(answer))
+   return direct([plain('open'),plain('cheer'),plain('open')],true)
+  if(ground.solo){
+   if(/(?:ここで|その場で)?(?:待[つっち]|待機|立ち止ま|見守)/.test(answer))return {intent:{motion:'standing'},source:'direct'}
+   if(/(?:首|顔)を(?:左右に|横に)?[振ふ]/.test(answer))
+    return direct(['left','right','left'].map(look1=>plain('turn',{look1,rate1:'fast',size1:'soft'})),true)
+   if(/しゃが|かがむ/.test(answer))return {intent:{motion:'crouch'},source:'direct'}
+   const response=neighbour(answer,false)
+   if(response&&!decline.test(answer)&&!blocksMotion(answer)&&response.plan!=='jump')return direct([response],false)
+   return {intent:{motion:'standing'},source:'suggestion'}
+  }
   if(!answer||blocksMotion(answer)||decline.test(answer))return
+  if(/(?:にらみ|睨み)/.test(answer))return direct([plain('tilt',{size1:'soft'}),plain('proud',{size1:'soft'})],true)
   if(/褒め|ほめ|讃え|拍手|お祝い|祝福/.test(answer))return direct([plain('clap',{meet1:'tips',beats1:'2'})],false)
   if(/励ま|応援/.test(answer))return direct([plain('cheer')],false)
   if(/手を[振ふ]|挨拶|バイバイ|ばいばい/.test(answer)){
@@ -389,6 +425,17 @@ export function directAir(text,{literalOnly=false,setupOnly=false}={}){
  // another performer or an inanimate object move.
  const lookingAround=/(?:足[下元]|真下|眼下|上空|手元|辺り|辺りの様子|風景|周り|まわり|景色|遠く|天井|地面|客席|会場|左右|仲間|みんな|方向|方|ほう|下|上)$/
  const watch=s.match(/^(.+?)(?:様子|姿|の|ところ|人)?を(?:見届け|見つめ|見詰め|見上げ|見下ろし|眺め|見守[りっ]|見|見送[りっ])(?:てから|てる|ている|ながら|て|た)[、,。]?(?:自分は|僕は|私は|私が)?(.+)$/)
+ // 「跳んだ人を見て手を振る」 and 「跳んだ私を見た人と目が合う」
+ // put the performer on different sides of the gaze.
+ const witnessed=watch&&/^(?:い?た|る)?.{0,10}(?:先輩|先生|人|彼女?|友[人達]|推し|観客|客|後輩|仲間|ファン)と(?:視線|目)(?:が|を)/.test(watch[2])
+ const applauded=watch&&/^(?:い?た|る)?.{0,8}(?:観客|お客|仲間|先生|ファン|友[達人]|観衆|先輩|みんな)(?:たち)?(?:が|は|から).{0,14}(?:拍手|歓声|手を叩|声援|喝采)/.test(watch[2])
+ if((witnessed||applauded)&&!literalOnly&&!setupOnly&&!observer.test(watch[1])&&!decline.test(s)&&!blocksMotion(s)&&!unsupported.test(s)){
+  const result=finishStory(watch[1]+'→'+watch[2],part=>{
+   const cmd=directAir(part,{setupOnly:true})?.intent
+   return hasAerial(cmd?.plan)?cmd:undefined
+  })
+  if(result)return result
+ }
  if(watch&&!/^(?:自分|私|僕|俺|わたし|ぼく)の/.test(watch[1])&&!lookingAround.test(watch[1])&&(namedAerial(watch[1])||evidence(watch[1])||/ジャンプ|跳[ぶんね]|飛び跳|ダンス|踊[るりっ]/.test(watch[1]))&&!/頭[部]?で|背中で|空を|天井を/.test(watch[1])){
   if(!blocksMotion(s)&&!decline.test(s)){
    const series=replySequence(watch[2])
@@ -418,7 +465,7 @@ export function directAir(text,{literalOnly=false,setupOnly=false}={}){
  }
  if(/(?:風車|独楽|コマ|ドローン|乗り物|おもちゃ|鳥|雲|気球|ロケット|風船|飛行機|人形|ボール|物体)を.{0,9}(?:見|眺め|目で追|撮る|撮影)/.test(s))return
  const passing=/(?:空中|宙|上空|浮遊|ホバリング|滞空|無重力).{0,15}(?:ボール|玉|球)を両手で(?:パス|送り出|押し返)/.test(s)
- if(!passing&&!propulsion(s)&&!asObject(s)&&/(?:(?:雲|鳥|気球|風船|(?<!段|ダン)ボール|飛行機|コイン|ドローン|ホログラム|星)(?:が|は)(?!自分|ぼく|私|.{0,5}(?:頭|額|おでこ)(?:を|に))|筋斗雲|雲乗り|雲(?:の上)?(?:に|を|で)乗|(?:ボール|玉|球)を.{0,9}(?:バウンド|投げ|弾ま)|(?:ボール|玉|球)を(?:キャッチ|受け|つか|手で)|(?:ボール|球|風船|人形|ぬいぐるみ|物)を.{0,12}(?:させる|させて|片手で|投げ|回して|両手で)|ボール運び|つかんで|(?:箱|ボール|荷物|大玉)を持ち上げ|雲の上.*(?:踏ん張|転ば|立つ))/.test(s))return
+ if(!passing&&!propulsion(s)&&!asObject(s)&&/(?:(?:雲|鳥|気球|風船|(?<!段|ダン)ボール|飛行機|コイン|ドローン|ホログラム|星)(?:が|は)(?!自分|ぼく|私|.{0,5}(?:頭|額|おでこ)(?:を|に))|筋斗雲|雲乗り|雲(?:の上)?(?:に|を|で)乗|(?:ボール|玉|球)を.{0,9}(?:バウンド|投げ|弾ま)|(?:ボール|玉|球)を(?:キャッチ|受け|つか|手で)|(?:ボール|(?<!地)球|風船|人形|ぬいぐるみ|物)を.{0,12}(?:させる|させて|片手で|投げ|回して|両手で)|ボール運び|つかんで|(?:箱|ボール|荷物|大玉)を持ち上げ|雲の上.*(?:踏ん張|転ば|立つ))/.test(s))return
  if(/(?:[三四五六七八九十]|[3-9]|\d\d+)段(?:階)?(?:で|の)?(?:飛び|跳び|ジャンプ|跳躍)|トリプルジャンプ/.test(s))
   return error('一度の踏み切りで跳べるのは二段までです。着地を挟む場合は「3回ジャンプ」と指定できます。')
  const named=namedAerial(s)
@@ -427,7 +474,7 @@ export function directAir(text,{literalOnly=false,setupOnly=false}={}){
  // a sequence. Do not lose the second beat to an early "wave" match.
  const possibleHover=hoverContext(s)
  const layer=possibleHover?planSignal(s,named,literalOnly):undefined
- const orderedHover=!named&&possibleHover&&transition.test(s)&&gestures(s).some(part=>planSignal(part,namedAerial(part),literalOnly))
+ const orderedHover=(!named||named==='airspin')&&possibleHover&&transition.test(s)&&gestures(s).some(part=>planSignal(part,namedAerial(part),literalOnly))
  const hover=layer||orderedHover
  if(named&&/(?:仲間|友達|友人|相手|家族|先輩|人|選手|子|彼女?)に.{0,18}(?:して|やって|見せて)(?:もら|貰|いただ)/.test(s)&&!blocksMotion(s)&&!decline.test(s)){
   const rest=s.split(/(?:もら|貰|いただ)(?:い|き|った|いた|って|いて)(?:から|ので|[、。])?/).at(-1)
@@ -441,7 +488,7 @@ export function directAir(text,{literalOnly=false,setupOnly=false}={}){
  }
  // A known, whole grounded motif or a simultaneous body request should
  // keep its original adjustable representation.
- if(!named&&!literalOnly&&!setupOnly&&!decline.test(s)&&!blocksMotion(s)&&
+ if(!named&&!possibleHover&&!literalOnly&&!setupOnly&&!decline.test(s)&&!blocksMotion(s)&&
    /(?:頭|額|おでこ|脳天|頭上)/.test(s)&&/(?:命中|衝撃|ぶつ|直撃|ヒット|痛|ゴ[ツチンッ])/.test(s)){
   const impact=suggestResponse(s)
   if(impact?.intent.plan==='bonk')return impact
@@ -454,13 +501,16 @@ export function directAir(text,{literalOnly=false,setupOnly=false}={}){
  // that layer while allowing a later landing or punchline to be read.
  const panicDuring=layer?.value==='flail'&&/(?:慌て|パニック|動転|あたふた|もが[きく]|バタバタ|ジタバタ)/.test(s)&&
    !/(?:着[地陸氷]|降り|尻[も餅]|しりもち|落ちて|倒れ|転[ぶびん倒]|激突|頭を打|おでこ|目が回|ぐらぐら|ふらつ|酔|その後|続いて|終[わえ]|最後|観客|友達|歓声|手拍子|拍手|笑われ|恥|誰も|見られ|オチ|結末)/.test(s)
- const inFlight=panicDuring||layer?.value==='flail'&&/(?:上空|雲(?:より上|の上)|高い所|空の上|空中|宙)で|(?:足元|眼下|下界).{0,10}(?:みたい|遠く|小さく)|(?:尽き|切れ|こけ|落ち)そう/.test(s)&&!/(?:回転|スピン|ジャンプ)/.test(s)&&
+ const inFlight=panicDuring||layer?.value==='flail'&&freeFall(s)||layer?.value==='flail'&&/(?:上空|雲(?:より上|の上)|高い所|空の上|空中|宙)で|(?:足元|眼下|下界).{0,10}(?:みたい|遠く|小さく)|(?:尽き|切れ|こけ|落ち)そう/.test(s)&&!/(?:回転|スピン|ジャンプ)/.test(s)&&
    /(?:怖|こわ|ビビ|びび|焦|パニック|あたふた|取り乱|もが|慌)/.test(s)&&!/(?:着地|落ちた|その後|歓声|拍手|誰|客席|最後|倒れ|オチ|仲間|友達)/.test(s)
  if(!setupOnly&&!inFlight&&!literalOnly&&!decline.test(s)&&!blocksMotion(s)&&!unsupported.test(s)&&
     (named||hover||possibleHover||/ジャンプ|跳[んぶ]|飛び跳ね/.test(s)||evidence(s))){
   const result=finishStory(s,part=>{
    if(observer.test(part)||grounded.test(part))return
-   const row=directAir(part,{setupOnly:true})
+   // Before a spectator's reaction, a continuing wave belongs to the
+   // hover. Preserve a separate landing or a later command.
+   const setup=part.replace(/浮遊して(?=(?:[左右両]の?)?手を[振ふ][っりる]$)/,'浮遊中に')
+   const row=directAir(setup,{setupOnly:true})
    if(row?.intent&&hasAerial(row.intent.plan))return row.intent
    if(row||namedAerial(part)||!/(?:ジャンプ|飛び跳ね|跳ん)/.test(part))return
    const action=neighbour(part,false)
@@ -501,7 +551,7 @@ export function directAir(text,{literalOnly=false,setupOnly=false}={}){
   return
  }
  if(observer.test(s))return
- if(named&&(named==='levitate'?unsupportedWhile.test(s):/(?:振り|踊り|拍手し|走り|パンチし|横揺れし|円を描き|お辞儀し)ながら|ながら.{0,6}(?:手を振|踊|拍手|お辞儀)/.test(s)))
+ if(named&&!orderedHover&&(named==='levitate'?unsupportedWhile.test(s):/(?:振り|踊り|拍手し|走り|パンチし|横揺れし|円を描き|お辞儀し)ながら|ながら.{0,6}(?:手を振|踊|拍手|お辞儀)/.test(s)))
   return error('空中の技は全身を使います。「手を振ってから宙返り」のように順番を指定できます。')
  const choose=part=>{
   const id=namedAerial(part)
@@ -548,7 +598,11 @@ export function directAir(text,{literalOnly=false,setupOnly=false}={}){
  }
  // と joins two actions only when it sits between independent
  // action names. Keep body pairs like 腕と足 and similes intact.
- const parts=gestures(s.replace(/(?:[、,。]?着地してから|[、,。]?着地した後に?)/g,'→'))
+ const orderedText=s
+  .replace(/((?:[左右](?:に|へ)?|[左右]回りで)?[1-2一二](?:周|回転))[、。](?=(?:高く)?(?:跳び|飛び|ジャンプ))/, '$1')
+  .replace(/(?:跳び|飛び)上がって着地したら/g,'ジャンプ→')
+  .replace(/[、,。]?(?:降りたら|着地して)(?=(?:[、,。]?(?:地団駄|深く|大きく|手を|両手で|拍手|土下座|会釈|万歳|ダンス|寝転|最後に)))/g,'→').replace(/(?:[、,。]?着地してから|[、,。]?着地した後に?)/g,'→')
+ const parts=gestures((named||possibleHover)?orderedText.replace(/[、。,]?(?:(?:地上に|床に)?降りてから|(?:地上|床|地面)に戻って(?:から)?)/g,'→'):orderedText)
  // A preparatory squat already exists in the tuck itself. Explicit
  // sequences, numbered dips and a later action remain separate beats.
  if(parts.length===2&&named==='tuck'&&/^(?:一旦|いったん|軽く|深く)?しゃがん$/.test(parts[0])&&

@@ -205,3 +205,20 @@ test('photo marker catches the gesture but leaves the physical apex in place',()
   }
  }
 })
+
+test('a hand edit in a story targets one eligible limb and preserves knee, spin, and the later wave',()=>{
+ const current={...readRequest('宙を舞うヒーローがシールドで光線を防いだら大喝采').intent,
+  hand1:'right',spin1:'left2',hold1:'long'}
+ const changed={...current,signal1:'shieldRight'}
+ for(const text of ['反対の手で','空中では反対の手で','浮遊中は反対の手で','バリアは反対の手で',
+  '防御は右手で','右手でバリア','右手で防御','高くする手を逆にして'])
+  assert.deepEqual(edit(text,current).intent,changed,text)
+ for(const text of ['手振りは左手で','2番目は左手で'])assert.deepEqual(edit(text,current).intent,{...current,hand2:'left'},text)
+ const ambiguous={...current,hand2:'left'}
+ assert.ok(edit('反対の手で',ambiguous).error)
+ assert.deepEqual(edit('空中では反対の手で',ambiguous).intent,{...changed,hand2:'left'})
+ assert.deepEqual(edit('右手でバリア',ambiguous).intent,{...changed,hand2:'left'})
+ const two={motion:'routine',plan:'levitate-levitate',hand1:'right',signal1:'left',signal2:'shieldLeft'}
+ assert.ok(edit('浮遊中は反対の手で',two).error)
+ assert.deepEqual(edit('2番目は反対の手で',two).intent,{...two,signal2:'shieldRight'})
+})

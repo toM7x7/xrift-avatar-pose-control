@@ -1,4 +1,5 @@
 import model from './air-ending-model.json' with {type:'json'}
+import {likelyEvents} from './scene-links.mjs'
 import {separateFinish} from './story-finishes.mjs'
 import {endingFeatures} from './ending-features.mjs'
 import {cueRanker} from './packed-scorer.mjs'
@@ -13,11 +14,11 @@ export const rankOutcome=cueRanker(model,endingFeatures)
 
 // A concrete action after the jump is not an invitation to improvise.
 // Protect the actor's own directions, negations and the landing control.
-const explicit=/(?:カーテンコール|最敬礼|照れ隠し|大喜び|へたり込|腰を抜か|膝をつ|膝から崩|頭を押さえ|深く礼|手を?[振ふ][るっり]|バイバイ|頭を[か掻]|会釈|お[辞じ][儀ぎ]|一礼|土下座|万歳|バンザイ|ばんざい|寝転|寝そべ|横にな|うなず|首を|顔を[背そ]|胸を張|ドヤ|得意[げ気]|誇らし|決め顔|キメ顔|踊|ダンス|地団駄|[腕手]を[上広]|うなだれ|落ち込|屈伸|波動|[崩くず]れ落ち|ジャンプ|しゃが|キック|飛び蹴り|拳を|力こぶ|のけぞ|驚[いく]|しょんぼり|自分で拍手(?!しちゃ|してしま|したくな|を?送りたくな))/
+const explicit=/(?:カーテンコール|最敬礼|照れ隠し|大喜び|へたり込|腰を抜か|膝をつ|膝から崩|頭を押さえ|深く礼|手を?[振ふ][るっり]|バイバイ|頭を[か掻]|会釈|お[辞じ][儀ぎ]|ぺこり|ペコリ|一礼|土下座|万歳|バンザイ|ばんざい|寝転|寝そべ|横にな|うなず|首を|顔を[背そ]|胸を張|ドヤ|得意[げ気]|誇らし|決め顔|キメ顔|踊|ダンス|地団駄|[腕手]を[上広]|うなだれ|落ち込|屈伸|波動|[崩くず]れ落ち|ジャンプ|しゃが|キック|飛び蹴り|拳を|力こぶ|のけぞ|驚[いく]|しょんぼり|自分で拍手(?!しちゃ|してしま|したくな|を?送りたくな))/
 const other=/^.{0,8}(?:友達|友人|先輩|相手|彼女?|隣の人|仲間|先生|親友)(?:は|が)/
 const response=/(?:[拍喝歓声称褒]|手を[た叩]|喜|盛り上が|見て|視線|見つ|夢中|無視|沸|目が合|ほめ|ウケ|受け|帰|寝て|よそ見|スルー)/
 const skip=/(?:^(?:だんだん|徐々に|次第に|少しずつ|最後は)?(?:勢い|弾み|跳ね|高さ|速さ|速度|振幅|回転|スピード)(?:を|は|が|も)(?:落と|[小低弱遅]く|小さく|無く|なく|減|弱[まめ])|ないで|ないよう|なかったことに|しない|せず|避け|禁止|せずに|ません|こけず|ずに|[な無]しで|しなく|ならない|怖くない|(?:頭|足|脚)(?:が|は)(?:下|上)(?:向き|だ|になる|に)?$|[がは]ないよう|(?:柔らか|やわらか|ふんわり|静か|そっと|慎重|ソフト).{0,4}(?:着地|降り)|(?:着地|降り).{0,5}(?:柔らか|やわらか|静か|ふんわり|慎重))/
-const passage=/(?:のせいで|のおかげで|をやり切った|をやりきった|を見た(?=仲間|友[達人だ]|観客|人)|に反応した(?=友[達人だ]|観客|仲間)|→|⇒|と(?:思|おも)ったら|(?:した|た)?つもりが|(?:した|た)?はずが|てみたら|してたら|したら|したっけ|たら|(?<=ん)だら|(?:決めて|キメて|決まって|きまって|成功して|終えて|(?:を|で)やって(?=自分|周り|みんな|仲間|客)|[ぎき]て(?=自分|我ながら|周り|皆|みんな|僕|俺|わたし|客|歓声|声援|拍手))|(?<=ジャンプ|キック|蹴り|跳躍|宙返り|[前後ク]宙|浮遊|バウンド|回転|スピン|周|ターン)に(?=みんな|仲間|先輩|友[達人]|会場|歓声|拍手|保護者|先生|大歓声|観客|観衆|客|ファン|周囲|周り|子供|みなさん|全員|皆)|(?:披露|実演|披露して|演じて|挑戦)(?:する|した|みる|みた)と(?!き|ころ)|(?:している|してる|していく)と|(?<=ジャンプ|スピン|回転|浮遊|ホバリング|滞空|披露目?|実演|競技|演技|飛行)中に|(?<=練習を)続けて|(?:した|た|った)(?:ところ|瞬間|途端|直後)に?|着地(?:の直後|したら|したとき|後|で)|(?:した|た|だ|の)(?:後(?!ろ|方|頭|転|宙)|あと|直後)(?:で|に)?|(?:から|た|した|な)?のに|けれども?|けど|(?<!い|な|る)ところが|しかし|[ただ]が(?=[^、。])|続いて|そのあと|その後|最後[はに]|[て]たのを|してから|てから|からの|[、。,]+|(?<=ジャンプ|キック|飛び蹴り|跳び蹴り|宙返り|後ろ宙|[前後ク]宙|ホバリング|浮遊|バウンド|回転|スピン|周|ターン|跳び|飛び)(?:して(?!い|た|る|みたけど|みたら)|した(?:っけ|けど|が)?|し(?!ながら|つつ|て|た|ちゃ|そう|よう|ま|ず|ない|たい)|が|で|から|をして))/g
+const passage=/(?:[しりい]すぎて|を終えると|の競技(?:会)?で(?=優勝|入賞)|勢いで(?=.{0,14}(?:ゴ[チツン]|ぶつ|打[っちつ]|転[ん倒]|天井))|(?:を)?成功させた(?=自分に|自分を)|ているうちに|でいるうちに|てるうちに|でるうちに|(?:て|で)しまった結果|のせいで|のおかげで|をやり切った|をやりきった|を見た(?=仲間|友[達人だ]|観客|人)|に反応した(?=友[達人だ]|観客|仲間)|→|⇒|と(?:思|おも)ったら|(?:した|た)?つもりが|(?:した|た)?はずが|てみたら|してたら|したら|したっけ|たら|(?<=ん)だら|(?:決めて|キメて|決まって|きまって|成功して|終えて|(?:を|で)やって(?=自分|周り|みんな|仲間|客)|[ぎき]て(?=自分|我ながら|周り|皆|みんな|僕|俺|わたし|客|歓声|声援|拍手))|(?<=ジャンプ|キック|蹴り|跳躍|宙返り|[前後ク]宙|浮遊|バウンド|回転|スピン|周|ターン)に(?=みんな|仲間|先輩|友[達人]|会場|歓声|拍手|保護者|先生|大歓声|観客|観衆|客|ファン|周囲|周り|子供|みなさん|全員|皆)|(?:披露|実演|披露して|演じて|挑戦)(?:する|した|みる|みた)と(?!き|ころ)|(?:している|してる|していく)と|(?<=ジャンプ|スピン|回転|浮遊|ホバリング|滞空|披露目?|実演|競技|演技|飛行)中に|(?<=練習を)続けて|(?:した|た|った)(?:ところ|瞬間|途端|直後)に?|着地(?:の直後|したら|したとき|後|で)|(?:した|た|だ|の)(?:後(?!ろ|方|頭|転|宙)|あと|直後)(?:で|に)?|(?:から|た|した|な)?のに|けれども?|けど|(?<!い|な|る)ところが|しかし|[ただ]が(?=[^、。])|続いて|そのあと|その後|最後[はに]|[て]たのを|してから|てから|からの|[、。,]+|(?<=ジャンプ|キック|飛び蹴り|跳び蹴り|宙返り|後ろ宙|[前後ク]宙|ホバリング|浮遊|バウンド|回転|スピン|周|ターン|跳び|飛び)(?:して(?!い|た|る|みたけど|みたら)|した(?:っけ|けど|が)?|し(?!ながら|つつ|て|た|ちゃ|そう|よう|ま|ず|ない|たい)|が|で|から|をして))/g
 export function consequences(s){
  const inputs=[]
  for(const m of s.matchAll(passage)){
@@ -41,15 +42,15 @@ export function consequences(s){
      /(?:衝撃波|気功|気弾|ビーム|レーザー|両[腕手]から|結界|シールド|バリ[アヤ]|ガード|防[御いぐぎ]|身を守|かば[いうっ]|[羽は]ばた|ハバタ|翼|羽根?|受け止め|支え[てる]|遮断|食い止め)/.test(after))continue
   // A named shape can follow the word "jump". Keep it together
   // until the turn of events instead of replacing it with a plain jump.
-  if(m[0]==='して'&&/ジャンプ$/.test(prefix)&&
-     /^(?:大の字|[Xx]字|開脚|膝|両足|体|身体|手足).{0,16}(?:瞬間|たら|着地|とき|時|直後|はずが|のに)/.test(after))continue
+  if(/^(?:して|で|中に)$/.test(m[0])&&/ジャンプ$/.test(prefix)&&
+     /^(?:大の字|[Xx]字|開脚|膝|両足|体|身体|手足).{0,16}(?:瞬間|たら|着地|とき|時|直後|[ただ](?:あと|後)|はずが|のに)/.test(after))continue
   // In "AでBのはずがC" the expectation B and the actual
   // outcome C disagree. Give the classifier only what happened.
   if(/(?:思ったら|はずが|つもりが|のに|ところが|けれど|けど|しかし|実際は).{2}/.test(after))continue
   if(/(?:ぷかぷか|ふわふわ|ふんわり|漂[いうっ]|浮かんで|ふわり|浮いてる|(?:水|風|空気|流れ|波|気流|上昇気流)(?:に|を|で)(?:運ば|揺ら|押さ|巻か|乗[るっり]|受け|まかせ|任せ))/.test(after)&&!/(?:ふら|フラ|眩|酔|目|病|転ん|衝突|めまい)/.test(after))continue
   const fixed=separateFinish(after)
   if(fixed)after=fixed.cause
-  if(selfClap(after)&&!(/^(?:盛大な|大きな)(?:拍手|手拍子)$/.test(after)&&/たら|のに|決め|ところ|瞬間/.test(m[0])))continue
+  if(selfClap(after)&&!/^自分(?:に|を)/.test(after)&&!(/^(?:盛大な|大きな)(?:拍手|手拍子)$/.test(after)&&/たら|のに|決め|ところ|瞬間/.test(m[0])))continue
   // A decaying impact sound describes the movement itself. It is not
   // a second character's mishap or a failure *after* the jump.
   if(/(?:ぽ[むんよ]|ポ[ムンヨ]|ボ[ヨン]|ぼ[んよ]|ぴょん|ピョン)[っッー、,。.ぁ-んァ-ン]{0,4}(?:ぽ[むんよ]|ポ[ムンヨ]|ぼ[んよ]|ボ[ヨン]|ぴょん|ピョン)/.test(after)&&!/(?:失敗|つまず|こけ|転ん|倒れ|崩れ|滑っ)/.test(after))continue
@@ -80,12 +81,12 @@ function classify(text,onLanding=false){
   text+' 大会で優勝':text
  // An explicit impact / alarm after an ambiguous build-up is the
  // event the audience must see. Expand the consequence, not the setup.
- const spinningRoom=/(?:風景|景色|周[囲り]|まわり|世界|床|地面|部屋|会場|街|背[景後]|空間|天地|天井|視界).{0,20}(?:回[っ転る]|まわ[っる]|回り[だ始]|ぐる[っぐ]|グルグル|ぐらぐら|クルクル).{0,9}(?:見え|気分|みたい|錯覚|幻覚|感じ)/.test(situation)
+ const spinningRoom=/(?:景色|世界|周[り囲]|目の前|地面|床|風景|天井|視界)(?:が|は|の回転が)(?:[ぐグ][るル][んン][ぐグ][るル][んン]|(?:ぐるぐる)?回り続け|止まらな)/.test(situation)||/(?:風景|景色|周[囲り]|まわり|世界|床|地面|部屋|会場|街|背[景後]|空間|天地|天井|視界).{0,20}(?:回[っ転る]|まわ[っる]|回り[だ始]|ぐる[っぐ]|グルグル|ぐらぐら|クルクル).{0,9}(?:見え|気分|みたい|錯覚|幻覚|感じ)/.test(situation)
  const landed=stumble||/(?:尻もち|しりもち|尻餅|すっ転|転倒して|転びました)/.test(situation)&&!/(?:転ばず|つかず|つかない|回避)/.test(situation)
  const alarm=/(?:ギョッ|ぎょっ|ギクリ|ぎくり|ゾクッ|背筋).*/.test(situation)&&/(?:眼下|高さ|高い|高すぎ|崖|真下|下を見)/.test(situation)
  // Supply the missing predicate in a short noun phrase only when the
  // audience is explicitly the source. Never rewrite a negative response.
- const heard=situation.replace(/^((?:お客(?:さん|様)?|観客(?:席)?|客席|会場|客|ファン|みんな|仲間|周り|友だち|友達|友人|先輩|後輩|先生|家族|同僚|子ども|子供)(?:たち)?から)の?((?:大きな|大|盛大な)?(?:拍手|歓声|喝采|手拍子|声援))$/,'$1$2が起こった')
+ const heard=situation.replace(/^((?:お客(?:さん|様)?|観客(?:席)?|客席|会場|客|ファン|みなさん|皆さん|みんな|仲間|周り|友だち|友達|友人|先輩|後輩|先生|家族|同僚|子ども|子供)(?:たち)?から)の?((?:大きな|大|盛大な)?(?:拍手|歓声|喝采|手拍子|声援))$/,'$1$2が起こった')
  // A show which has already ended has no live spectators. Merely
  // being on camera still belongs to the model's "noticed" reading.
  const offline=/(?:放送|配信|中継|収録|撮影|録画)(?:が|は|を).{0,10}(?:終了|終わ[っり]|終え|切れ|止まっ)/.test(heard)&&
@@ -107,6 +108,16 @@ function classify(text,onLanding=false){
 }
 export function finishStory(text,setupFor){
  const tested=new Set()
+ // 「慌てたのは…を決めた直後」 puts the result before its cause.
+ // Only reorder with an explicit time anchor and independent setup.
+ const reversed=text.match(/^(.{3,34}?)(?:のは|のも|のが)[、,。]?(.{2,34}?)(?:した|った|いた|た|だ|の)(?:直後|後|あと|瞬間)(?:のこと|だ|だった|です|でした)?$/)
+ if(reversed&&namedAerial(reversed[2])&&!namedAerial(reversed[1])&&
+    !explicit.test(reversed[1])&&!other.test(reversed[1])&&!skip.test(reversed[1])){
+  const top=classify(reversed[1])
+  const start=top&&setupFor(reversed[2])
+  const draft=start&&playEnding(start,top.key)
+  if(draft)return draft
+ }
  for(const [prefix,after,onLanding,finish] of consequences(text)){
   // Bound ambiguous long input, including repeated punctuation.
   if(tested.has(after)||tested.size>=6)continue
@@ -118,6 +129,34 @@ export function finishStory(text,setupFor){
   const draft=playEnding(start,top.key,finish)
   // A second comma can be inside the consequence. Once we have a
   // complete reading, do not invent a new beat from the first half.
+  if(draft)return draft
+ }
+ // Elliptical Japanese can omit the usual temporal connectors. Look
+ // for a learned break only if the ordinary reading supplied no ending.
+ // Never let a learned cut absorb another named trick, a request for
+ // control, or an action by someone else.
+ if(text.length<8||/[→⇒]|しない|せず|ままに|という[設定言葉]|しなく|のやり方/.test(text))return
+ for(const [prefix,tail] of likelyEvents(text)){
+  // A gravity change or a prop can set the scene for floating itself.
+  // Require an actual action before assigning the landing to the avatar.
+  if(!/(?:ジャンプ|飛[ぶびん行]|跳[ぶねびん躍]|キック|空中|浮[遊いきか]|滞空|ホバ|回転|スピン|宙|羽ばた|バウンド)/.test(prefix))continue
+  if(/(?:たゆた|ふんわり|ふわ[りふっ]|漂[うっい]|浮かん|ぷかぷか)/.test(tail)&&
+    !/(?:おかし|くらく|グラグラ|ぐらぐら|回[るっ]|酔|着地|眩暈|落ち|めまい|目が)/.test(tail))continue
+  // A nominal description of the actor has no change of state.
+  if(/(?:酔[っい]?[ぱ払]らい|酔っ払い|初心者|練習生|選手|達人|ヒーロー|ファン|名人|観客)(?:です|の気分|のように|の真似)?$/.test(tail))continue
+  // An object and its verb can follow an arm movement without a break.
+  if(/(?:魔力|魔法|エネルギー|気弾|波動|光線|ビーム)(?:を|で).{0,7}(?:放[つちっ]|飛ば|打[つちっ]|撃[つちっ]|押し出|使[うっい])(?:た|て|ている|した)?$/.test(tail))continue
+  if(/(?:頭を[掻か][いき]|胸を張[っり]|手を[振ふ][っり]|(?:会釈|挨拶|土下座|お辞儀)し)[てた]?$/.test(prefix)&&/^(?:ごまか|誤魔化|みせ|見せ|やり過ご|振る舞)/.test(tail))continue
+  const fixed=separateFinish(tail)
+  const event=fixed?.cause??tail
+  if(tested.has(event)||event.length<2||skip.test(event)||explicit.test(event)||namedAerial(event)||
+     other.test(event)&&!response.test(event)||selfClap(event)||
+     /(?:自身|自分|私|僕)の[右左]|左手|右手|両手を|右回り|左回り|(?:もっと|少し)?(?:高く|低く|早く|速く|遅く|ゆっくり)|(?:回転|スピン|ひねり|周|回)(?:する|して)|[一二三123](?:度|回|周)|浮きながら|ジャンプ|そのままの姿勢/.test(event))continue
+  const result=classify(event,/着地|降り/.test(prefix))
+  if(!result||result.score<.45)continue
+  const start=setupFor(prefix)
+  if(!start)continue
+  const draft=playEnding(start,result.key,fixed?.id)
   if(draft)return draft
  }
 }

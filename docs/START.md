@@ -6,6 +6,8 @@
 
 [浮遊しながら防御、羽ばたき、発射を演じ分ける](experiments/wing-2026-12-19.md) ・ [参照画9枚](concepts/2026-12-19/prompts.md)
 
+[技のあとのオチ、主語、相談で手を変えるときの検査](experiments/scene-links-2026-12-19.md)
+
 [共通制作プロンプト](director-brief.md) ・ [演出家AIのColab学習、別の結末と初見試験](experiments/director-training-2026-12-15.md)
 
 [Motion Note の端末内生成、2つのローカルLLMと演技の監査](experiments/orchestration-2026-12-15.md)

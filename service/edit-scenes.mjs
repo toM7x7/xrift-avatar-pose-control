@@ -110,6 +110,33 @@ export function clearHoverGesture(text,current){
  delete row.signal1
  return combine(rows)
 }
+// "hand" in the editable fields means different things in each scene.
+// In a hover it is the *raised knee*. Never broadcast an arm edit to
+// the knee, a kick or a two-hand applause later in the routine.
+function handTarget(rows,s){
+ if(!rows.some(r=>r.plan==='levitate'))return
+ const air=/^(?:浮遊中|空中|ホバリング中)(?:だけ|では|の|は|に|で)?/
+ const guard=/(?:バリ[アヤ]ー?|防御|シールド|結界|ガード|盾)/
+ const high=/^(?:高くする|上げる|上にする)(?:手|腕)(?:を|は)(?:反対|逆)(?:にして|に)?$/
+ const flip=armOnce.test(s)||high.test(s)
+ const side=/^(?:[左右両]の?(?:手|腕))(?:に|で|にして|に変更|を上に)?$/
+ const body=s.replace(air,'')
+ if(!air.test(s)&&!flip&&!side.test(s)&&!guard.test(s))return
+ if(/前に|後に|のあと|取り替え|置き換え|差し替え|場面ごと|てから|[→⇒]/.test(s))return
+ const ids=rows.flatMap((row,i)=>{
+  if(row.plan==='levitate'){
+   if(guard.test(body)||air.test(s)||high.test(body))return [i]
+   if(flip)return ['left','right','shieldLeft','shieldRight'].includes(row.signal1)?[i]:[]
+   if(['left','right','both','shieldLeft','shieldRight'].includes(row.signal1))return [i]
+  }else if(!guard.test(body)&&!air.test(s)&&!high.test(body)&&
+   row.plan.split('.').some(k=>['wave','bonk','approach','reach','release'].includes(k))&&(!flip||row.hand1!=='both'))return [i]
+  return []
+ })
+ if(ids.length===0&&side.test(s)&&rows.length===1)return
+ if(ids.length!==1)return {error:'「空中では反対の手で」「2場面目は左手で」のように、変える場面を指定してください。'}
+ return {index:ids[0],part:high.test(body)?'反対の手で':body}
+}
+
 export function editScenes(text,current,consult,adjust,resolve){
  const rows=split(current)
  let s=text.replace(/(?:ください|ほしい|お願い(?:します)?)$/,'')
@@ -159,7 +186,15 @@ export function editScenes(text,current,consult,adjust,resolve){
  }
  const placement=s.match(/^(?:の)?(前|後|あと)に/)
  const insert=!!placement||add.test(s)||s.startsWith('に')&&at!==null
- const subject=s.replace(placement?.[0]??/^に/,'').replace(add,'').replace(replace,'')
+ let subject=s.replace(placement?.[0]??/^に/,'').replace(add,'').replace(replace,'')
+ if(at===null&&!insert){
+  const target=handTarget(rows,subject)
+  if(target?.error)return error(target.error)
+  if(target){
+   at=target.index
+   subject=s=target.part
+  }
+ }
  // When editing one hover scene, a new hand action is a setting.
  // Adding a separate wave or explicitly replacing a scene is still possible.
  const index=at??(rows.length===1?0:null)
