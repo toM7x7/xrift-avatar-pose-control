@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:">
 <title>Motion Note ｜ XRift向けVRMA制作</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='11' fill='%23305cf4'/%3E%3Cpath d='M7 24 14 12 18 21 24 12 28 24' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
-  <script type="module" crossorigin src="/xrift-avatar-pose-control/assets/index-B9ku4guP.js"></script>
+  <script type="module" crossorigin src="/xrift-avatar-pose-control/assets/index-CEX-Nmrg.js"></script>
   <link rel="stylesheet" crossorigin href="/xrift-avatar-pose-control/assets/index-DxBi3Kvx.css">
 </head><body>
 <header><div class="bar">
@@ -82,7 +82,7 @@
 <details id="more-samples"><summary>動きの例から試す</summary>
 <p>「おはよう」だけでも作れます。「眠そうにおはよう」で速さを、「クラゲみたいにゆらゆら」で揺れ方を提案します。</p>
 <button type="button" id="critic-demo" class="text-button">値札に気づいた瞬間の演技を試す</button>
-<label for="sample-filter">絞り込み　</label><select id="sample-filter"><option value="featured">おすすめ</option><option value="air">空中の動き</option><option value="mime">防御・回避・パントマイム</option><option value="ending">空中・着地後の演技と反応</option><option value="R">反応</option><option value="A">演技</option><option value="base">基本動作と合成</option></select>
+<label for="sample-filter">絞り込み　</label><select id="sample-filter"><option value="featured">おすすめ</option><option value="air">空中の動き</option><option value="character">日常のしぐさ・失敗談</option><option value="mime">防御・回避・パントマイム</option><option value="ending">空中・着地後の演技と反応</option><option value="R">反応</option><option value="A">演技</option><option value="base">基本動作と合成</option></select>
 <div id="samples" role="group" aria-label="動作を選んで再生"></div>
 </details>
 </form>
@@ -149,7 +149,7 @@
 <p>入力欄には80文字までの日本語を自由に書けます。「ライブで会場を盛り上げる感じ」など、雰囲気からも動きを提案します。未対応の動作が含まれる場合は、生成ボタンの下に理由や作れる部分が表示されます。</p>
 <p>「ジャンプ」のあとに「もっと高く」「そのまま2回」と続けると、直前の設定を引き継ぎます。提案をタップしても調整できます。</p>
 <p>日本語で動きを入力し、生成ボタンを押します。たとえば「右手を上げたまま、ゆっくり左右に揺れる」「左腕を前に、顔は右、激しく上下左右に踊る」。左右はアバターから見た向きです。</p>
-<p>防御や回避、壁押し、地上の羽ばたきでは、体型によってずれる足元や壁に触れる手の位置を調整します。脚が短いアバターの宙返りで頭が床に入ると予測したときは、空中の軌道を補正します。頭が大きく腕が短い体型では、頭を押さえる手をこめかみに寄せます。補正は保存ボタンの上で切り替えられます。ファイル名に「-fit」が付くVRMAは、その体型用です。他の体型で使うと高く跳びすぎることがあります。共有リンクには体型の情報を含めません。</p>
+<p>防御やノックのように立ったまま演じるときは、足元のずれを抑えます。壁を押すときは手の位置も調整します。脚が短いアバターの宙返りで頭が床に入ると予測したときは、空中の軌道を補正します。頭が大きく腕が短い体型では、頭を抱える手や、音を聴くときに耳に添える手の位置を合わせます。補正は保存ボタンの上で切り替えられます。ファイル名に「-fit」が付くVRMAは、その体型用です。他の体型で使うと高く跳びすぎることがあります。共有リンクには体型の情報を含めません。</p>
 <p>「見せ場で停止」でポーズを止め、撮影方向や時間を調整できます。「写真を保存」は画面のボタンを除いた現在の姿をPNGで保存します。自分のVRMも写真も外部には送信しません。</p>
 <p>入力内容に合わせて調整項目が変わります。「呼吸を小さくして立ち待機」「足を高くして忍び足」「均等に3回屈伸」などを試してください。屈伸は1〜8回、強弱は2回以上で調整できます。</p>
 <p>Colabで学習したモデルがこの端末で指示を読み取ります。自由合成では左右の腕と顔の向き、腰の左右・上下、テンポを組み合わせます。振り幅は0〜100％、テンポは75〜150 BPM。足は床につけたまま4拍で繰り返します。</p>
@@ -160,6 +160,7 @@
 <p>たとえば「ロケット花火になって空へ上がる感じ」。何に似ているか、どう終わりたいかを書くと、演技を選びやすくなります。短い一言から始めて、生成後に「もっと高く」などと相談することもできます。</p>
 <p>「ジャンプを2回」は間に着地します。「二段ジャンプ」は空中でもう一度上がり、「空中で2回転」は一度の踏み切りで2周します。左右はアバターから見た向きです。空中の技は横からも再生してみてください。</p>
 <p>「浮きながら手を振る」なら空中で合図します。「手を振ってから浮く」なら順番に演じます。浮遊中は手の動き、上げる膝、回転の向きを別々に変更できます。「左手で防御」は左手を高く構え、両手で受け止めます。「鳥のように飛ぶ」は両腕で羽ばたきます。光や翼などの演出は付きません。</p>
+<p>「尻もち」なら短い反応を、「前宙から尻もち」なら技とオチをつなげた演技を提案します。ノックは斜めから見ると、拳を引いて耳を澄ます様子が分かります。「ノックを左手で」「最後だけゆっくり」と相談できます。</p>
 <p>「飛べない鳥」は両足をつけたまま羽ばたき、足元を見ます。「見えない壁を押す」は斜めや横から見ると、手を止めて体重をかける様子がよく分かります。「ガードしてから左へ回避」は「回避を深く」と相談して、後半だけ変えられます。</p>
 <p>「二段ジャンプで頭をぶつけた」なら空中で肩が跳ねます。「頭を下げてよける」と相談すると、腕を開いてくぐります。「着地後に頭をぶつける」なら、降りたあとに驚きます。障害物は身ぶりで表現します。</p>
 <p>「空中で左に二回転したら目が回った」と入力すると、着地後まで含めた演技を3案見比べられます。相談欄で「オチは拍手喝采」と伝えると、回転を残して結末を変えられます。</p>
