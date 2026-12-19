@@ -10,6 +10,8 @@ Japanese StaticEmbedding and Japanese Unigram tokenizer, hotchpotch
 https://huggingface.co/hotchpotch/static-embedding-japanese/tree/95b3d9c80a7ccf604e2b5daee7b1b3eed6b1a9d3
 https://huggingface.co/hotchpotch/xlm-roberta-japanese-tokenizer
 Modified for Motion Note: projected into acting scores, quantized, and repacked with vocabulary and segmentation costs.
+The aerial, landing outcome and reaction classifiers use the same fixed Japanese
+embedding and tokenizer. Their quantized projections run locally in the browser.
 
 MIT License
 Copyright (c) hotchpotch

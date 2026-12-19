@@ -4,8 +4,8 @@
 <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:">
 <title>Motion Note ｜ XRift向けVRMA制作</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='11' fill='%23305cf4'/%3E%3Cpath d='M7 24 14 12 18 21 24 12 28 24' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
-  <script type="module" crossorigin src="/xrift-avatar-pose-control/assets/index-BkBYM5PN.js"></script>
-  <link rel="stylesheet" crossorigin href="/xrift-avatar-pose-control/assets/index-BlSMtwRw.css">
+  <script type="module" crossorigin src="/xrift-avatar-pose-control/assets/index-DKh3hZHe.js"></script>
+  <link rel="stylesheet" crossorigin href="/xrift-avatar-pose-control/assets/index-BsUkHQLH.css">
 </head><body>
 <header><div class="bar">
 <strong class="logo"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#305cf4" rx="11"/><path d="M7 24 14 12 18 21 24 12 28 24" stroke="white" stroke-width="3.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>Motion Note</strong>
@@ -17,6 +17,32 @@
 <section class="left">
 <div class="stage">
 <div id="canvas"></div>
+<div id="startup" role="status">
+<!-- Projected hip, limb and head positions from the three phases of the star jump. -->
+<svg viewBox="0 4 204 86" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M44 30Q56 18 73 17M130 17Q149 18 161 30" stroke-dasharray="2 5" stroke-width="1.5" opacity=".6"/>
+<g class="figure" opacity="0.62">
+<ellipse fill="currentColor" stroke="none" opacity=".2" cx="32" cy="85" rx="19" ry="2"/>
+<path stroke-width="4.8" opacity=".72" d="M27 61L32 70L28 82L31 83"/><path stroke-width="4" opacity=".72" d="M31 47L23 51L17 57"/>
+<path stroke-width="10" d="M30 59L32 52L36 46"/><path stroke-width="5.5" d="M39 47L31 47"/><path stroke-width="4.8" d="M31 61L42 70L36 82L39 83"/><path stroke-width="4" d="M39 47L37 51L40 57"/>
+<circle cx="37" cy="40" r="5.8" stroke="none" fill="currentColor"/>
+</g>
+<g class="figure" opacity="1">
+<ellipse fill="currentColor" stroke="none" opacity=".2" cx="102" cy="85" rx="12" ry="2"/>
+<path stroke-width="4.8" opacity=".72" d="M99 46L90 55L85 68L83 70"/><path stroke-width="4" opacity=".72" d="M96 29L90 22L85 16"/>
+<path stroke-width="10" d="M102 44L102 37L102 28"/><path stroke-width="5.5" d="M108 29L96 29"/><path stroke-width="4.8" d="M105 46L115 55L120 68L122 70"/><path stroke-width="4" d="M108 29L114 22L120 16"/>
+<circle cx="102" cy="22" r="5.8" stroke="none" fill="currentColor"/>
+</g>
+<g class="figure" opacity="0.62">
+<ellipse fill="currentColor" stroke="none" opacity=".2" cx="172" cy="85" rx="19" ry="2"/>
+<path stroke-width="4.8" opacity=".72" d="M168 61L172 70L168 82L171 83"/><path stroke-width="4" opacity=".72" d="M171 45L165 50L166 55"/>
+<path stroke-width="10" d="M170 59L172 52L176 45"/><path stroke-width="5.5" d="M179 46L171 45"/><path stroke-width="4.8" d="M172 61L182 70L176 82L179 83"/><path stroke-width="4" d="M179 46L183 52L190 58"/>
+<circle cx="176" cy="39" r="5.8" stroke="none" fill="currentColor"/>
+</g>
+</svg>
+<strong id="start-title">動きのデータを読み込んでいます</strong>
+<small id="start-info">先に入力して「モーションを生成」を押せます</small>
+</div>
 <div id="generation" hidden>
 <div><i aria-hidden="true"></i><span role="status" aria-live="polite"></span><output aria-hidden="true"></output></div>
 <div class="meter" role="progressbar" aria-label="生成の進み具合" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
@@ -24,7 +50,7 @@
 <div class="overlay"><span id="avatar">標準モデル</span><button id="choose">＋ 自分のVRM</button><button id="reset" hidden>標準に戻す</button><input type="file" id="file" accept=".vrm" hidden></div>
 <div id="views" class="group" role="group" aria-label="アバターから見た撮影方向"><button data-angle="-90">右横</button><button data-angle="-35">右前</button><button data-angle="0" aria-pressed="true">正面</button><button data-angle="35">左前</button><button data-angle="90">左横</button></div>
 </div>
-<div class="playback">
+<div class="playback" inert>
 <div class="transport">
 <button id="play" aria-label="一時停止" title="一時停止"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><g id="pause-icon"><rect x="4" y="3" width="4.5" height="14" rx="1.4"/><rect x="11.5" y="3" width="4.5" height="14" rx="1.4"/></g><path id="play-icon" style="display:none" d="M5 2.5 17 10 5 17.5Z"/></svg></button>
 <output id="current">0.00</output><input type="range" id="seek" aria-label="再生位置" min="0" max="1" value="0" step=".001"><output id="end">0.00 s</output>
@@ -34,14 +60,20 @@
 <button id="peak" disabled>見せ場で停止</button>
 <button id="photo" disabled><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4v14H3z"/><circle cx="12" cy="13" r="4"/></svg>写真を保存</button>
 </div>
-<p id="local" role="status">ドラッグで回転 ・ スクロールで拡大　｜　VRMは端末内でのみ使用します</p>
+<label id="spring-mode" hidden><input type="checkbox" id="steady" checked>揺れ物を安定させる<span>プレビューのみ</span></label>
+<p id="local" role="status">ドラッグで回転 ・ ピンチやホイールで拡大</p>
 </div>
 </section>
 <section class="right">
 <form id="form">
 <div class="prompt-title"><h1><label for="prompt">どんな動きにする？</label></h1><span id="length">0 / 80</span></div>
 <textarea id="prompt" aria-label="動きの指示" aria-describedby="length" rows="2" placeholder="例　うれしいけど、素直に喜ぶのは照れくさい" required></textarea>
-<div id="starter" class="quick"><button type="button" data-text="なんかムカつく感じの喜び方を作って">ちょっとウザい喜び方</button><button type="button" data-text="ジャンプ">ジャンプ</button><button type="button" data-text="親友が元気？って手を振りながら来た">駆け寄って挨拶</button><button type="button" data-text="両手で溜めて波動を放つ">溜めて放つ</button></div>
+<button class="primary" id="generate" type="submit" disabled><span id="create-label" aria-live="polite">モーションを生成</span><span aria-hidden="true">→</span></button>
+<div id="feedback" role="status" tabindex="-1" hidden>
+<p id="explanation"></p>
+<div id="alternatives"></div>
+</div>
+<div id="starter" class="quick"><button type="button" data-text="なんかムカつく感じの喜び方を作って">ちょっとウザい喜び方</button><button type="button" data-text="ジャンプ">ジャンプ</button><button type="button" data-text="空中で左に2回転">空中スピン</button><button type="button" data-text="二段ジャンプしたら天井に頭をぶつけた">二段ジャンプのオチ</button><button type="button" data-text="左足で空中キックを決めて自画自賛">空中キックで自画自賛</button><button type="button" data-text="親友が元気？って手を振りながら来た">駆け寄って挨拶</button><button type="button" data-text="両手で溜めて波動を放つ">溜めて放つ</button></div>
 <small id="local-info">気持ちや場面も一言から。入力文やVRMは端末から送信しません。</small>
 <label id="local-choice" hidden><input type="checkbox" id="local-assist" checked><span id="provider-name"></span></label>
 <details id="body-tools"><summary>全身の動きをつなぐ</summary>
@@ -50,14 +82,9 @@
 <details id="more-samples"><summary>動きの例から試す</summary>
 <p>「おはよう」だけでも作れます。「眠そうにおはよう」で速さを、「クラゲみたいにゆらゆら」で揺れ方を提案します。</p>
 <button type="button" id="critic-demo" class="text-button">値札に気づいた瞬間の演技を試す</button>
-<label for="sample-filter">絞り込み　</label><select id="sample-filter"><option value="featured">おすすめ</option><option value="R">反応</option><option value="A">演技</option><option value="base">基本動作と合成</option></select>
+<label for="sample-filter">絞り込み　</label><select id="sample-filter"><option value="featured">おすすめ</option><option value="air">空中の動き</option><option value="ending">着地後の演技と反応</option><option value="R">反応</option><option value="A">演技</option><option value="base">基本動作と合成</option></select>
 <div id="samples" role="group" aria-label="動作を選んで再生"></div>
 </details>
-<button class="primary" id="generate" type="submit" disabled><span id="create-label">モーションを生成</span><span aria-hidden="true">→</span></button>
-<div id="feedback" role="status" tabindex="-1" hidden>
-<p id="explanation"></p>
-<div id="alternatives"></div>
-</div>
 </form>
 <section id="edit">
 <div class="title"><h2 id="name">動きの調整</h2><span id="source" hidden></span><button id="undo" disabled>元に戻す</button></div>
@@ -96,7 +123,11 @@
 <button id="correct" class="text-button" hidden>この言い方を教える</button>
 </section>
 <p id="status" role="status">準備しています…</p>
-<button class="primary" id="save" disabled><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>VRMAをダウンロード</button>
+<div id="body-fit" hidden>
+<label><input type="checkbox" id="fit-flip" aria-describedby="fit-info" checked>このVRMの体型に宙返りを合わせる</label>
+<p role="status" id="fit-info"></p>
+</div>
+<button class="primary" id="save" disabled><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>VRMAをダウンロード<span id="fit-badge" hidden>体型用</span></button>
 </section>
 </main>
 <dialog id="notebook" aria-labelledby="lesson-title">
@@ -118,14 +149,20 @@
 <p>入力欄には80文字までの日本語を自由に書けます。「ライブで会場を盛り上げる感じ」など、雰囲気からも動きを提案します。未対応の動作が含まれる場合は、生成ボタンの下に理由や作れる部分が表示されます。</p>
 <p>「ジャンプ」のあとに「もっと高く」「そのまま2回」と続けると、直前の設定を引き継ぎます。提案をタップしても調整できます。</p>
 <p>日本語で動きを入力し、生成ボタンを押します。たとえば「右手を上げたまま、ゆっくり左右に揺れる」「左腕を前に、顔は右、激しく上下左右に踊る」。左右はアバターから見た向きです。</p>
+<p>脚が短いアバターの宙返りで頭が床に入ると予測したときは、空中の軌道を補正します。保存ボタンの上で切り替えられます。ファイル名に「-fit」が付くVRMAは、その体型用です。他の体型で使うと高く跳びすぎることがあります。共有リンクには体型の情報を含めません。</p>
 <p>「見せ場で停止」でポーズを止め、撮影方向や時間を調整できます。「写真を保存」は画面のボタンを除いた現在の姿をPNGで保存します。自分のVRMも写真も外部には送信しません。</p>
 <p>入力内容に合わせて調整項目が変わります。「呼吸を小さくして立ち待機」「足を高くして忍び足」「均等に3回屈伸」などを試してください。屈伸は1〜8回、強弱は2回以上で調整できます。</p>
 <p>Colabで学習したモデルがこの端末で指示を読み取ります。自由合成では左右の腕と顔の向き、腰の左右・上下、テンポを組み合わせます。振り幅は0〜100％、テンポは75〜150 BPM。足は床につけたまま4拍で繰り返します。</p>
 <p>「波のようにしなやかに踊る」「ロボットみたいにカクカク踊る」「右手を上げたまま左腕で円を描く」を試せます。自由合成の「動き方」で上体と「連動」にした腕の軌道が変わります。腕に向きを指定すると、その姿勢を保ちます。</p>
 <p>「両手を前に押し出す」「連弾」「雲乗り」は振り幅と速さを調整できます。「右手から連弾」のように最初の手も指定できます。雲や移動、光などの演出は含みません。</p>
 <p>「ゆっくり背伸び」「両腕を振りながら膝を曲げ伸ばし」「左右に脇腹を伸ばす」「大きく前屈」「両手で大玉を掲げる」は、振り幅と速さを調整できます。大玉は動作のみで、玉のモデルは含まれません。</p>
-<p>「深くゆっくり土下座」は膝をついたところから始まります。VRMを選んでから土下座を指定すると、頭が大きい場合は「頭の余裕」を「多め」にします。保存した設定リンクはそのまま再生します。横から床との重なりを確認してください。ジャンプ、回転にはまだ対応していません。</p>
-<p>「両手を振りながら屈伸して、最後にお辞儀」のように、手振り・バンザイ・腕を広げる・手を前に出す・頭をかく・うなずき・首かしげ・屈伸・左右揺れ・ダンス・お辞儀を最大3場面に組み合わせられます。地団駄・ジャンプ・崩れ落ち・寝転がり・土下座・激しいダンスのいずれかを含めると6場面まで使えます。床の動作とお辞儀は1場面ずつ指定します。仰向けは衣装や尻尾が床に入る場合があります。</p>
+<p>「深くゆっくり土下座」は膝をついたところから始まります。VRMを選んでから土下座を指定すると、頭が大きい場合は「頭の余裕」を「多め」にします。保存した設定リンクはそのまま再生します。横から床との重なりを確認してください。</p>
+<p>たとえば「ロケット花火になって空へ上がる感じ」。何に似ているか、どう終わりたいかを書くと、演技を選びやすくなります。短い一言から始めて、生成後に「もっと高く」などと相談することもできます。</p>
+<p>「ジャンプを2回」は間に着地します。「二段ジャンプ」は空中でもう一度上がり、「空中で2回転」は一度の踏み切りで2周します。左右はアバターから見た向きです。空中の技は横からも再生してみてください。</p>
+<p>「空中で左に二回転したら目が回った」と入力すると、着地後まで含めた演技を3案見比べられます。相談欄で「オチは拍手喝采」と伝えると、回転を残して結末を変えられます。</p>
+<p>「左足で空中キックを決めて自画自賛」なら、自分に拍手して胸を張ります。「客席から拍手」なら手を振ってお礼。長袖では、拍手の「手の合わせ方」を「指先（長袖向け）」にすると袖が重なりにくくなります。</p>
+<p>「タックジャンプ」「左膝を上げてホバリング」「大の字ジャンプ」「ゴムまりのように弾む」も試せます。「前宙→後ろ宙→一礼」のように順番を指定できます。</p>
+<p>「両手を振りながら屈伸して、最後にお辞儀」のように、手振り・バンザイ・腕を広げる・手を前に出す・頭をかく・うなずき・首かしげ・屈伸・左右揺れ・ダンス・お辞儀を最大3場面に組み合わせられます。地団駄・ジャンプ・崩れ落ち・寝転がり・土下座・激しいダンス・空中の技のいずれかを含めると6場面まで使えます。床の動作とお辞儀は1場面ずつ指定します。仰向けは衣装や尻尾が床に入る場合があります。</p>
 <p>気持ちや出来事を書くと、日本語の学習済みモデルで演技を提案します。たとえば「告白したら振られた」。案の名前を押すと再生でき、調整前の案には「元に戻す」で戻れます。</p>
 <p>演技を組み合わせるときは、SprongMotion-14M であらかじめ作った身振りから3案を組み立て、動きと接地を検査して選びます。モデルの追加取得はありません。「動きのアレンジ」で基本や別の案も再生できます。床に手をつく場面などは元の動きを優先します。VRMAには選んだ動きが入ります。共有URLでは自動で選び直します。<a href="./ai-notices.txt" target="_blank" rel="noopener">モデルと作者</a></p>
 <p>3つの演技案を作れた場合、対応端末では準備済みのブラウザ内AIが演出と批評を分担します。PC専用のローカル版ではQwenとSmolLM2を使います。案を並べ替えても判断がそろった場合だけ選択を変えます。利用できないときも自動生成はそのまま動きます。</p>
@@ -158,4 +195,60 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 </div></details>
-<button class="primary">閉じる</button></form></dialog></body></html>
+<button class="primary">閉じる</button></form></dialog>
+<!-- Accept input as soon as the form is visible, including while the
+     browser is fetching the local models. main.mjs replaces these handlers. -->
+<script>
+(()=>{
+ const $=id=>document.getElementById(id)
+ const form=$('form'),text=$('prompt'),button=$('generate'),label=$('create-label')
+ let pending,failed,retries=0
+ function sync(){
+  if(pending!==text.value)pending=undefined
+  form.toggleAttribute('data-first-tap',pending!==undefined)
+  $('length').textContent=text.value.length+' / 80'
+  $('length').classList.toggle('over',text.value.length>80)
+  button.disabled=!text.value.trim()||pending!==undefined
+  if(!failed)$('start-info').textContent=pending!==undefined?'入力を変更すると、先ほどの依頼を取り消します':'先に入力して「モーションを生成」を押せます'
+  label.textContent=failed?'再読み込みして生成':pending!==undefined?'準備ができ次第、生成します':'モーションを生成'
+ }
+ function queue(){
+  text.blur()
+  if(!text.value.trim())return
+  pending=text.value
+  if(failed){
+   // A failed ES module is cached for this URL. Retry the same entry
+   // in the same page, without persisting the prompt or putting it in a URL.
+   const url=new URL(failed.src)
+   url.searchParams.set('retry',String(++retries))
+   const next=document.createElement('script')
+   next.type='module'
+   next.crossOrigin=failed.crossOrigin
+   next.src=url.href
+   $('startup').classList.remove('stopped')
+   $('start-title').textContent='動きのデータを読み込んでいます'
+   $('status').textContent='準備しています…'
+   failed.replaceWith(next)
+   failed=undefined
+  }
+  sync()
+ }
+ form.onsubmit=e=>{e.preventDefault();queue()}
+ text.oninput=sync
+ for(const b of document.querySelectorAll('#starter button'))b.onclick=()=>{text.value=b.dataset.text;queue()}
+ function handleError(e){
+  const el=e.target
+  if(!el?.matches?.('script[type="module"][src]')||new URL(el.src).origin!==location.origin)return
+  failed=el
+  pending=undefined
+  $('startup').classList.add('stopped')
+  $('start-title').textContent='動きのデータを読み込めませんでした'
+  $('start-info').textContent='接続を確認して「再読み込みして生成」を押してください'
+  $('status').textContent='入力はこの画面に残っています。'
+  sync()
+ }
+ window.addEventListener('error',handleError,true)
+ form.addEventListener('engine-ready',()=>window.removeEventListener('error',handleError,true),{once:true})
+ sync()
+})()
+</script></body></html>
