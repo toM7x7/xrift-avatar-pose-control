@@ -43,14 +43,21 @@ def decode(curve):
 
 
 def channels(packet):
-    # Both bundles use the same basis and portable decoder. Ground
-    # translations are millimetres. Bump foot offsets are in metres.
+    # All bundles share one basis and decoder. Mime positions are
+    # millimetres. Character pelvis and aerial foot offsets are metres.
     if packet.get('kind') == 'bump':
         base = {'jump', 'boost', 'airspin', 'levitate'}
         assert set(packet['poses']) == base | {'duck-' + m for m in base}
         dim, positions, blend = 26, [23, 24, 25], [0, 7, 12, 13, 18, 19, 22]
         scale = np.full(dim, 100)
         scale[positions] = 100000
+    elif packet.get('kind') == 'character':
+        repeats = {k + str(n) for k in ['refuse', 'knock'] for n in range(1, 4)}
+        assert set(packet['poses']) == repeats | {'plop2', 'comfort2', 'worry2'}
+        dim, positions = 36, [0, 1, 2]
+        blend = [16, 17, 18, 24, 25, 26, *range(28, 36)]
+        scale = np.full(dim, 100)
+        scale[positions] = 30000
     else:
         assert len(packet['poses']) == 8
         dim, positions, blend = 29, [0, 1, 2], [16, 17, 18, 24, 25, 26, 28]
@@ -61,7 +68,7 @@ def channels(packet):
 
 
 def errors(values, positions, angles, blend, scale):
-    pos = values[:, positions] * scale[positions] / 100
+    pos = values[:, positions] * np.where(scale[positions] > 100, 1000, 1)
     return np.array([pos.max(), values[:, angles].max(), values[:, blend].max()])
 
 
@@ -73,7 +80,7 @@ def train(raw, filename):
     for name, poses in packet['poses'].items():
         y = np.asarray(poses)
         assert y.shape == (481, len(scale)) and abs(y[[0, -1]]).max() == 0
-        for spans in (24, 32, 40, 48, 60, 72, 80, 96, 108, 120, 144, 160):
+        for spans in (24, 32, 40, 48, 60, 72, 80, 96, 108, 120, 144, 160, 180, 200, 222):
             if spans not in cache:
                 cache[spans] = spline(spans)
             x, proj = cache[spans]
@@ -103,7 +110,7 @@ def main():
     parser.add_argument('--result', type=Path)
     parser.add_argument('--out', type=Path)
     parser.add_argument('--fit', type=Path)
-    parser.add_argument('--layer', choices=['mime', 'bump'], default='mime')
+    parser.add_argument('--layer', choices=['mime', 'bump', 'character'], default='mime')
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[1]
     data = repo / 'artifacts' / 'air'

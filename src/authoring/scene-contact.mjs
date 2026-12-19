@@ -33,7 +33,10 @@ export function sceneContact(rig,scale){
   update('sceneFloorPenetrationMm',Math.max(0,-bottom),t,2)
   update('sceneHeadPenetrationMm',Math.max(0,-y.head),t,0)
   if(frame.floorProgress===1){
-   if(frame.phase==='lie'){
+   if(frame.phase==='plop'){
+    update('seatGapMm',Math.abs(y.hips),t,5)
+    update('supportingHandGapMm',Math.min(Math.abs(y.leftHand),Math.abs(y.rightHand)),t,15)
+   }else if(frame.phase==='lie'){
     update('hipGapMm',Math.abs(y.hips),t,5)
     update('backGapMm',Math.min(y.chest,y.upperChest,y.spine),t,15)
    }else for(const s of ['left','right']){

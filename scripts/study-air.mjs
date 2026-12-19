@@ -3,6 +3,8 @@
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
+import {hasCharacter} from '../src/authoring/character-actions.mjs'
+import everyday from './character-stories.json' with {type:'json'}
 import {hasContact} from './contact-check.mjs'
 import {readRequest} from '../service/request.mjs'
 import {directAir,rankAir} from '../service/air-director.mjs'
@@ -28,9 +30,10 @@ const old=baseline?(await import(pathToFileURL(resolve(baseline,'service/request
 const parts=args.filter(s=>!s.startsWith('--'))
 if(!parts.length)parts.push('air-dev')
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\s。、,?!]/g,'')
-const train=new Set([...contrasts.flat(),...[...families,...outcomes,...reactions,...signals,...mime,...incidents].flatMap(row=>row.slice(1)),...Object.values(scenes).flat(),...Object.values(responseExamples).flat(),...Object.values(definitions).flat(),...Object.values(anchors).flat()].map(norm))
+const train=new Set([...contrasts.flat(),...[...families,...outcomes,...reactions,...signals,...mime,...incidents,...everyday].flatMap(row=>row.slice(1)),...Object.values(scenes).flat(),...Object.values(responseExamples).flat(),...Object.values(definitions).flat(),...Object.values(anchors).flat()].map(norm))
 const seen=new Set()
 function meets(r,plan,controls){
+ if(plan==='!character')return !hasCharacter(r?.intent?.plan)
  if(plan==='!contact')return !hasContact(r?.intent)
  if(plan==='!mime')return !hasMime(r?.intent?.plan)
  if(plan==='!response')return !hasReaction(r?.intent?.plan)
@@ -54,7 +57,7 @@ for(const part of parts){
   const correct=meets(current,want,controls)
   const metric={all:1,old:old?+meets(prev,want,controls):0,literal:+meets(raw,want,controls),first:+correct,
     any:+(correct||!!current.takes?.some(r=>meets(r,want,controls)))}
-  for(const k of [group,want==='!'?'non-air':want==='!response'?'non-response':want==='!mime'?'non-mime':want==='!contact'?'non-contact':'motion']){
+  for(const k of [group,want==='!'?'non-air':want==='!response'?'non-response':want==='!mime'?'non-mime':want==='!character'?'non-character':want==='!contact'?'non-contact':'motion']){
    const t=totals[k]??={}
    for(const [m,v] of Object.entries(metric))t[m]=(t[m]??0)+v
   }

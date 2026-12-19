@@ -1,4 +1,6 @@
 import {matchesSignal,missingSignal,clearSignal,signalEdit,armOnce} from './hover-directives.mjs'
+import {characterAliases} from './character-controls.mjs'
+import {characterIntent} from './character-language.mjs'
 import {mimeAliases,mimeIntent} from './mime-language.mjs'
 import {reactionIntent} from './reaction-language.mjs'
 import {namedAerial,airOptions} from './air-directives.mjs'
@@ -34,7 +36,7 @@ function oneScene(s,consult,resolve){
  const side=s.match(/^(左|右|両)の?(?:手|腕)(?:で|を)(?:バイバイ|[振ふ](?:る|って))$/)
  if(side)return {motion:'routine',plan:'wave',hand1:({左:'left',右:'right',両:'both'})[side[1]]}
  if(/→|てから|その後|それから|続いて/.test(s))return
- const physical=mimeIntent(s)
+ const physical=characterIntent(s)??mimeIntent(s)
  if(physical)return physical
  const aerial=namedAerial(s)
  if(aerial)return airOptions(aerial,s).intent
@@ -133,7 +135,7 @@ function handTarget(rows,s){
    if(['left','right','both','shieldLeft','shieldRight'].includes(row.signal1))return [i]
   }else if(row.plan==='brace'&&!air.test(s))return [i]
   else if(!guard.test(body)&&!air.test(s)&&!high.test(body)&&
-   row.plan.split('.').some(k=>['wave','bonk','approach','reach','release'].includes(k))&&(!flip||row.hand1!=='both'))return [i]
+   row.plan.split('.').some(k=>['wave','bonk','approach','reach','release','comfort','knock','plop'].includes(k))&&(!flip||row.hand1!=='both'))return [i]
   return []
  })
  if(ids.length===0&&side.test(s)&&rows.length===1)return
@@ -165,7 +167,7 @@ export function editScenes(text,current,consult,adjust,resolve){
    const tail=s.slice(cut)
    if(!/^(?:だけ|の場面|の動き|を|は|の(?:前|後|あと)に)/.test(tail))continue
    const label=s.slice(0,cut).replace(/^の/,'')
-   const id=action(label)??mimeAliases.find(([k,p])=>p.test(label)&&rows.some(row=>row.plan===k))?.[0]
+   const id=action(label)??[...mimeAliases,...characterAliases].find(([k,p])=>p.test(label)&&rows.some(row=>row.plan===k))?.[0]
    if(!id)continue
    const hits=rows.flatMap((r,i)=>(at===null||at===i)&&r.plan.split('.').includes(id)?[i]:[])
    if(hits.length!==1)return error('場面を1つに絞れません。「2場面目」のように番号で指定してください。')

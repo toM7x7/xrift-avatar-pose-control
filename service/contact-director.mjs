@@ -115,17 +115,8 @@ export function directContact(text,setupOnly){
  if(!airborne.test(s)&&/頭.{0,7}(?:当たら|ぶつから|打た)[なず]/.test(s)&&/お辞儀|おじぎ|会釈/.test(s)){
   return simple({motion:'routine',plan:'bow'})
  }
- // Only the other actor bumped their head. The performer's part is
- // the response. Keep both hands available when offering support.
- if(!negation.test(s)&&/(?:[打う]った|ぶつけた|[当あ]たった|強打した).{1,16}(?:を|に)(?:そっと|優しく|やさしく)?(?:慰め|なぐさめ|駆け寄|かけよ|助け|声を|大丈夫|手を差し伸べ)/.test(s)){
-  return simple({motion:'routine',plan:'reach.tilt-nod',hand1:/左手/.test(s)?'left':/右手/.test(s)?'right':'both',size1:'soft',rate1:'slow'})
- }
  const nearby=observer(s)
  if(nearby)return nearby
- // An object being knocked is not the performer's head.
- if(!negation.test(s)&&!body.test(s)&&/(?:ドア|扉|壁|窓|テーブル)(?:を|に)(?:コンコン(?:と)?|軽く|そっと)?(?:ノック|拳で叩|手で叩)/.test(s)){
-  return simple({motion:'routine',plan:'reach-reach-tilt',size1:'soft',size2:'soft',rate1:'fast',rate2:'fast',...(/左/.test(s)&&{hand1:'left',hand2:'left'})})
- }
  const reading=incidental(s)
  if(!reading)return
  const {hand}=reading

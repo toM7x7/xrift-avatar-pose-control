@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import {mkdirSync,readFileSync} from 'node:fs'
 import {chromium} from 'playwright'
+import {reviewCharacterUI} from './review-character-ui.mjs'
 import {reviewContactUI} from './review-contact-ui.mjs'
 import {reviewMimeUI} from './review-mime-ui.mjs'
 import {preview} from 'vite'
@@ -98,6 +99,13 @@ try{
     assert.ok(box.y+box.height<=page.viewportSize().height,'first generation control is off-screen')
    }
    await shot('start')
+   if(process.env.MIME_ONLY!=='1'&&process.env.CONTACT_ONLY!=='1'){
+    await reviewCharacterUI({page,q,press,click,shot,generate,match,consult,hash,download})
+    if(process.env.CHARACTER_ONLY==='1'){
+     console.log(width,'character ok',reads.length,screens)
+     continue
+    }
+   }
    if(process.env.MIME_ONLY!=='1'){
     await reviewContactUI({page,q,press,click,shot,generate,match,consult,hash,download})
     if(process.env.CONTACT_ONLY==='1'){
@@ -245,6 +253,8 @@ try{
     await shot(group+'-samples')
     await click(visible.filter({hasText:title}))
    }
+   await examples('character',10,'おそるおそる')
+   await match({plan:'knock-bow',hand1:'left',beats1:'2'})
    await examples('ending',15,'間一髪')
    await match({plan:'boost',impact1:'avoid'})
    await examples('ending',15,'着地後に直撃')

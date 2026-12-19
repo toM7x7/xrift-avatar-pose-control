@@ -49,7 +49,7 @@ export function preview($){
   fit?.apply(on)
   $('body-fit').hidden=!fit
   const parts=fit?.parts
-  const focus=parts?['feet','wall','temple','flip'].filter(k=>parts.has(k)).map(k=>({feet:'足元',wall:'壁に触れる手',temple:'頭に当てる手',flip:'宙返り'}[k])).join('と'):'宙返り'
+  const focus=parts?['feet','wall','temple','flip'].filter(k=>parts.has(k)).map(k=>({feet:'足元',wall:'壁に触れる手',temple:'頭や耳に寄せる手',flip:'宙返り'}[k])).join('と'):'宙返り'
   $('fit-name').textContent=parts?focus+'を補正':'このVRMの体型に宙返りを合わせる'
   $('fit-info').textContent=parts?(on?
    'この体型に合わせた動きを再生・保存します。他の体型には標準版をお使いください。':

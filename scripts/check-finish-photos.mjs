@@ -5,11 +5,14 @@ import {verifyPhotos} from './air-photos.mjs'
 import {bakeVrma} from '../src/authoring/bake-vrma.mjs'
 import {perform} from '../src/authoring/perform.mjs'
 
+if(process.argv.includes('--teacher'))globalThis.__AIR_TEACHERS__=true
 const tag=process.argv[2]
 assert.match(tag??'',/^[a-z0-9_-]+$/i)
 const dir='artifacts/director-photos/'+tag+'/'
 const manifest=JSON.parse(read(dir+'manifest.json','utf8'))
-const shots=process.argv[3]==='contact'?(await import('./contact-gallery.mjs')).contactShots():
+const type=process.argv[3]
+const shots=type==='landings'?(await import('./landing-gallery.mjs')).landingShots():type==='fall'?(await import('./landing-gallery.mjs')).reactionLandings(process.argv.includes('--soft')):['character','plop','knock','worry','refuse','comfort'].includes(type)?(await import('./character-gallery.mjs')).characterShots(type==='character'?null:type):
+ type==='contact'?(await import('./contact-gallery.mjs')).contactShots():
  ['duck','bump'].includes(process.argv[3])?(await import('./bump-gallery.mjs')).bumpShots(process.argv[3]==='duck'):process.argv[3]==='mime'?(await import('./mime-gallery.mjs')).mimeShots():process.argv[3]==='links'?(await import('./link-gallery.mjs')).linkShots():finishShots()
 assert.equal(manifest.length,shots.length)
 let images=0,maxDelta=0

@@ -9,7 +9,7 @@ const loader=new GLTFLoader().register(p=>new VRMAnimationLoaderPlugin(p))
 const names=['hips','head','leftHand','rightHand','leftLowerLeg','rightLowerLeg',
  'leftFoot','rightFoot','leftToes','rightToes']
 const angle=180/Math.PI
-export async function readAir(bytes){
+export async function readAir(bytes,{gestures=false}={}){
  const gltf=await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')
  const animation=gltf.userData.vrmAnimations[0]
  const actor=robot(),mixer=new AnimationMixer(actor.scene)
@@ -19,6 +19,7 @@ export async function readAir(bytes){
  const roots=['left','right'].map(side=>actor.humanoid.getRawBoneNode(side+'UpperLeg'))
  const forearms=['left','right'].map(side=>actor.humanoid.getRawBoneNode(side+'LowerArm'))
  const bones=names.map(k=>actor.humanoid.getRawBoneNode(k))
+ const fists=gestures?['left','right'].map(s=>['IndexIntermediate','MiddleIntermediate','RingIntermediate','LittleIntermediate'].map(k=>actor.humanoid.getRawBoneNode(s+k))):null
  let seam=0,maxStep=0
  for(const track of clip.tracks){
   const {values,times}=track
@@ -63,7 +64,13 @@ export async function readAir(bytes){
   if(airborne)intervals.at(-1)[1]=i
   const thighs=roots.map(b=>b.getWorldPosition(new Vector3()))
   const elbows=forearms.map(b=>b.getWorldPosition(new Vector3()))
-  frames.push({xyz,elbows,thighs,airborne,clearance,yaw,pitch})
+  const frame={xyz,elbows,thighs,airborne,clearance,yaw,pitch}
+  if(gestures){
+   frame.face=new Vector3(0,0,1).applyQuaternion(bones[1].getWorldQuaternion(new Quaternion()))
+   frame.palms=bones.slice(2,4).map(b=>new Vector3(0,-1,0).applyQuaternion(b.getWorldQuaternion(new Quaternion())))
+   frame.knuckles=fists.map(group=>Math.max(...group.map(b=>b.getWorldPosition(new Vector3()).z)))
+  }
+  frames.push(frame)
  }
  const footPeaks=intervals.map(([a,b])=>Math.max(...frames.slice(a,b+1).map(f=>f.clearance)))
  const hips=frames.map(f=>f.xyz[0].y)

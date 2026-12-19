@@ -1,5 +1,5 @@
-import {hasMime,mimeMoves} from '../src/authoring/mime.mjs'
-import {routineText} from '../src/authoring/routine.mjs'
+import {hasMime} from '../src/authoring/mime.mjs'
+import {playScenes,step} from './play-scenes.mjs'
 import {groundedResponse} from './air-context.mjs'
 import {mimeContext} from './mime-features.mjs'
 import {mimeSettings} from './mime-controls.mjs'
@@ -17,28 +17,7 @@ const ideas={
  wall:[['首を傾げて、頭をかく','tilt','scratch'],['押し切って万歳','dip','cheer']],
  flutter:[['飛ぶ気満々、そして落胆','proud','sad'],['膝を曲げてから試し、照れ笑い','dip','scratch']]
 }
-const step=plan=>({motion:'routine',plan,...(plan==='dip'?{beats1:'1'}:{})})
-function play(rows){
- const first=joinScenes(rows),note=routineText(first)
- const takes=[{intent:first,label:'そのまま',title:note,note}]
- const at=rows.findIndex(row=>mimeMoves.includes(row.plan))
- for(const [caption,before,after] of ideas[rows[at].plan]){
-  if(rows.length===6)break
-  const choices=rows.length===1?[[step(before),rows[0],step(after)]]:[
-    ...(at<rows.length-1?[rows.toSpliced(at+1,0,step(after))]:[]),rows.toSpliced(at,0,step(before))]
-  for(const beats of choices){
-   if(beats.some((beat,i)=>beats[i-1]?.plan===beat.plan))continue
-   const intent=joinScenes(beats)
-   if(takes.some(t=>t.intent.plan===intent.plan))continue
-   const title=routineText(intent)
-   const extra=beats[at]===rows[at]?after:before
-   const label=rows.length===1?caption:routineText(step(extra))+'を挟む'
-   takes.push({label,intent,title,note:title})
-   break
-  }
- }
- return {intent:first,source:'suggestion',directed:true,note,takes,selected:0}
-}
+const play=rows=>playScenes(rows,ideas)
 const handoff=/(?:てから|でから|からの|のあと(?:で|に)?|の後(?:で|に)?|(?<=[しっいげけめん])[ただ]後(?:で|に)?|(?:し|っ|い|げ|け|め|ん)[ただ]あと(?:で|に)?|それから|その後|そのあと|最後[はに]|次[はに]|続いて|[⇒→、。,])+/g
 const joined=/(?<=避け|よけ|かわし|かがん|防い|押し|羽ばたい|ガードし|回避し|ジャンプし|手を振っ|一礼し)[てで](?!から|も|い[るた]|み[るてた]|ほし)(?=.{2})/g
 const plainEvent=/^(?:拍手喝采|大歓声|誰も|周りが|会場が|客席が|みんなが|観客が|仲間が|相手が|友達が|失敗|怒られ|誰かが)/

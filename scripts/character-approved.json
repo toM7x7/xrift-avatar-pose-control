@@ -1,0 +1,145 @@
+[
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "plop",
+      "hand1": "right"
+    },
+    "digest": "c78a34a30d5678a8fe93c030846311e9dee5983c21b90ca940509112e8bb68b7"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "plop",
+      "rate1": "fast",
+      "size1": "strong",
+      "hand1": "left"
+    },
+    "digest": "a5d1d947f6472f6c43ba0d475b702ee0d3665bd09a65403cca9d2955dc051ffe"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "plop",
+      "rate1": "slow",
+      "size1": "soft",
+      "hand1": "right"
+    },
+    "digest": "604623d065dce9f12be677cae160ab5aeed0df2969d716d09cc460d9a1174ec1"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "knock",
+      "hand1": "right",
+      "beats1": "2"
+    },
+    "digest": "1c4d5590a5de8260e5d90d9945493b84025ab24d579def1169978ac28cda3c93"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "knock",
+      "rate1": "fast",
+      "size1": "strong",
+      "hand1": "left",
+      "beats1": "3"
+    },
+    "digest": "2032fcc932b1e811e0e6aa66ea06bfe1778d52707930f4e015159961c1b0afa4"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "knock",
+      "rate1": "slow",
+      "size1": "soft",
+      "hand1": "right",
+      "beats1": "1"
+    },
+    "digest": "87ce0eb7e8a09015a4906654d57e410f108a0ee37aa40d64b64ce08e068b4034"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "comfort",
+      "hand1": "right"
+    },
+    "digest": "8c955de401fcf5c9cadd3d2d8bb0efb0f4ac5c3b761d44053e9faa087b975f47"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "comfort",
+      "rate1": "fast",
+      "size1": "strong",
+      "hand1": "left"
+    },
+    "digest": "33aebd58f77625b96e2581aae315c17e2b103b7cbf189c2b26e68a59adc2a73a"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "comfort",
+      "rate1": "slow",
+      "size1": "soft",
+      "hand1": "right"
+    },
+    "digest": "0a09658067039cce962697d0c6354704f110258ac7fd4693f5ea9b0cf09a1319"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "refuse",
+      "look1": "right",
+      "beats1": "2"
+    },
+    "digest": "a02b8fb81275045708e9a57efaead289c134be792317c10bb037e0ef0782f6bc"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "refuse",
+      "rate1": "fast",
+      "size1": "strong",
+      "look1": "left",
+      "beats1": "3"
+    },
+    "digest": "05792e3f7219a3b799062c3dfca1cff9a2d08f640bfdb16748ae66586cdbb828"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "refuse",
+      "rate1": "slow",
+      "size1": "soft",
+      "look1": "right",
+      "beats1": "1"
+    },
+    "digest": "9964eb604ddccdb568081259d98e89653ffbaad9b27ad7e8cc626d82710b71fa"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "worry"
+    },
+    "digest": "b87f42b00e737010b0b5b3465fe1679b6e0cdcf2fc16d11050928b223f31e8c8"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "worry",
+      "rate1": "fast",
+      "size1": "strong"
+    },
+    "digest": "e96fb277fdc9a4fe1fee03aca8208b57c263d54b948d63fddb99156e58671fd8"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "worry",
+      "rate1": "slow",
+      "size1": "soft"
+    },
+    "digest": "28edef7e6306a6e56275eb9b9d36c154f2219235898bf041615b37abe75a78e5"
+  }
+]

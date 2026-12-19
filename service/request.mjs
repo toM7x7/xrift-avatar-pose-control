@@ -1,4 +1,5 @@
 import {bodySides,sidedGreeting} from './side-words.mjs'
+import {directCharacter} from './character-director.mjs'
 import {directContact} from './contact-director.mjs'
 import {directMime} from './mime-director.mjs'
 import {directAir} from './air-director.mjs'
@@ -57,7 +58,7 @@ function isInformationRequest(value){
   /((?:役|気分|つもり|中身|なりき|自分|私|僕|俺|ぼく|わたし).{0,22}(?:だったら|なら|としたら|になったら))どうやって(?=.{1,16}かな[?。]*$)/,'$1')
  if(/(?:どういう|どんな)(?:原理|法則|条件|仕組み|構造)|(?:条件|原理|仕組み|規則|ルール|違い|意味)(?:って|は|とは)(?:何|なに|なん|どんな|どう)|(?:漢字|カタカナ|ひらがな|ローマ字|平仮名|片仮名)(?:表記)?に(?:直|変[え換]|書き換|し[てた]|する)/.test(text))return true
  return /(?:という|って)?(?:言葉|動き|単語)の解説|(?:箇条書き|図解|翻訳|説明文|記事(?:を|に)して)|(?:は|と|って)?どう違(?:い|う|って)|(?:って|は|が)どう(?:いう(?:仕組み|構造)|なって|なっ(?:た|てい))|(?:選び|使い|調べ|作り|読み|書き|遊び|使い)方(?:を|について)?(?:説明|解説|教え|知り|調べ)|(?:語|文|英訳|日本語)に(?:直|訳)|訳して|何の(?:略|こと)|略称|何という意味|(?:とは|って何)[?。]*$|例文|類義語|同義語|保存.*ボタン|読み込み.*(?:なぜ|どうして)|どうやって|どう(?:や[るれり]|するの|動[かき]す)(?:んだ|んです|んでしょう|の|んだろう)?(?:か|かな)?[?。!]*$|どこにある|なぜ[?。]*$/.test(text)||/(?:どんな|どういう)(?:意味|違い)|(?:違い|意味|理由)(?:が|を)?知りたい|どう(?:すれ|作れ|書け|やれ)ば(?:いい|良い|よい)/.test(text)||
-  /(?:どう|なんて|何と|なんと)(?:読[むみ]|発音|書[くき])/.test(text)||/(?:仕組み|原理|構造|条件|仕方|やり方|方法|手順|意味|由来|読み方|読み仮名|読みがな|発音|表記|英語|和訳|使い方|コツ)(?:を|が|は|って|について)?(?:[^。!?]{0,14}(?:教えて|知りたい|解説|説明|調べ|書[いく]|表示)|[?。!]*$)/.test(text)||
+  /(?:どう|なんて|何と|なんと)(?:読[むみ]|発音|書[くき])/.test(text)||/(?:仕組み|原理|構造|条件|仕方|やり方|方法|手順|意味|由来|読み方|読み仮名|読みがな|発音|表記|英語|和訳|使い方|(?<!コツ)コツ)(?:を|が|は|って|について)?(?:[^。!?]{0,14}(?:教えて|知りたい|解説|説明|調べ|書[いく]|表示)|[?。!]*$)/.test(text)||
   /(?:ファイル(?:名)?|拡張子|リンク|URL|データ|コード|歌詞|曲名|料金|価格|日時|日程|公開日|発売日|人数|件数|回数)(?:を|の|は|って|が|について).{0,16}(?:教えて|知りたい|調べ|一覧|保存|表示|出力|変更|確認|数え|いくら|いつ|何|どこ|どれ|[?]$)/i.test(text)||
   /(?:人|回数|個数|数)を数えて[。!]*$|(?:に|へ)(?:訳して|翻訳して)[。!]*$/.test(text)
 }
@@ -80,7 +81,7 @@ function stageSubject(text){
   .replace(/(?:稲[妻光]|電撃|電気|雷撃|雷光)(?=を(?:飛ば[すし]|撃[つちっ]|放[つちっ]|発射)(?!され))/, 'ビーム')
 }
 // Preserve canonical names in an imported link, including pace.
-const titles=new Set([...Object.values(learnedNames),...Object.values(dynamicNames),...Object.values(socialNames)])
+const titles=new Set([...Object.values(learnedNames),...Object.values(dynamicNames),...Object.values(socialNames)].map(s=>s.normalize('NFKC')))
 export function readRequest(text,current,learner){
  const original=text.normalize('NFKC').trim()
  const value=original.length<=80?bodySides(original):original
@@ -100,6 +101,8 @@ export function readRequest(text,current,learner){
 }
 function planPerformance(value,scene,current,learner,enabled){
  if(enabled){
+  const everyday=directCharacter(scene)
+  if(everyday)return everyday
   const contact=directContact(scene,part=>directAir(part,{setupOnly:true}))
   if(contact)return contact
   const physical=directMime(scene)

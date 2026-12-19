@@ -4,7 +4,7 @@ import {AnimationMixer,LoopOnce,Quaternion,Vector3} from 'three'
 import {mimeMoves} from '../src/authoring/mime.mjs'
 import {makeRoutine} from '../src/authoring/routine.mjs'
 import {denseVrmaCopy} from './dense-vrma.mjs'
-import {fitTemple,temple} from './temple-fit.mjs'
+import {fitTemple,temple,characterTemples} from './temple-fit.mjs'
 import {fitFlips} from './flip-fit.mjs'
 
 const pos=n=>n.getWorldPosition(new Vector3())
@@ -121,7 +121,7 @@ function align(pair,step,mixer,action,balance){
 }
 
 function fitContacts(vrm,profile,clip,intent,bytes){
- const has=id=>mimeMoves.includes(id)
+ const has=id=>mimeMoves.includes(id)||['knock','comfort','refuse','worry'].includes(id)
  if(intent?.motion!=='routine')return
  const hasTap=profile&&(intent.plan.split('-').includes('bonk')||
   Object.entries(intent).some(([k,v])=>k.startsWith('impact')&&v!=='avoid'))
@@ -140,10 +140,13 @@ function fitContacts(vrm,profile,clip,intent,bytes){
   for(const step of idle.routine){
    const incident=hasTap&&temple(step)
    if(!incident&&!has(step.row[0]))continue
-   for(const part of incident?['temple']:step.row[0]==='wall'?['feet','wall']:['feet']){
-    const pair=incident?null:['left','right'].map(s=>chain(vrm,clip,s,part))
-    let alignment=incident?
-     fitTemple(profile,chain(vrm,clip,incident.side,'wall'),incident,mixer,action,match):
+   const jobs=incident?[incident]:['feet',...characterTemples(step)]
+   if(step.row[0]==='wall')jobs.push('wall')
+   for(const target of jobs){
+    const part=typeof target==='string'?target:'temple'
+    const pair=part==='temple'?null:['left','right'].map(s=>chain(vrm,clip,s,part))
+    let alignment=part==='temple'?
+     fitTemple(profile,chain(vrm,clip,target.side,'wall'),target,mixer,action,match):
      align(pair,step,mixer,action)
     if(!alignment&&step.row[0]==='dodge'){
      const balance=recenter(vrm,clip)

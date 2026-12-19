@@ -1,6 +1,7 @@
 import {bodySides} from './side-words.mjs'
 import {changeContact,contactReplies} from './contact-controls.mjs'
 import {routineText} from '../src/authoring/routine.mjs'
+import {changeCharacter} from './character-controls.mjs'
 import {changeMime} from './mime-controls.mjs'
 import {changeEnding} from './air-story.mjs'
 import {changeReaction} from './reaction-language.mjs'
@@ -164,7 +165,7 @@ export function revise(text,current,resolve){
 }
 
 function adjustControls(part,current){
- const physical=changeMime(part,current)
+ const physical=changeCharacter(part,current)??changeMime(part,current)
  if(physical)return physical
  const reaction=changeReaction(part,current)
  if(reaction)return reaction

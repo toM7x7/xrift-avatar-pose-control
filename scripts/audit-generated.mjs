@@ -7,6 +7,8 @@ import {readRequest} from '../service/request.mjs'
 import {perform} from '../src/authoring/perform.mjs'
 import {bakeVrma} from '../src/authoring/bake-vrma.mjs'
 import {contactScene,checkBump} from './bump-metrics.mjs'
+import {characterMoves,hasCharacter} from '../src/authoring/character-actions.mjs'
+import {checkCharacter,characterMeasures} from './character-metrics.mjs'
 import {readAir,checkSignal} from './aerial-metrics.mjs'
 import {encodeDraft,decodeDraft,describe} from '../service/draft.mjs'
 
@@ -59,7 +61,7 @@ async function inspect({intent,uses}){
   for(const b of bodies)for(const v of b.verdicts)if(['fail','warn'].includes(v.status))issues.push(v)
   const bytes=bakeVrma(clip)
   const digest=createHash('sha256').update(bytes).digest('hex')
-  const {frames,traits}=await readAir(bytes)
+  const {frames,traits}=await readAir(bytes,{gestures:hasCharacter(intent.plan)})
   const {maxStep,seam,minHead,minHands,yaw,pitch}=traits
   const slide=Math.max(...bodies.map(b=>b.maxSlide))
   const speed=Math.max(...bodies.map(b=>b.maxSpeed.value))
@@ -71,6 +73,11 @@ async function inspect({intent,uses}){
     const contact=contactScene(frames,clip.idle.routine,idx)
     checkBump(contact)
     ;(result.contacts??=[]).push({scene:idx+1,...contact})
+   }
+   if(characterMoves.includes(step.row[0])){
+    const measured=characterMeasures(frames,step)
+    checkCharacter(step,measured)
+    ;(result.characters??=[]).push({scene:idx+1,...measured})
    }
    if(!step.air)continue
    const {air,start,row}=step

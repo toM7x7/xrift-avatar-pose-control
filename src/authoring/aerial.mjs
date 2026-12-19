@@ -217,6 +217,19 @@ function ground(id,t,prev,next,air){
  }
 }
 
+
+// Retain the shock absorber through the first ground compression.
+// Start the sitting reaction there, without returning to standing.
+export function seatedLanding(step){
+ if(!step.air||step.air.impact)return
+ const {air,row:[id],length,peak}=step
+ const last=air.segments.at(-1)
+ const stretch=air.landing==='soft'?1.25:1
+ const at=clock(last.end+(id==='levitate'?.29:.217)*air.scale*stretch)
+ const pose=ground(id,at,last,undefined,air)
+ return {at,peak:length*peak/at,pose}
+}
+
 // Keep one resolved take-off frame per body and score. This works even
 // when the first requested sample is halfway through a flip (random seek).
 const takeoffs=new WeakMap()
@@ -241,7 +254,9 @@ export function sampleAerial(frame,info,step,time){
   const pitch=id==='flip'?360*air.flip*orbit(u,.33):0
   const tau=.032
   const dt=Math.min(tau,Math.min(u,1-u)*seg.duration)
-  stretch=extensionSpeed(id,seg,u<.5)*dt*(1-dt/(2*tau))
+  // Resolve exact midpoints identically even if reducing absolute time
+  // modulo a longer loop introduced a sub-picosecond rounding error.
+  stretch=extensionSpeed(id,seg,u<.5-1e-10)*dt*(1-dt/(2*tau))
   const flight={rise:path(id,u,seg),yaw,pitch,launch:cache.get(id)}
   // A raised arm shifts the centre of mass relative to the soles.
   // Measure both contact keys for each body. A shared take-off key

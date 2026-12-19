@@ -1,6 +1,7 @@
 import {impactHand} from '../src/authoring/bump-link.mjs'
 import {actions,validateRoutine,routineFields} from '../src/authoring/routine.mjs'
 import {aerialMoves} from '../src/authoring/aerial.mjs'
+import {characterMoves} from '../src/authoring/character-actions.mjs'
 import {mimeMoves} from '../src/authoring/mime.mjs'
 import {reactionMoves} from '../src/authoring/reactions.mjs'
 
@@ -8,7 +9,8 @@ const groups=[
  ['基本',['stomp','jump','collapse','lie','dogeza','wild','wave','bow','cheer','turn']],
  ['空中',aerialMoves],
  ['反応',reactionMoves],
- ['地上の演技',mimeMoves]
+ ['地上の演技',mimeMoves],
+ ['日常の演技',characterMoves]
 ]
 export const palette=groups.flatMap(([,ids])=>ids)
 export function arrange(intent,indices){

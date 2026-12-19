@@ -30,6 +30,28 @@ export function temple(step){
  return {side,start,length,weight}
 }
 
+// Listen on the knocking side. Hold both temples while stooping. Delay
+// the ear correction until after the hand has left the door.
+export function characterTemples(step){
+ const [id]=step.row
+ const {start,length,beats:n}=step
+ if(id==='knock'){
+  const weight=t=>{
+   const left=(1-(t-start)/length)*(2.4+.44*n)
+   return ramp((1.53-left)/.57)*ramp((left-.233)/.595)
+  }
+  return [{side:step.hand,start,length,weight,listen:true}]
+ }
+ if(id==='worry'){
+  const weight=t=>{
+   const u=(t-start)/length
+   return ramp((u-.159)/.196)*ramp((.978-u)/.225)
+  }
+  return ['left','right'].map(side=>({side,start,length,weight,hold:true}))
+ }
+ return []
+}
+
 // Smooth the relative rotation in a symmetric window so a fast change
 // of elbow direction does not introduce a snap. Near the boundaries
 // pad with identity. Leave a real pole flip uncorrected.
@@ -52,6 +74,9 @@ export function fitTemple(profile,arm,incident,mixer,action,solve){
  const reach=p(a).distanceTo(p(b))+p(b).distanceTo(p(c))
  if(!(cap>.82*reach&&cap<2.5*reach))return
  const outward=sign*(side==='left'?1:-1)
+ // With very short arms, use some of the remaining reach to go up
+ // the side of the head. Keep both wrists at the same height.
+ const short=incident.hold?ramp((cap/reach-1.32)/.37):0
  const changes=[]
  const offsets=nodes.map(()=>new Map())
  const first=Math.round(start*60)+1,last=Math.round((start+length)*60)-1
@@ -62,9 +87,11 @@ export function fitTemple(profile,arm,incident,mixer,action,solve){
   action.time=i/60;mixer.update(0)
   const wrist=p(c),shoulder=p(a)
   const t=head.worldToLocal(wrist.clone()).divideScalar(cap)
-  t.set(outward*.61,.139+.186*t.y,sign*.281+.12*t.z).multiplyScalar(cap)
+  if(incident.listen)t.set(outward*.625,.098+.11*t.y,sign*.04+.16*t.z).multiplyScalar(cap)
+  else t.set(outward*(.61+.01*short),.139+.079*short+(.186-.106*short)*t.y,
+   sign*(.281-.101*short)+(.12+.01*short)*t.z).multiplyScalar(cap)
   head.localToWorld(t)
-  t.sub(shoulder).clampLength(reach*.29,reach*.86).add(shoulder)
+  t.sub(shoulder).clampLength(reach*.29,reach*(.86+.05*short)).add(shoulder)
   const target=wrist.clone().lerp(t,w)
   peak=Math.max(peak,target.distanceTo(wrist))
   const corrected=solve(nodes,target)

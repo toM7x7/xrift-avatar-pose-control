@@ -201,13 +201,18 @@ function authoredPose(rig,pose,options={}){
    f.heel+=(instep*DEG-lower-f.heel)*weight
    f.lift=Math.max(0,f.ankle.y-groundY-info.ankleHeight*scale)
   }
+  // When sitting, the knees still point up as the ankles pass hip
+  // height. Lift the toes only on a freely swinging foot.
+  const seated=clamp(finite(pose.legs?.seated),0,1)
+  if(seated&&f.lift)f.heel-=seated*clamp(finite(pose.feet[side].toeLift),0,60)*DEG
   const dir=f.ankle.clone().sub(hip),dist=dir.length(),dc=clamp(dist,Math.abs(L1-L2)+1e-4,(L1+L2)*(1-1e-4));dir.normalize()
   const along=(L1*L1+dc*dc-L2*L2)/(2*dc),h=Math.sqrt(Math.max(0,L1*L1-along*along))
   // Knee tracks the toes (plus a little outward), never caves inward.
   const hint=f.forward.clone().applyAxisAngle(UP,sign*kneeOut*DEG)
   // When the leg passes horizontal, projecting a horizontal pole
   // forward would reverse the bend. Follow the sagittal plane instead.
-  if(weight)hint.lerp(new Vector3().crossVectors(dir,f.lateral).normalize(),weight)
+  const up=Math.max(weight,seated)
+  if(up)hint.lerp(new Vector3().crossVectors(dir,f.lateral).normalize(),up)
   const o=hint.addScaledVector(dir,-hint.dot(dir));if(o.lengthSq()<1e-10)o.copy(bodyDir(new Vector3(0,0,1)));o.normalize()
   const knee=hip.clone().addScaledVector(dir,along).addScaledVector(o,h),ankle=hip.clone().addScaledVector(dir,dc)
   const thighFrame=frameYZ(knee.clone().sub(hip),o)
@@ -221,7 +226,7 @@ function authoredPose(rig,pose,options={}){
   const fy=new Vector3(0,1,0).applyQuaternion(footQ),fz=new Vector3(0,0,1).applyQuaternion(footQ),fx=new Vector3(1,0,0).applyQuaternion(footQ)
   const kneeFlex=Math.PI-Math.acos(clamp(hip.clone().sub(knee).normalize().dot(ankle.clone().sub(knee).normalize()),-1,1))
   // Above the hip compare the plane of flexion with the foot yaw.
-  const plane=weight?new Vector3().crossVectors(UP,new Vector3().crossVectors(dir,o)):o
+  const plane=up?new Vector3().crossVectors(UP,new Vector3().crossVectors(dir,o)):o
   const valgus=signedAngle(f.forward.clone().setY(0),plane.clone().setY(0),UP)*-sign
   legMetrics[side]={kneeFlexDeg:kneeFlex/DEG,ankleDorsiflexionDeg:Math.atan2(shinUp.dot(fz),shinUp.dot(fy))/DEG,ankleLateralLeanDeg:Math.atan2(shinUp.dot(fx)*sign,shinUp.dot(fy))/DEG,kneeInwardDeg:valgus/DEG,footReachErrorMm:point(foot).distanceTo(f.ankle)*1000,heelLiftDeg:f.heel/DEG,liftMm:f.lift*1000}
  }
@@ -240,6 +245,15 @@ function authoredPose(rig,pose,options={}){
    // pointMix (between keys with different contact points) blends the point offsets.
    const pt=t.pointMix?Object.entries(t.pointMix).reduce((acc,[name,w])=>hand.points[name]?acc.addScaledVector(hand.points[name],w):acc,new Vector3()):hand.points[t.point]??new Vector3()
    const at=body(v3(t.position))
+   // The temple moves relative to the chest when the gaze changes.
+   // Express fingertip or wrist targets in the already posed head frame.
+   if(t.atHead&&b.head&&headMode==='body'){
+    const {offset,orientation,mix}=t.atHead
+    const u=clamp(finite(mix),0,1)
+    const face=anatomicalWorld(rig,b.head)
+    at.lerp(v3(offset).multiplyScalar(k).applyQuaternion(face).add(point(b.head)),u)
+    if(orientation)q.slerp(face.multiply(new Quaternion(...orientation).normalize()),u)
+   }
    target={wrist:at.clone().sub(pt.clone().multiplyScalar(scale).applyQuaternion(q)),hand:q,point:at}
   }
   if(target)handTargets[side]=target

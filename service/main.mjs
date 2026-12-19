@@ -3,6 +3,7 @@ import {progressPanel} from './progress-panel.mjs'
 import {resolveBeat} from './imagination.mjs'
 import {endingReply} from './air-story.mjs'
 import {reactionNames} from '../src/authoring/reactions.mjs'
+import {characterExamples} from './character-examples.mjs'
 import {mimeExamples} from './mime-examples.mjs'
 import {airExamples,endingExamples} from './air-examples.mjs'
 import {aerialNames} from '../src/authoring/aerial.mjs'
@@ -370,7 +371,8 @@ function ready(){
  const warning=generated.intent.motion==='walk'?'　移動用の試作です。2 m/s固定では体格により足が滑ります。':''
  const issues=generated.intent.plan?.includes('lie')?'　仰向けは試作です。髪や衣装、尻尾の床への沈みを横から確認してください。':['A61','A62','A63'].includes(generated.intent.motion)?'　膝をついた姿勢で始まります。横から靴と服の沈みを確認してください。':generated.intent.motion==='dogeza'?'　膝の深い曲げに注意。体型によって手や腹が床に沈みます。':
   generated.issues.length?'　注意 '+generated.issues.join('、'):''
- status('自作骨格3サイズで検査 ・ '+Number(generated.seconds.toFixed(2))+'秒 / 1周期'+issues+warning)
+ status('自作骨格3サイズで検査 ・ '+Number(generated.seconds.toFixed(2))+'秒 / 1周期'+issues+warning+
+  (generated.intent.plan?.split('-').includes('plop')?'　座ったときに裾や尻尾が床に沈まないか、横から確認してください。':''))
 }
 function renderConsult(){
  const replies=$('changes')
@@ -545,7 +547,7 @@ for(const [motion,name] of Object.entries({
  $('samples').append(b)
 }
 const examples=new Set()
-for(const [group,rows] of [['air',airExamples],['mime',mimeExamples],['ending',endingExamples]])for(const [label,text] of rows){
+for(const [group,rows] of [['air',airExamples],['mime',mimeExamples],['character',characterExamples],['ending',endingExamples]])for(const [label,text] of rows){
  const b=document.createElement('button')
  b.type='button'
  b.dataset.example=text

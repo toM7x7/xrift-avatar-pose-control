@@ -6,7 +6,7 @@ import {lerpFrame} from './clip.mjs'
 
 const sides=[['left',1],['right',-1]]
 const bow=/* @__PURE__ */ makeLearned({motion:'A61'})
-export const floorMoves=['collapse','lie','dogeza']
+export const floorMoves=['collapse','lie','dogeza','plop']
 export const activeMoves=['stomp','jump','wild']
 const clamp=x=>Math.max(0,Math.min(1,x))
 function smooth(x){
@@ -93,16 +93,28 @@ export function floorPose(f,info,step,u){
  result.legs.maxKnee=124.9
  return result
 }
-export function accent(f,info,step,u){
- const {row,beats,power:p,length}=step
+function gaitClock({length,beats,row}){
  const margin=.4*length/(.8+beats*(row.includes('jump')?1.18:1.06))
- const stride=(length-2*margin)/beats
+ return {margin,stride:(length-2*margin)/beats}
+}
+const jumpFlight=p=>Math.sqrt(8*.19*p/9.81)
+export function jumpLanding(step){
+ if(step.row.join('.')!=='jump'||step.bump)return
+ const {margin,stride}=gaitClock(step)
+ // The last compression is halfway from foot contact to the end of
+ // this stride. The remaining recovery belongs to the following fall.
+ const at=Math.round(60*(step.length-margin-(stride-jumpFlight(step.power))/4))/60
+ return {at,peak:step.peak*step.length/at}
+}
+export function accent(f,info,step,u,controls){
+ const {row,beats,power:p,length}=step
+ const {margin,stride}=gaitClock(step)
  const x=clamp((u*length-margin)/(stride*beats))*beats
  const phase=x-Math.floor(x),a=x*2*Math.PI
  const weight=smooth(Math.min(u,1-u)*length/margin)
  const explicit=row.some(k=>['wave','cheer','open','scratch','reach'].includes(k))
  if(row.includes('jump')){
-  const flight=Math.sqrt(8*.19*p/9.81)
+  const flight=jumpFlight(p)
   const dt=(phase-.5)*stride
   const lift=Math.max(0,.19*p-4.905*dt*dt)
   const near=Math.max(0,Math.abs(dt)-flight/2)/(stride/2-flight/2)
@@ -123,7 +135,8 @@ export function accent(f,info,step,u){
    f.feet[s].lift=lift
    if(explicit)continue
    const swing=16+(!step.swing||step.swing==='both'||step.swing===s?58+84*p:0)*Math.sin(Math.PI*phase)**4
-   if(!hit)arm(f,info,s,d,swing,8,23,0)
+   if(controls)controls[s]=[swing,8,23,0]
+   else if(!hit)arm(f,info,s,d,swing,8,23,0)
    else{
     const a=hit({trunk,head,hand:[swing,8,23,0]},d)
     f.torso.rot=a.trunk
