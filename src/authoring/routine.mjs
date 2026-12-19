@@ -89,6 +89,11 @@ export function routineFields(intent){
    if(id==='airspin')fields.push(field('look','回転方向',[['right','右回り'],['left','左回り']],'right'),
     field('turns','空中の回転数',[['1','1回転'],['2','2回転']],'1'))
    if(id==='flip')fields.push(field('flip','宙返りの向き',[['front','前へ'],['back','後ろへ']],'front'))
+   if(id==='glide')fields.push(field('hand','突き出す拳',[['right','右手'],['left','左手']],'right'),
+     field('spin','飛行中のロール',[['left1','左1周'],[null,'なし'],['right1','右1周']]))
+   if(id==='airdash')fields.push(field('look','飛び出す方向',[['right','右へ'],['left','左へ']],'right'))
+   if(id==='airswim')fields.push(field('beats','かく回数',[['1','1回'],['2','2回'],['3','3回']],'1'),
+     field('recoil','泳いだあと',[[null,'ゆっくり降りる'],['shrug','肩をすくめる']]))
    if(id==='airkick')fields.push(field('hand','蹴る足',[['right','右足'],['left','左足']],'right'))
    if(id==='boost')fields.push(field('hand','突き上げる手',hands.slice(0,2),'right'))
    if(id==='levitate')fields.push(field('hand','浮かす膝',[['right','右膝'],['left','左膝']],'right'),
@@ -145,6 +150,9 @@ export function routineText(intent){
     ({short:'短く',long:'長く'}[intent['hold'+j]]??'')+'浮遊'+
     (intent['spin'+j]?'・'+hoverSpin.find(([v])=>v===intent['spin'+j])[1]:'')+
     (intent['signal'+j]?'・'+signals[intent['signal'+j]]:'')
+   if(id==='glide')label[0]=(intent['hand'+j]==='left'?'左':'右')+'の拳を伸ばして水平飛行'+(intent['spin'+j]?(intent['spin'+j]==='left1'?'、左':'、右')+'へ1回ロール':'')
+   if(id==='airdash')label[0]=(intent['look'+j]==='left'?'左':'右')+'へ空中ダッシュして急停止'
+   if(id==='airswim')label[0]='無重力で'+(intent['beats'+j]??'1')+'回泳いで'+(intent['recoil'+j]?'肩をすくめる':'降りる')
    if(id==='airkick')label[0]=(hand?.[0]??'右')+'足で空中キック'
    if(id==='boost'&&hand)label[0]=hand+'を上げて二段ジャンプ'
    if(hit)label[0]+='・空中で'+pat
@@ -203,7 +211,7 @@ export function makeRoutine(intent){
   const j=i+1,start=duration,rate=intent['rate'+j],size=intent['size'+j],beats=Number(intent['beats'+j]??2)
   const impact=impactHand(intent,rows,i)
   const aerial=aerialTiming(row[0],{rate,size,beats:intent['beats'+j],turns:intent['turns'+j],flip:intent['flip'+j],
-   landing:intent['landing'+j],hand:intent['hand'+j],look:intent['look'+j],hold:intent['hold'+j],spin:intent['spin'+j],signal:intent['signal'+j],impact})
+   landing:intent['landing'+j],hand:intent['hand'+j],look:intent['look'+j],hold:intent['hold'+j],spin:intent['spin'+j],signal:intent['signal'+j],recoil:intent['recoil'+j],impact})
   if(aerial){
    duration+=aerial.length
    const step={row,start,...aerial,beats:aerial.air.segments.length}

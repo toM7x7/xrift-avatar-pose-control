@@ -1,5 +1,5 @@
 // A short-legged avatar has a much smaller translation scale than its
-// head radius suggests. Fit only a predicted floor crossing during a flip.
+// head radius suggests. Fit only a predicted floor crossing during an inversion.
 // Keep the original generation immutable and all adjustments local.
 import {AnimationMixer,Matrix4,Vector3} from 'three'
 import {denseVrmaCopy} from './dense-vrma.mjs'
@@ -30,7 +30,7 @@ const ramp=u=>{
 }
 
 export function fitFlips(vrm,profile,clip,intent,bytes){
- if(!profile||intent?.motion!=='routine'||!intent.plan.split('-').includes('flip'))return
+ if(!profile||intent?.motion!=='routine'||!intent.plan.split('-').some((id,i)=>id==='flip'||id==='glide'&&intent['spin'+(i+1)]))return
  const {height,head,hips,center,cap,rest,sign}=profile
  const track=clip.tracks.find(t=>t.name===hips.name+'.position')
  if(!track||track.times.length<2||track.values.length!==3*track.times.length)return
@@ -45,10 +45,11 @@ export function fitFlips(vrm,profile,clip,intent,bytes){
  const mixer=new AnimationMixer(vrm.scene)
  const action=mixer.clipAction(clip).play()
  action.paused=true
- const ranges=[]
+ const ranges=[],parts=new Set()
  try{
   for(const step of idle.routine){
-   if(step.row[0]!=='flip')continue
+   const rolling=step.row[0]==='glide'&&step.air.spin
+   if(step.row[0]!=='flip'&&!rolling)continue
    const seg=step.air.segments[0]
    const from=Math.round((step.start+seg.start)*60)
    const to=Math.round((step.start+seg.end)*60)
@@ -69,6 +70,15 @@ export function fitFlips(vrm,profile,clip,intent,bytes){
    let extra=0
    for(const p of points){
     const {u}=p
+    if(rolling){
+     // A roll travels along the original axis. Lift the entire body on
+     // one smooth envelope, never just a few frames below the floor.
+     const x=Math.min(1,Math.min(u,1-u)/.42)
+     p.weight=x*x*x*(10+x*(-15+6*x))
+     p.shift=new Vector3()
+     if(p.weight>.15)extra=Math.max(extra,(.065*height-p.low)/p.weight)
+     continue
+    }
     const envelope=ramp(Math.min(u,1-u)/.14)
     const arc=4*u*(1-u)
     const desired=begin.clone().lerp(end,u)
@@ -92,11 +102,12 @@ export function fitFlips(vrm,profile,clip,intent,bytes){
     }
    }
    ranges.push({from,to})
+   parts.add(rolling?'glide':'flip')
   }
  }finally{
   mixer.stopAllAction()
   mixer.uncacheRoot(vrm.scene)
  }
  if(!ranges.length)return
- return {source:bytes,bytes:out,ranges,apply(active){track.values.set(active?values:original)}}
+ return {source:bytes,bytes:out,ranges,parts:parts.has('glide')?parts:undefined,apply(active){track.values.set(active?values:original)}}
 }

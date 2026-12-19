@@ -9,6 +9,7 @@ import {perform} from '../src/authoring/perform.mjs'
 import {bakeVrma} from '../src/authoring/bake-vrma.mjs'
 import {readAir,checkAir,checkSignal} from '../scripts/aerial-metrics.mjs'
 import {hasAerial} from '../service/air-directives.mjs'
+import {directAir} from '../service/air-director.mjs'
 import {rankSignal} from '../service/hover-director.mjs'
 import {signals} from '../src/authoring/hover-signal.mjs'
 
@@ -104,7 +105,15 @@ test('the gesture model is active on implied actions and leaves explicit sides u
  ]){
   const options=rankSignal(s)
   assert.equal(options.find(x=>x.key!=='ground').key,key,s)
-  const r=readRequest(s)
+  const top=readRequest(s)
+  // An unsuccessful attempt to swim now also has a full stroke.
+  // Verify the independent hover director and its retained alternative.
+  const r=key==='flail'?directAir(s):top
+  if(key==='flail'){
+   assert.deepEqual(top.intent,{motion:'routine',plan:'airswim',recoil1:'shrug'})
+   assert.equal(top.takes.length,3)
+   assert.deepEqual(top.takes[2].intent,r.intent)
+  }
   assert.equal(r.intent.plan,'levitate',s)
   assert.equal(r.intent.signal1,value,s)
   assert.equal(new Set(r.takes.map(t=>t.intent.plan)).size,3)

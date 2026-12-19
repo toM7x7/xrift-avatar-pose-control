@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {bakeVrma} from '../src/authoring/bake-vrma.mjs'
 import {perform} from '../src/authoring/perform.mjs'
+import {glides} from './jet-metrics.mjs'
 import {readAir} from './aerial-metrics.mjs'
 import {checkCharacter,characterMeasures} from './character-metrics.mjs'
 import {landingMoves,landingIntent} from './landing-gallery.mjs'
@@ -27,11 +28,12 @@ for(const k of landingMoves)for(const v of quick?[{}]:variants)for(const beat of
  const [a,mid]=clip.idle.routine,b=clip.idle.routine.at(-1)
  if(beat)assert.equal(mid.fallTo,2)
  assert.ok(b.arrival)
- const {frames,traits}=await readAir(bakeVrma(clip),{gestures:true})
+ const {frames,traits}=await readAir(bakeVrma(clip),{gestures:true,glides:glides(clip.idle.routine)})
  checkCharacter(b,characterMeasures(frames,b))
  // Use the same Sprong take. Independent runs of the critic may prefer
  // different arm tracks when a second scene is added.
- const source=await readAir(bakeVrma(perform(single,{seed:arrangement?.seed??0}).clip))
+ const launch=perform(single,{seed:arrangement?.seed??0}).clip
+ const source=await readAir(bakeVrma(launch),{glides:glides(launch.idle.routine)})
  const touch=a.air?.segments.at(-1).end??traits.intervals.filter(s=>s[0]<cut(b.start)).at(-1)[1]/60
  const takeoff=frames.slice(0,cut(touch)+1)
  const diff=Math.max(...takeoff.map((f,i)=>Math.max(...f.xyz.map((p,j)=>p.distanceTo(source.frames[i].xyz[j])))))

@@ -3,6 +3,9 @@
 import assert from 'node:assert/strict'
 import {mkdirSync,readFileSync} from 'node:fs'
 import {chromium} from 'playwright'
+import {airExamples,endingExamples} from '../service/air-examples.mjs'
+import {characterExamples} from '../service/character-examples.mjs'
+import {reviewJetUI} from './review-jet-ui.mjs'
 import {reviewCharacterUI} from './review-character-ui.mjs'
 import {reviewContactUI} from './review-contact-ui.mjs'
 import {reviewMimeUI} from './review-mime-ui.mjs'
@@ -99,6 +102,13 @@ try{
     assert.ok(box.y+box.height<=page.viewportSize().height,'first generation control is off-screen')
    }
    await shot('start')
+   if(!['MIME','CONTACT','CHARACTER'].some(tag=>process.env[tag+'_ONLY']==='1')){
+    await reviewJetUI({page,q,press,click,shot,generate,match,consult,hash,download})
+    if(process.env.JET_ONLY==='1'){
+     console.log(width,'flight ok',reads.length,screens)
+     continue
+    }
+   }
    if(process.env.MIME_ONLY!=='1'&&process.env.CONTACT_ONLY!=='1'){
     await reviewCharacterUI({page,q,press,click,shot,generate,match,consult,hash,download})
     if(process.env.CHARACTER_ONLY==='1'){
@@ -244,24 +254,31 @@ try{
    assert.equal(hash().meet2,undefined)
    await consult('オチは自分で拍手',{plan:'airkick-clap',hand1:'left'})
    await consult('最後は指先で',{plan:'airkick-clap',hand1:'left',meet2:'tips'})
-   const examples=async(group,n,title)=>{
+   const examples=async(group,title)=>{
+    const rows={air:airExamples,ending:endingExamples,character:characterExamples}[group]
     if(!await q('more-samples').evaluate(el=>el.open))await press('more-samples summary')
     await q('sample-filter').selectOption(group)
     const visible=page.locator('#samples button:visible')
-    assert.equal(await visible.count(),n)
+    assert.deepEqual(await visible.allTextContents(),rows.map(([name])=>name))
     await q('sample-filter').scrollIntoViewIfNeeded()
     await shot(group+'-samples')
     await click(visible.filter({hasText:title}))
    }
-   await examples('character',10,'おそるおそる')
+   await examples('character','おそるおそる')
    await match({plan:'knock-bow',hand1:'left',beats1:'2'})
-   await examples('ending',15,'間一髪')
+   await examples('ending','間一髪')
    await match({plan:'boost',impact1:'avoid'})
-   await examples('ending',15,'着地後に直撃')
+   await examples('ending','着地後に直撃')
    await match({plan:'boost-shock-bonk',impact1:null})
-   await examples('ending',15,'自画自賛')
+   await examples('ending','自画自賛')
    await match({plan:'airkick-clap-proud',meet2:'tips'})
-   await examples('air',19,'浮遊しながら回る')
+   await examples('air','空でひとひねり')
+   await match({plan:'glide',hand1:'left',spin1:'right1'})
+   await examples('air','進んでない！')
+   await match({plan:'airswim',beats1:'2',recoil1:'shrug'})
+   await examples('air','勢い余って尻もち')
+   await match({plan:'airdash-plop',look1:'left'})
+   await examples('air','浮遊しながら回る')
    await match({plan:'levitate',hand1:'left',spin1:'right2'})
    if(!await q('body-tools').evaluate(el=>el.open))await press('body-tools summary')
    await q('body-tools').scrollIntoViewIfNeeded()

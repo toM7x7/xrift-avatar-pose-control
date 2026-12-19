@@ -3,6 +3,8 @@ import {characterAliases} from './character-controls.mjs'
 import {characterIntent} from './character-language.mjs'
 import {mimeAliases,mimeIntent} from './mime-language.mjs'
 import {reactionIntent} from './reaction-language.mjs'
+import {jetAction} from './jet-language.mjs'
+import {jetEditTarget} from './jet-controls.mjs'
 import {namedAerial,airOptions} from './air-directives.mjs'
 import {actions,routineFields,routineText,validateRoutine} from '../src/authoring/routine.mjs'
 import {beatFor} from '../planner/story.mjs'
@@ -16,6 +18,7 @@ const remove=/^(?:外[すし]|省[くい]|抜[くい]|消[すし]|削除|カッ�
 const replace=/(?:に|へ)(?:して|する|したい|変え[てる]|替え[てる]|変更(?:して|する)?|差し替え(?:て|る)?|置き換え[てる])?$/
 const error=(message='どの場面をどう変えるか教えてください。例「最後だけゆっくり」「最初にお辞儀を追加」')=>({error:message,choices:[]})
 const aliases=[
+ ['glide',/^(?:水平飛行|飛行|滑空|グライド)$/],['airdash',/^(?:空中ダッシュ|エアダッシュ|空中回避)$/],['airswim',/^(?:無重力の)?(?:平泳ぎ|水泳|空中遊泳|泳ぎ)$/],
  ['clap',/^(?:拍手|手拍子|手を(?:叩|たた)く)$/],['airkick',/^(?:飛び蹴り|跳び蹴り|空中蹴り|ジャンプキック)$/],
  ['airspin',/^(?:スピン|回転|スピンジャンプ|回転ジャンプ)$/],['flip',/^(?:前宙|後ろ宙|バク宙|バック宙)$/],
  ['boost',/^(?:2段ジャンプ|ダブルジャンプ)$/],['levitate',/^ホバリング$/],['rebound',/^バウンド$/],
@@ -36,6 +39,8 @@ function oneScene(s,consult,resolve){
  const side=s.match(/^(左|右|両)の?(?:手|腕)(?:で|を)(?:バイバイ|[振ふ](?:る|って))$/)
  if(side)return {motion:'routine',plan:'wave',hand1:({左:'left',右:'right',両:'both'})[side[1]]}
  if(/→|てから|その後|それから|続いて/.test(s))return
+ const flight=jetAction(s)
+ if(flight)return flight.intent
  const physical=characterIntent(s)??mimeIntent(s)
  if(physical)return physical
  const aerial=namedAerial(s)
@@ -205,6 +210,14 @@ export function editScenes(text,current,consult,adjust,resolve){
  // When editing one hover scene, a new hand action is a setting.
  // Adding a separate wave or explicitly replacing a scene is still possible.
  const index=at??(rows.length===1?0:null)
+ if(!insert&&jetEditTarget(subject,rows[index]?.plan)){
+  const change=airOptions(rows[index].plan,subject,rows[index])
+  if(change.error)return change
+  if(change.changed){
+   rows[index]=change.intent
+   return combine(rows)
+  }
+ }
  if(rows[index]?.plan==='levitate'&&!insert&&!/(?:取り替え|置き換え|差し替え|場面ごと|をやめて|てから|[→⇒])/.test(s)&&
     !/(?:ジャンプ|宙返り|拍手|お辞儀|会釈|着地|踊|ダンス|回し蹴り|土下座|地団駄)/.test(subject)&&
     (signalEdit(subject,rows[index])!==undefined||armOnce.test(subject))){

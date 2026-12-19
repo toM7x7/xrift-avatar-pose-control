@@ -1,5 +1,7 @@
 // A number of jumps, a second impulse, and the number of turns in a
 // single jump have different meanings. Preserve those values across edits.
+import {isJet} from '../src/authoring/jet.mjs'
+import {jetSettings} from './jet-controls.mjs'
 import {matchesSignal,missingSignal,shieldKeys,armOnce,dropArmWords,overTime,signalEdit} from './hover-directives.mjs'
 import {aerialMoves} from '../src/authoring/aerial.mjs'
 import {routineText} from '../src/authoring/routine.mjs'
@@ -53,6 +55,14 @@ function number(n){
 }
 const invalid=message=>({error:message,choices:[]})
 export function airOptions(id,s,base,layer){
+ if(isJet(id)){
+  const {patch,error,remove}=jetSettings(id,s,base,layer)
+  if(error)return invalid(error)
+  const result=paceAndHeight(id,s,base,patch)
+  if(result.error)return result
+  for(const k of remove)delete result.intent[k]
+  return {...result,note:routineText(result.intent),changed:!!(remove.length||Object.keys(patch).length)}
+ }
  const edit=!!base,patch={}
  const spin=id==='airspin',flip=id==='flip',float=id==='levitate'
  // "一段の台" describes scenery. "二段ジャンプの二段目" still
@@ -129,6 +139,17 @@ export function airOptions(id,s,base,layer){
    if(/短[くめい]|一瞬|すぐ降/.test(s))patch.hold1='short'
   }else if(reverse||left||right)patch.hand1=(reverse?base.hand1!=='left':left)?'left':'right'
  }
+ const result=paceAndHeight(id,s,base,patch,action)
+ if(result.error)return result
+ const {intent}=result
+ if(halt)delete intent.spin1
+ if(action===null)delete intent.signal1
+ else if(action)intent.signal1=action
+ return {intent,source:'direct',note:routineText(intent),editing:edit,changed:halt||action!==undefined||Object.keys(patch).length>0}
+}
+
+function paceAndHeight(id,s,base,patch,action){
+ const float=id==='levitate'
  const slow=/ゆっくり|スロー|遅[いくめ]|ゆったり|のんびり/.test(s)
  const fast=/素早|すばや|高速|速[いくめ]|早[くめ]|機敏/.test(s)
  // A high guard and a low hover are compatible. Leave height words
@@ -140,14 +161,11 @@ export function airOptions(id,s,base,layer){
  if(slow||fast)patch.rate1=slow?'slow':'fast'
  if(high||low)patch.size1=high?'strong':'soft'
  if(!float){
-  if(/(?:着地|着氷|降り).{0,5}(?:やさし|優し|ソフト|丁寧|ていねい|そっと|慎重|静か)|(?:優しく|やさしく|ソフトに)(?:着地|着氷|降り)|柔らか|やわらか|(?:ふわっ?と|ふんわり)(?:した)?(?:着地|降り)|そっと着地|深く着地|着地.*深く|(?:静か|慎重|ていねい|丁寧)に(?:着地|降り)/.test(s))patch.landing1='soft'
+  if(/(?:着地|着氷|降り).{0,5}(?:やさし|優し|ソフト|丁寧|ていねい|そっと|慎重|静か)|(?:優しく|やさしく|ソフトに)(?:着地|着氷|降り)|柔らか|やわらか|(?:ふわっ?と|ふんわり)(?:した)?(?:着地|降り)|そっと(?:着地|[降お]り)|深く着地|着地.*深く|(?:静か|慎重|ていねい|丁寧)に(?:着地|降り)/.test(s))patch.landing1='soft'
   if(/着地.*(?:標準|普通|元に)/.test(s))patch.landing1='normal'
  }
  const intent={motion:'routine',plan:id,...base,...patch}
- if(halt)delete intent.spin1
- if(action===null)delete intent.signal1
- else if(action)intent.signal1=action
- return {intent,source:'direct',note:routineText(intent),editing:edit,changed:halt||action!==undefined||Object.keys(patch).length>0}
+ return {intent,source:'direct',editing:!!base}
 }
 
 export function airReplies(r){
@@ -155,6 +173,9 @@ export function airReplies(r){
  const landing=r.landing1==='soft'?'着地を標準に':'着地を柔らかく'
  const pace=r.rate1==='fast'?'踏み切りをゆっくり':'踏み切りを速く'
  switch(r.plan){
+ case 'airdash':return ['反対側へ',height,landing]
+ case 'glide':return ['反対の拳で',r.spin1?'逆回りに':'左へロール',r.spin1?'ロールを外す':landing]
+ case 'airswim':return [r.beats1==='2'?'3回泳ぐ':'2回泳ぐ',r.recoil1?'そのまま降りる':'肩をすくめる',r.rate1==='slow'?'速く':'ゆっくり']
  case 'airspin':return [r.turns1==='2'?'1回転に':'2回転に','反対回り',landing]
  case 'flip':return [r.flip1==='back'?'前向きに':'後ろ向きに',height,landing]
  case 'levitate':return [r.hold1==='long'?'短めに':'長めに',r.signal1?

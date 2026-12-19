@@ -51,6 +51,13 @@ def channels(packet):
         dim, positions, blend = 26, [23, 24, 25], [0, 7, 12, 13, 18, 19, 22]
         scale = np.full(dim, 100)
         scale[positions] = 100000
+    elif packet.get('kind') == 'jet':
+        assert set(packet['poses']) == {'dash', 'glide', 'stroke', 'shrug', 'drift'}
+        dim = 37
+        positions = [j+i for j in (9, 23) for i in (4, 5, 6)]
+        blend = [j+i for j in (9, 23) for i in (9, 11, 13)]
+        scale = np.full(dim, 100)
+        scale[positions] = 25000
     elif packet.get('kind') == 'character':
         repeats = {k + str(n) for k in ['refuse', 'knock'] for n in range(1, 4)}
         assert set(packet['poses']) == repeats | {'plop2', 'comfort2', 'worry2'}
@@ -110,7 +117,7 @@ def main():
     parser.add_argument('--result', type=Path)
     parser.add_argument('--out', type=Path)
     parser.add_argument('--fit', type=Path)
-    parser.add_argument('--layer', choices=['mime', 'bump', 'character'], default='mime')
+    parser.add_argument('--layer', choices=['mime', 'bump', 'character', 'jet'], default='mime')
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[1]
     data = repo / 'artifacts' / 'air'

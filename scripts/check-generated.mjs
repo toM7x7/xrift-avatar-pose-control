@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {hasContact} from './contact-check.mjs'
 import {readRequest} from '../service/request.mjs'
 import {hasAerial} from '../service/air-directives.mjs'
+import {isJet} from '../src/authoring/jet.mjs'
 import {hasCharacter} from '../src/authoring/character-actions.mjs'
 import {hasMime} from '../src/authoring/mime.mjs'
 import {hasReaction} from '../service/reaction-language.mjs'
@@ -30,14 +31,39 @@ for(const folder of reports){
   }
  }
 }
+// Find each requested scene (including directional and timing controls)
+// in order after insertions. A multi-scene request also fixes its ending.
+function includesPerformance(first,other){
+ const expected=first.plan.split('-'),candidate=other.plan.split('-')
+ const options=(settings,n)=>Object.fromEntries(Object.entries(settings)
+  .filter(([k])=>k.endsWith(String(n))).map(([k,v])=>[k.slice(0,-1),v]))
+ let at=0
+ for(const [i,act] of expected.entries()){
+  const values=options(first,i+1)
+  while(at<candidate.length){
+   const next=options(other,at+1)
+   if(candidate[at]===act&&Object.entries(values).every(([k,v])=>next[k]===v))break
+   at++
+  }
+  if(at===candidate.length)return false
+  at++
+ }
+ return expected.length===1||at===candidate.length
+}
+let flights=0,flightChoices=0
 const main=new Set(),all=new Set(),moves=new Set(),missing=[]
-let positives=0,alternatives=0,distinct=0,airNeg=0,reactNeg=0,mimeNeg=0,contactNeg=0,characterNeg=0,triples=0,stories=0,storyControls=0
+let positives=0,alternatives=0,distinct=0,airNeg=0,reactNeg=0,mimeNeg=0,contactNeg=0,characterNeg=0,jetNeg=0,triples=0,stories=0,storyControls=0
 for(const name of names){
  assert.match(name,/^air-[a-z0-9-]+$/)
  for(const [i,[group,text,want,opts={}]] of JSON.parse(read('scripts/'+name+'.json','utf8')).entries()){
   const id=name+' '+i
   const {intent,takes=[]}=readRequest(text)
   const variants=[...new Map([intent,...takes.map(t=>t.intent)].filter(Boolean).map(r=>[key(r),r])).values()]
+  if(want==='!jet'){
+   jetNeg++
+   for(const r of variants)assert.ok(!r.plan?.split('-').some(isJet),id+' unexpected flight '+r.plan)
+   continue
+  }
   if(want==='!character'){
    characterNeg++
    for(const r of variants)assert.ok(!hasCharacter(r.plan),id+' unexpected acting '+r.plan)
@@ -64,6 +90,11 @@ for(const name of names){
   const plans=new Set(variants.map(r=>r.plan))
   if(plans.size>=3)distinct++
   if(variants.length>=3)triples++
+  if(want.split('-').some(isJet)){
+   flights++
+   if((intent.plan.split('-').length===6||plans.size===3)&&variants.every(v=>includesPerformance(intent,v)))flightChoices++
+   else console.log('Flight variation changed',id,variants.map(v=>v.plan))
+  }
   if(group==='結末'){
    stories++
    const prefix=intent.plan.split('-')
@@ -80,7 +111,8 @@ for(const name of names){
   }
  }
 }
-console.log({positives,alternatives,main:main.size,recipes:all.size,moves:moves.size,distinct,triples,airNeg,reactNeg,mimeNeg,contactNeg,characterNeg,stories,storyControls})
+console.log({positives,alternatives,main:main.size,recipes:all.size,moves:moves.size,distinct,triples,airNeg,reactNeg,mimeNeg,contactNeg,characterNeg,jetNeg,stories,storyControls,flights,flightChoices})
+assert.equal(flightChoices,flights,'flight alternatives must preserve the request')
 if(disagreements.length)console.log('Text mismatches',disagreements.length,disagreements)
 if(missing.length)console.log('Unreviewed',missing.length,missing.slice(0,3))
 assert.equal(missing.length,0)

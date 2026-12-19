@@ -1,4 +1,5 @@
 import {bodySides,sidedGreeting} from './side-words.mjs'
+import {directJet,jetSubject} from './jet-director.mjs'
 import {directCharacter} from './character-director.mjs'
 import {directContact} from './contact-director.mjs'
 import {directMime} from './mime-director.mjs'
@@ -67,6 +68,8 @@ function isInformationRequest(value){
 // benefactive verb belongs to the person who helped. Do this once,
 // after the information and title checks, never for quoted negatives.
 function stageSubject(text){
+ const speaker=jetSubject(text)
+ if(speaker!==text)return speaker
  if(blocksMotion(text))return text
  // A projectile owned by the opponent is a prop in the actor's
  // response. Retain the incoming attack and the actor's own settings.
@@ -101,6 +104,8 @@ export function readRequest(text,current,learner){
 }
 function planPerformance(value,scene,current,learner,enabled){
  if(enabled){
+  const flight=directJet(scene)
+  if(flight)return flight
   const everyday=directCharacter(scene)
   if(everyday)return everyday
   const contact=directContact(scene,part=>directAir(part,{setupOnly:true}))

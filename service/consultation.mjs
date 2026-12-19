@@ -1,3 +1,4 @@
+import {resetJetEffect} from './jet-controls.mjs'
 import {bodySides} from './side-words.mjs'
 import {changeContact,contactReplies} from './contact-controls.mjs'
 import {routineText} from '../src/authoring/routine.mjs'
@@ -145,6 +146,10 @@ export function suggestions(r){
 export function revise(text,current,resolve){
  const s=normalize(text)
  const routine=current?.motion==='routine'
+ if(routine&&text.length<=80&&resetJetEffect(s)&&/(?:glide|airswim)/.test(current.plan)&&
+    /^(?:(?:[1-6一二三四五六]場面目|最後|最初|水平飛行|飛行|平泳ぎ|泳ぎ)(?:の|は|だけ)?)?(?:回らない|ひねらない|肩をすくめず|肩をすくめないで|(?:肩(?:を?すくめる)?|お手上げ|オチ|ロール|回転|ひねり|スピン)(?:は|を)?(?:いらない|要らない|不要|なし|やめる|やめて|しない|なしで|外す|外して|止めて))$/.test(s)){
+  try{return editScenes(s,current,consultation,adjustControls,resolve)}catch{return}
+ }
  if(routine&&text.length<=80){
   const incident=changeContact(s,current)
   if(incident)return incident

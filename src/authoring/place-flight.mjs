@@ -18,7 +18,11 @@ export function placeFlight(rig,flight,result,{k,origin,heading,feet,groundY,anc
  const target=anchor.clone().multiplyScalar(k).applyQuaternion(heading).add(origin)
  if(flight.align)target.lerp(com,flight.align)
  target.y+=rise*k
- const turn=heading.clone().multiply(eulerYXZ(yaw,pitch,0)).multiply(heading.clone().invert())
+ if(flight.side)target.add(new Vector3(flight.side*k,0,0).applyQuaternion(heading))
+ const local=eulerYXZ(yaw,pitch,flight.bank??0)
+ // Apply a roll along the pilot's own axis, then pitch into horizontal flight.
+ if(flight.roll)local.multiply(eulerYXZ(flight.roll))
+ const turn=heading.clone().multiply(local).multiply(heading.clone().invert())
  const move=p=>p.sub(com).applyQuaternion(turn).add(target)
  const transform=xyz=>move(new Vector3(...xyz)).toArray()
  const hips=rig.bones.hips

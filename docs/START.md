@@ -1,12 +1,11 @@
 # ポーズラボの入口
 
-[空中技、飛び蹴り、着地後の演技と拍手の制作・監査・Colab 学習](experiments/aerial-2026-12-19.md)
+Motion Note の[参照画と制作指示](concepts/2026-12-19/prompts.md)、動きを作って撮影し、Colabで学習した記録
 
-[浮遊中の動作と、結末を指定した3案の比較](experiments/hover-2026-12-19.md)
-
-[浮遊しながら防御、羽ばたき、発射を演じ分ける](experiments/wing-2026-12-19.md) ・ [参照画9枚](concepts/2026-12-19/prompts.md)
-
-[技のあとのオチ、主語、相談で手を変えるときの検査](experiments/scene-links-2026-12-19.md)
+- [水平飛行・空中回避・宇宙で平泳ぎと、体型に応じた土下座](experiments/flight-2026-12-20.md)
+- [尻もち・ノック・手助け・拒否・後悔](experiments/character-2026-12-19.md) ・ [頭上の障害物](experiments/contact-2026-12-19.md) ・ [飛べない時の身ぶり](experiments/mime-2026-12-19.md)
+- [主語とオチ、相談で動作を変える](experiments/scene-links-2026-12-19.md) ・ [防御、羽ばたき、発射](experiments/wing-2026-12-19.md)
+- [浮遊中の動作と結末を指定した3案](experiments/hover-2026-12-19.md) ・ [空中技、飛び蹴り、着地と拍手](experiments/aerial-2026-12-19.md)
 
 [共通制作プロンプト](director-brief.md) ・ [演出家AIのColab学習、別の結末と初見試験](experiments/director-training-2026-12-15.md)
 

@@ -1,0 +1,14 @@
+[
+  ["landing","左へ空中ダッシュしてから尻もち","airdash-plop",{"look1":"left"}],
+  ["landing","左の拳を伸ばして右にロールしながら水平飛行してから尻もち","glide-plop",{"spin1":"right1","hand1":"left"}],
+  ["landing","宇宙で二回泳いでも進まない→尻もち","airswim-plop",{"beats1":"2","recoil1":"shrug"}],
+  ["act","親友に手を振ってから低空飛行","wave-glide",{"size2":"soft"}],
+  ["act","拍手してから水平飛行、最後にお辞儀","clap-glide-bow"],
+  ["act","魔法の弾を撃ってから左へ空中回避、もう一発ビームを撃つ","release-airdash-release",{"look2":"left"}],
+  ["act","空中で2回泳いで、頭を抱える","airswim-worry",{"beats1":"2"}],
+  ["act","宇宙で泳いだのに進まないから最後に照れ隠し","airswim-scratch",{"recoil1":"shrug"}],
+  ["act","手を腰に当てて得意げにする、空中回避してから地団駄","proud-airdash-stomp"],
+  ["act","バレルロール→バク宙→一礼","glide-flip-bow",{"spin1":"right1","flip2":"back"}],
+  ["act","空を泳いでから空中ダッシュして一礼","airswim-airdash-bow"],
+  ["act","ノックのあとに低空飛行、最後は土下座","knock-glide-dogeza",{"size2":"soft"}]
+]

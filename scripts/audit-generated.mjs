@@ -9,6 +9,8 @@ import {bakeVrma} from '../src/authoring/bake-vrma.mjs'
 import {contactScene,checkBump} from './bump-metrics.mjs'
 import {characterMoves,hasCharacter} from '../src/authoring/character-actions.mjs'
 import {checkCharacter,characterMeasures} from './character-metrics.mjs'
+import {isJet} from '../src/authoring/jet.mjs'
+import {checkJet,jetMeasures,glides} from './jet-metrics.mjs'
 import {readAir,checkSignal} from './aerial-metrics.mjs'
 import {encodeDraft,decodeDraft,describe} from '../service/draft.mjs'
 
@@ -61,12 +63,12 @@ async function inspect({intent,uses}){
   for(const b of bodies)for(const v of b.verdicts)if(['fail','warn'].includes(v.status))issues.push(v)
   const bytes=bakeVrma(clip)
   const digest=createHash('sha256').update(bytes).digest('hex')
-  const {frames,traits}=await readAir(bytes,{gestures:hasCharacter(intent.plan)})
-  const {maxStep,seam,minHead,minHands,yaw,pitch}=traits
+  const {frames,traits}=await readAir(bytes,{gestures:hasCharacter(intent.plan)||intent.plan.split('-').some(isJet),glides:glides(clip.idle.routine)})
+  const {maxStep,seam,minHead,minHands,yaw,pitch,roll}=traits
   const slide=Math.max(...bodies.map(b=>b.maxSlide))
   const speed=Math.max(...bodies.map(b=>b.maxSpeed.value))
   const floor=Math.max(...bodies.map(b=>b.floor?.sceneFloorPenetrationMm??0))
-  let turns=0,rolls=0
+  let turns=0,rolls=0,barrels=0
   const jumps=[]
   for(const [idx,step] of clip.idle.routine.entries()){
    if(step.air?.impact||step.bump){
@@ -81,7 +83,14 @@ async function inspect({intent,uses}){
    }
    if(!step.air)continue
    const {air,start,row}=step
-   if(row[0]==='airspin'||air.spin)turns+=air.turns*air.direction
+   if(isJet(row[0])){
+    const m=jetMeasures(frames,step)
+    checkJet(step,m)
+    ;(result.flights??=[]).push({scene:idx+1,...m})
+   }
+   if(row[0]==='glide'){
+    if(air.spin)barrels+=air.spin==='left1'?-1:1
+   }else if(row[0]==='airspin'||air.spin)turns+=air.turns*air.direction
    if(row[0]==='flip')rolls+=air.flip
    const key=intent['signal'+(idx+1)]
    if(key){
@@ -100,9 +109,10 @@ async function inspect({intent,uses}){
    }
    jumps.push(peaks)
   }
+  if(Math.abs(roll-360*barrels)>.1)issues.push({roll,barrels})
   if(Math.abs(yaw-360*turns)>.1||Math.abs(pitch-360*rolls)>.1)issues.push({turns,rolls,yaw,pitch})
   if(seam>1e-6||maxStep>1400/60+.001||minHead<.08||minHands<.08)issues.push({seam,maxStep,minHead,minHands})
-  Object.assign(result,{digest,frames:frames.length,seconds:clip.idle.duration,seed:arrangement?.seed,slide,speed,floor,seam,maxStep,minHead,minHands,yaw,pitch,jumps})
+  Object.assign(result,{digest,frames:frames.length,seconds:clip.idle.duration,seed:arrangement?.seed,slide,speed,floor,seam,maxStep,minHead,minHands,yaw,pitch,roll,jumps})
  }catch(e){issues.push(e.message.slice(0,240))}
  return result
 }

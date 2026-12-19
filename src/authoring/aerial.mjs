@@ -1,13 +1,14 @@
 // An aerial event owns all four limbs. The performer changes shape in a
 // non-rotating frame. The solver then places the whole body on its flight path.
 import {impactArc,bumpTiming,impactLayer,releaseGrip} from './bump.mjs'
+import {isJet,jetDuration,jetPeak,jetPose} from './jet.mjs'
 import {arm} from './item-motion.mjs'
 import {poseAt} from './air-poses.mjs'
 import {presentArm,signalAt,shapeHands} from './hover-signal.mjs'
 
 export const aerialNames={
  tuck:'抱え込みジャンプ',airspin:'空中スピン',flip:'宙返り',levitate:'浮遊',
- boost:'二段ジャンプ',star:'大の字ジャンプ',rebound:'弾んで跳ねる',airkick:'空中キック'
+ glide:'水平飛行',airdash:'空中ダッシュ',airswim:'無重力の平泳ぎ',boost:'二段ジャンプ',star:'大の字ジャンプ',rebound:'弾んで跳ねる',airkick:'空中キック'
 }
 export const aerialMoves=Object.keys(aerialNames)
 const clamp=u=>Math.max(0,Math.min(1,u))
@@ -20,28 +21,29 @@ const gravity=9.81
 const select=(key,triple)=>triple[key==='soft'?0:key==='strong'?2:1]
 const height={
  tuck:[.22,.33,.45],airspin:[.28,.39,.51],double:[.59,.69,.81],flip:[.43,.54,.67],
- levitate:[.16,.32,.51],boost:[.48,.69,.91],star:[.21,.32,.45],rebound:[.17,.27,.38],airkick:[.54,.66,.8]
+ levitate:[.16,.32,.51],glide:[.37,.58,.84],airdash:[.335,.48,.67],airswim:[.35,.51,.68],boost:[.48,.69,.91],star:[.21,.32,.45],rebound:[.17,.27,.38],airkick:[.54,.66,.8]
 }
 // The photo marker follows the visible gesture. Preserve the physical
 // apex on each segment, even when the hands peak at a different time.
 const signalPhase={right:.248,left:.248,both:.248,pulse:.526,flail:.37,shieldLeft:.38,shieldRight:.38,flap:.295}
-export function aerialTiming(id,{size,rate,beats,turns,flip,landing,hand,look,hold,spin,signal,impact}){
+export function aerialTiming(id,{size,rate,beats,turns,flip,landing,hand,look,hold,spin,signal,recoil,impact}){
  if(!aerialMoves.includes(id))return
  const scale=rate==='slow'?1.23:rate==='fast'?.88:1
  const float=id==='levitate',double=id==='airspin'&&turns==='2'
  const power=select(size,[.76,1,1.13])
  const h=select(size,height[double?'double':id])
+ const strokes=id==='airswim'?Number(beats??1):1
  const count=id==='rebound'?Number(beats??3):1
  const segments=[]
  let t=clock((float?.64:id==='star'?.54:.68)*scale)
  for(let i=0;i<count;i++){
   const speed=power*(.77**i),apex=h*(.52**i)
   const ballistic=['tuck','airspin','flip','airkick'].includes(id)
-  const baseDuration=clock(ballistic?Math.sqrt(8*apex/gravity):float?(hold==='long'?4.4:hold==='short'?1.8:2.9)*scale:
+  const baseDuration=clock(ballistic?Math.sqrt(8*apex/gravity):isJet(id)?jetDuration(id,strokes,recoil)*scale:float?(hold==='long'?4.4:hold==='short'?1.8:2.9)*scale:
     (id==='boost'?1.23:id==='star'?.91:.585*.84**i)*Math.sqrt(power)*scale)
   const duration=float&&impact&&signal?clock(baseDuration+.97*scale):baseDuration
   const rise=ballistic?gravity*duration*duration/8:apex
-  const peak=t+duration*(id==='boost'?.695:id==='star'?.4375:.5)
+  const peak=t+duration*(isJet(id)?jetPeak(id,strokes,recoil):id==='boost'?.695:id==='star'?.4375:.5)
   const next=clock(t+duration)
   segments.push({start:t,end:next,duration,rise,peak,speed})
   if(impact)bumpTiming(segments.at(-1),id,scale,float&&signal?baseDuration:undefined,impact)
@@ -50,9 +52,9 @@ export function aerialTiming(id,{size,rate,beats,turns,flip,landing,hand,look,ho
  const length=clock(segments.at(-1).end+(landing==='soft'?.97:.76)*scale)
  const first=segments[0]
  const moment=impact?first.hit:float&&signal?first.start+first.duration*signalPhase[signal]:first.peak
- return {length,peak:moment/length,air:{segments,scale,landing,...(impact?{impact}:{}),
+ return {length,peak:moment/length,air:{segments,scale,landing,...(isJet(id)?{strokes,recoil}:{}),...(impact?{impact}:{}),
   direction:(float?spin?.startsWith('left'):look==='left')?1:-1,
-  ...(float&&signal?{signal}:{}),...(float&&spin?{spin}:{}),turns:float&&spin?Number(spin.at(-1)):Number(turns??1),flip:flip==='back'?-1:1,side:hand==='left'?1:-1}}
+  ...(float&&signal?{signal}:{}),...((float||id==='glide')&&spin?{spin}:{}),turns:float&&spin?Number(spin.at(-1)):Number(turns??1),flip:flip==='back'?-1:1,side:hand==='left'?1:-1}}
 }
 
 // Accelerate while gathering in the limbs. For two turns keep a longer
@@ -67,7 +69,7 @@ function orbit(u,r){
 // Let the knee finish extending just after the boot leaves the floor.
 function velocity(id,seg,enter){
  const k=seg.rise/seg.duration
- if(id==='levitate')return 0
+ if(id==='levitate'||isJet(id))return 0
  if(id==='star')return 2*k/(enter?.36:.346)
  if(id==='boost')return 2*k*(enter?.53/.255:1/.305)
  return 4*k
@@ -99,6 +101,7 @@ function arc(id,u,seg){
 
 const rest=[16,8,23,0]
 function launch(id){
+ if(isJet(id))return [52,38,34,0]
  if(id==='levitate')return [30,15,25,0]
  if(id==='airspin')return [66,12,28,0]
  if(id==='flip')return [95,59,34,0]
@@ -237,6 +240,13 @@ const arrivals=new WeakMap()
 export function sampleAerial(frame,info,step,time){
  const {air,row:[id]}=step
  const {segments}=air
+ // Rescaling time after adding another scene may shift the take-off
+ // or touchdown key by a few ulps. Sample the same side of each seam.
+ if(isJet(id)){
+  const {start,end}=segments[0]
+  if(Math.abs(time-start)<1e-10)time=start
+  if(Math.abs(time-end)<1e-10)time=end
+ }
  const index=segments.findIndex(s=>time>=s.start&&time<=s.end)
  const seg=segments[index]
  const u=seg?clamp((time-seg.start)/seg.duration):0
@@ -274,7 +284,9 @@ export function sampleAerial(frame,info,step,time){
   }
   frame.flight=flight
  }
- const local=seg?localPose(step,index,u):null
+ const jet=seg&&isJet(id)?jetPose(step,u):null
+ if(jet&&frame.flight)Object.assign(frame.flight,jet.path)
+ const local=jet?jet.sample:seg?localPose(step,index,u):null
  const impact=air.impact&&impactLayer(step,time)
  for(const [side,d] of [['left',1],['right',-1]]){
   const original=seg?local(d):ground(id,time,prev,next,air)
@@ -283,12 +295,25 @@ export function sampleAerial(frame,info,step,time){
   frame.torso.rot=a.trunk
   frame.head.rot=a.head
   const [x,z,lift,toeOut,heel]=a.foot
-  const point=seg&&id!=='levitate'?windowAt(Math.min(u,1-u)*seg.duration,0,.042,.052,.14):0
+  const point=seg&&id!=='levitate'&&!jet?windowAt(Math.min(u,1-u)*seg.duration,0,.042,.052,.14):0
   frame.feet[side]={pos:[d*x,z],lift,toeOut,heel:heel+6*point,pivot:0}
-  if(seg&&id==='airkick'){
+  if(seg&&id==='glide'){
+   frame.feet[side]={pos:[d*.15,0],lift:0,toeOut,heel:4.3,swing:[x,z*Math.PI,lift*Math.PI,heel]}
+  }else if(seg&&id==='airkick'){
    frame.feet[side]={pos:[d*.15,0],lift:0,toeOut,heel:4.3+6*point,pivot:0,swing:[x,z,lift,heel]}
   }
-  if(a.impact)arm(frame,info,side,d,...a.hand,a.impact.shrug)
+  if(a.extra){
+   const [inward,open,up,shrug,grip]=a.extra
+   arm(frame,info,side,d,...a.hand,inward,open,up,shrug)
+   const openPalm=Math.max(0,-grip)
+   for(const key of ['index','middle','ring','little']){
+    frame.fingers[side][key].curl*=1-.94*openPalm
+    frame.fingers[side][key].spread+=4*openPalm
+    frame.fingers[side][key].curl+=Math.max(0,grip)*146
+   }
+   frame.fingers[side].thumb.curl*=1-.8*openPalm
+   frame.fingers[side].thumb.curl+=Math.max(0,grip)*56
+  }else if(a.impact)arm(frame,info,side,d,...a.hand,a.impact.shrug)
   else arm(frame,info,side,d,...a.hand)
   if(a.gesture)shapeHands(frame,side,d,air.signal,a.gesture)
   if(seg&&(id==='tuck'||id==='flip')){

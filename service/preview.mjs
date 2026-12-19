@@ -49,11 +49,11 @@ export function preview($){
   fit?.apply(on)
   $('body-fit').hidden=!fit
   const parts=fit?.parts
-  const focus=parts?['feet','wall','temple','flip'].filter(k=>parts.has(k)).map(k=>({feet:'足元',wall:'壁に触れる手',temple:'頭や耳に寄せる手',flip:'宙返り'}[k])).join('と'):'宙返り'
+  const focus=parts?['feet','wall','temple','flip','glide','kneel'].filter(k=>parts.has(k)).map(k=>({feet:'足元',wall:'壁に触れる手',temple:'頭や耳に寄せる手',flip:'宙返り',glide:'ロールの高さ',kneel:'土下座の深さ'}[k])).join('と'):'宙返り'
   $('fit-name').textContent=parts?focus+'を補正':'このVRMの体型に宙返りを合わせる'
   $('fit-info').textContent=parts?(on?
    'この体型に合わせた動きを再生・保存します。他の体型には標準版をお使いください。':
-   '標準版を再生・保存します。この体型では接地や手の位置がずれる場合があります。'):on?
+   parts.has('kneel')?'標準版では、土下座で頭が床に沈む場合があります。':parts.has('glide')?'標準版では、回転中に頭が床を通り抜ける場合があります。':'標準版を再生・保存します。この体型では接地や手の位置がずれる場合があります。'):on?
    '保存するVRMAも、この体型の高さに合わせます。他の体型には標準版をお使いください。':
    '標準版を再生・保存します。この体型では回転中に頭が床を通り抜ける場合があります。'
   $('fit-badge').hidden=!on
@@ -79,6 +79,7 @@ export function preview($){
  $('steady').onchange=syncSprings
  let peakTime=0,raised=false,recline=false,atPeak=false,motion,largeHead=false
  scene.add(actor.scene)
+ let chosenView=false
  function view(a){
   angle=a
   for(const b of $('views').children)b.setAttribute('aria-pressed',Number(b.dataset.angle)===a)
@@ -96,8 +97,8 @@ export function preview($){
   camera.position.set(d*Math.sin(r),y+(fit?.12:recline?.26:kneel?.16:.12)*d,z+d*Math.cos(r))
   controls.update()
  }
- controls.addEventListener('start',()=>{for(const b of $('views').children)b.setAttribute('aria-pressed',false)})
- for(const b of $('views').children)b.onclick=()=>view(Number(b.dataset.angle))
+ controls.addEventListener('start',()=>{chosenView=true;for(const b of $('views').children)b.setAttribute('aria-pressed',false)})
+ for(const b of $('views').children)b.onclick=()=>{chosenView=true;view(Number(b.dataset.angle))}
  new ResizeObserver(()=>{
   const {clientWidth:w,clientHeight:h}=el
   if(!w||!h)return
@@ -204,6 +205,12 @@ export function preview($){
   const compare=atPeak&&motion===intent.motion
   aerial=intent.motion==='routine'&&intent.plan.split('-').some(id=>aerialMoves.includes(id))
   spinning=aerial&&(/\b(?:flip|airspin)\b/.test(intent.plan)||Object.keys(intent).some(k=>/^spin[1-6]$/.test(k)))
+  // A flight towards the camera hides both legs. Prefer the leading
+  // side until the viewer chooses a preset or moves the camera.
+  if(!chosenView){
+   const glide=intent.plan?.split('-').indexOf('glide')??-1
+   angle=glide>=0?(intent['hand'+(glide+1)]==='left'?35:-35):intent.plan?.split('-').includes('airswim')?35:0
+  }
   bind(actor,anim,{bytes,intent});t=0;peakTime=peak;motion=intent.motion
   if(compare)seek(peakTime)
   else pause(false)

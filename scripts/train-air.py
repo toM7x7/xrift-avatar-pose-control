@@ -315,11 +315,14 @@ def fit_captions(families, negatives, trajectories, definitions, flags, joint=Fa
                   idf=pack(np.round(vec.idf_*4096).astype('<u2')),
                   scale=pack(peak.astype('<u2')), weights=pack(packed))
     result['margin'] = margin
-    return result, dict(head=head, gate=gate, selection=scores, perClass=per_class, joint=joint,
+    # Keep the held-out class indices in the training output only, so
+    # we can audit false positives separately from the runtime heuristics.
+    decisions = np.where(accepted, order[:, 0], negative).astype(int).tolist()
+    return result, dict(development=decisions, head=head, gate=gate, selection=scores, perClass=per_class, joint=joint,
                         heads=heads, pool=pool)
 
 def train(packet, joint=False, pool=False):
-    poses, errors = (None, {}) if packet.get('task') in {'endings', 'reactions', 'signals', 'mime', 'contact', 'character'} else fit_poses(packet['poses'])
+    poses, errors = (None, {}) if packet.get('task') in {'endings', 'reactions', 'signals', 'mime', 'contact', 'character', 'jet'} else fit_poses(packet['poses'])
     text, tuning = fit_captions(packet['families'], packet['negatives'], packet['trajectories'], packet['definitions'], packet['features'], joint, pool)
     data = dict(poses=poses, text=text, errors=errors, tuning=tuning)
     path = Path('air-export.json')

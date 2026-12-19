@@ -21,7 +21,10 @@ export function playScenes(rows,ideas){
    rows.length===1?[[step(before),rows[0],step(after)]]:[
     ...(at<rows.length-1?[rows.toSpliced(at+1,0,step(after))]:[]),rows.toSpliced(at,0,step(before))]
   for(const beats of choices){
-   if(beats.some((beat,i)=>beats[i-1]?.plan===beat.plan))continue
+   // Keep repetitions in the request, such as two dodges in opposite
+   // directions. Only the new reaction must not echo its neighbour.
+   if(beats.some((beat,i)=>beats[i-1]?.plan===beat.plan&&
+     (!rows.includes(beat)||!rows.includes(beats[i-1]))))continue
    const intent=joinScenes(beats)
    if(takes.some(t=>t.intent.plan===intent.plan))continue
    const title=routineText(intent)

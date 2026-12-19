@@ -1,0 +1,175 @@
+[
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "airdash"
+    },
+    "digest": "4bac4898807cd1f979c70c5bb86c31eeb02480088ee86835ab3d6917d728a29f"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "airdash",
+      "look1": "left"
+    },
+    "digest": "a111b6d1491794e8f47ff34d672dc4daea1577744ab3dc187cfafe3efc69fdb2"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "airdash",
+      "rate1": "fast",
+      "size1": "strong"
+    },
+    "digest": "228f7f1168daa45c713f2fc30a96b623207921e003d993d7315b8b1ae4187a2c"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "airdash",
+      "rate1": "fast",
+      "size1": "strong",
+      "look1": "left"
+    },
+    "digest": "e35efd41ece5126ff910b831980943bbcf93ceb8c65fed947ceabb3df35b4c9b"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "airdash",
+      "rate1": "slow",
+      "size1": "soft",
+      "landing1": "soft"
+    },
+    "digest": "921ad68017ed04a1e5b56961a64883dee20ecfca115e32543371be59c0e157c9"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "airdash",
+      "rate1": "slow",
+      "size1": "soft",
+      "landing1": "soft",
+      "look1": "left"
+    },
+    "digest": "6d531c21dcb078a157007117498c655b0ebc7e54871b925c6c84e612ec7b6513"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "glide"
+    },
+    "digest": "7c2845d16a2c631d9e65e33ba83510b39484eb88e89ed8ecf8e35ccc6abb18df"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "glide",
+      "hand1": "left"
+    },
+    "digest": "549c3ff9754019127b6dcd6cb56fa342f4a05f78e5d0e25cb0839788f7992ad6"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "glide",
+      "spin1": "right1",
+      "rate1": "fast",
+      "size1": "strong"
+    },
+    "digest": "7da48caecaf168aeed8eac6fd4cd221eff77732cf1d71d8e137128fe0c12445a"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "glide",
+      "spin1": "right1",
+      "rate1": "fast",
+      "size1": "strong",
+      "hand1": "left"
+    },
+    "digest": "d5b31a52dd2f7d7b1aa8c0d98334facb130480d70b871895b4589d0e66423e6c"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "glide",
+      "spin1": "left1",
+      "rate1": "slow",
+      "size1": "soft",
+      "landing1": "soft"
+    },
+    "digest": "b5d948bf07b2daeae50f8a5eddfd285275314bf9046fb131ccfd06589a710463"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "glide",
+      "spin1": "left1",
+      "rate1": "slow",
+      "size1": "soft",
+      "landing1": "soft",
+      "hand1": "left"
+    },
+    "digest": "1d0bdfbf45ff3f874d3d518d42fbc7d4a0cb7d6d61046d5f6487df73a66cc2d9"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "airswim"
+    },
+    "digest": "54d6f2ec8208ece4182a2d1fa212f6b1959da617b1fed26d9ae313382a69adf6"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "airswim",
+      "recoil1": "shrug"
+    },
+    "digest": "526033c6843ed376cca759dca94976fa06efd6abd97ce9496c48c04954361646"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "airswim",
+      "beats1": "2",
+      "rate1": "slow",
+      "size1": "soft",
+      "landing1": "soft"
+    },
+    "digest": "db70587036e2eb16695b943e9ccafc8720743a0f7d54e94328f155cfe82d87ec"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "airswim",
+      "beats1": "2",
+      "rate1": "slow",
+      "size1": "soft",
+      "landing1": "soft",
+      "recoil1": "shrug"
+    },
+    "digest": "d290eea4ed4681501809a871b1da25d050f70e2f197a10f7c947c3dcf7863b48"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "airswim",
+      "beats1": "3",
+      "rate1": "fast",
+      "size1": "strong"
+    },
+    "digest": "2aa5b8a336f107a21ecc9708f13214a71ee0ce525d83725f9825c1db26c07ed5"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "airswim",
+      "beats1": "3",
+      "rate1": "fast",
+      "size1": "strong",
+      "recoil1": "shrug"
+    },
+    "digest": "0594394e5e9bb00f11a008b2ab55511b5fb984af40e6bc2a34ef6c8564ab3ce2"
+  }
+]

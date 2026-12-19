@@ -9,7 +9,7 @@ const loader=new GLTFLoader().register(p=>new VRMAnimationLoaderPlugin(p))
 const names=['hips','head','leftHand','rightHand','leftLowerLeg','rightLowerLeg',
  'leftFoot','rightFoot','leftToes','rightToes']
 const angle=180/Math.PI
-export async function readAir(bytes,{gestures=false}={}){
+export async function readAir(bytes,{gestures=false,glides=[]}={}){
  const gltf=await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')
  const animation=gltf.userData.vrmAnimations[0]
  const actor=robot(),mixer=new AnimationMixer(actor.scene)
@@ -36,7 +36,7 @@ export async function readAir(bytes,{gestures=false}={}){
   }
  }
  const count=Math.round(clip.duration*60),frames=[]
- let yaw=0,pitch=0,prev
+ let yaw=0,pitch=0,roll=0,prev
  const intervals=[]
  for(let i=0;i<=count;i++){
   action.paused=false
@@ -50,21 +50,28 @@ export async function readAir(bytes,{gestures=false}={}){
   const right=new Vector3(1,0,0).applyQuaternion(q)
   const up=new Vector3(0,1,0).applyQuaternion(q)
   const forward=new Vector3(0,0,1).applyQuaternion(q)
-  assert.ok(Math.hypot(right.x,right.z)>.5,'pelvis roll obscured turn axis')
-  const y=Math.atan2(-right.z,right.x),p=Math.atan2(-forward.y,up.y)
+  // During horizontal flight use Rx(pitch) Rz(bank) Ry(roll).
+  // The right vector points up twice a roll. The body axis still
+  // tells us the pitch, and the right/forward pair give the roll.
+  const pilot=glides.some(([a,b])=>i>=a*60-1e-5&&i<=b*60+1e-5)
+  assert.ok((pilot?Math.hypot(up.y,up.z):Math.hypot(right.x,right.z))>.5,'pelvis roll obscured turn axis')
+  const y=pilot?0:Math.atan2(-right.z,right.x)
+  const p=pilot?Math.atan2(up.z,up.y):Math.atan2(-forward.y,up.y)
+  const r=pilot?Math.atan2(forward.x,right.x):0
   const delta=a=>Math.atan2(Math.sin(a),Math.cos(a))*angle
   if(prev){
    yaw+=delta(y-prev.y)
    pitch+=delta(p-prev.p)
+   roll+=delta(r-prev.r)
   }
-  prev={y,p}
+  prev={y,p,r}
   const clearance=Math.min(...xyz.slice(8).map((p,j)=>p.y-(frames[0]?.xyz[8+j].y??p.y)))
   const airborne=clearance>.015
   if(airborne&&!frames.at(-1)?.airborne)intervals.push([i,i])
   if(airborne)intervals.at(-1)[1]=i
   const thighs=roots.map(b=>b.getWorldPosition(new Vector3()))
   const elbows=forearms.map(b=>b.getWorldPosition(new Vector3()))
-  const frame={xyz,elbows,thighs,airborne,clearance,yaw,pitch}
+  const frame={xyz,elbows,thighs,airborne,clearance,yaw,pitch,roll}
   if(gestures){
    frame.face=new Vector3(0,0,1).applyQuaternion(bones[1].getWorldQuaternion(new Quaternion()))
    frame.palms=bones.slice(2,4).map(b=>new Vector3(0,-1,0).applyQuaternion(b.getWorldQuaternion(new Quaternion())))
@@ -74,7 +81,7 @@ export async function readAir(bytes,{gestures=false}={}){
  }
  const footPeaks=intervals.map(([a,b])=>Math.max(...frames.slice(a,b+1).map(f=>f.clearance)))
  const hips=frames.map(f=>f.xyz[0].y)
- const traits={seam,maxStep,footPeaks,yaw,pitch,intervals,
+ const traits={seam,maxStep,footPeaks,yaw,pitch,roll,intervals,
   minHead:Math.min(...frames.map(f=>f.xyz[1].y)),maxHip:Math.max(...hips),
   minHands:Math.min(...frames.map(f=>f.xyz[2].distanceTo(f.xyz[3]))),
   minFeet:Math.min(...frames.map(f=>f.clearance))}
