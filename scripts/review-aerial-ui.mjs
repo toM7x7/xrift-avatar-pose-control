@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import {mkdirSync,readFileSync} from 'node:fs'
 import {chromium} from 'playwright'
+import {reviewMimeUI} from './review-mime-ui.mjs'
 import {preview} from 'vite'
 import {checkClap} from './clap-gallery.mjs'
 import {readAir,checkAir,checkSignal} from './aerial-metrics.mjs'
@@ -96,6 +97,11 @@ try{
     assert.ok(box.y+box.height<=page.viewportSize().height,'first generation control is off-screen')
    }
    await shot('start')
+   await reviewMimeUI({page,q,press,click,shot,generate,match,consult,hash,download,localAvatar:server&&process.env.AIR_VRM,timeout})
+   if(process.env.MIME_ONLY==='1'){
+    console.log(width,'mime ok',reads.length,screens)
+    continue
+   }
    await generate('空中で左に一回転',{plan:'airspin',turns1:'1',look1:'left'})
    await press('peak')
    assert.equal(await q('play').getAttribute('aria-label'),'再生')

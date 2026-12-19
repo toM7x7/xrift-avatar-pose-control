@@ -3,6 +3,7 @@ import {progressPanel} from './progress-panel.mjs'
 import {resolveBeat} from './imagination.mjs'
 import {endingReply} from './air-story.mjs'
 import {reactionNames} from '../src/authoring/reactions.mjs'
+import {mimeExamples} from './mime-examples.mjs'
 import {airExamples,endingExamples} from './air-examples.mjs'
 import {aerialNames} from '../src/authoring/aerial.mjs'
 import {hasAerial} from './air-directives.mjs'
@@ -544,7 +545,7 @@ for(const [motion,name] of Object.entries({
  $('samples').append(b)
 }
 const examples=new Set()
-for(const [group,rows] of [['air',airExamples],['ending',endingExamples]])for(const [label,text] of rows){
+for(const [group,rows] of [['air',airExamples],['mime',mimeExamples],['ending',endingExamples]])for(const [label,text] of rows){
  const b=document.createElement('button')
  b.type='button'
  b.dataset.example=text

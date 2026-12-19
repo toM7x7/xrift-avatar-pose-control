@@ -4,7 +4,8 @@ import {reviewLoop} from './review-loop.mjs'
 export const seeds=[1,7,42]
 import {aerialMoves} from './aerial.mjs'
 import {reactionMoves} from './reactions.mjs'
-const fixed=[...aerialMoves,...reactionMoves,'dogeza','lie','collapse','release','approach','bow']
+import {mimeMoves} from './mime.mjs'
+const fixed=[...mimeMoves,...aerialMoves,...reactionMoves,'dogeza','lie','collapse','release','approach','bow']
 export function canAnimate(intent){
  return intent?.motion==='routine'&&typeof intent.plan==='string'&&intent.plan.split('-').some(r=>!fixed.includes(r))
 }

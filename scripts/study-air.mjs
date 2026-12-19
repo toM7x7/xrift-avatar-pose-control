@@ -8,6 +8,9 @@ import {directAir,rankAir} from '../service/air-director.mjs'
 import {hasReaction} from '../service/reaction-language.mjs'
 import {hasAerial} from '../service/air-directives.mjs'
 import {validateRoutine} from '../src/authoring/routine.mjs'
+import {hasMime} from '../src/authoring/mime.mjs'
+import contrasts from './mime-contrasts.json' with {type:'json'}
+import mime from './mime-stories.json' with {type:'json'}
 import signals from './signal-stories.json' with {type:'json'}
 import families from './air-stories.json' with {type:'json'}
 import definitions from './air-definitions.json' with {type:'json'}
@@ -23,9 +26,10 @@ const old=baseline?(await import(pathToFileURL(resolve(baseline,'service/request
 const parts=args.filter(s=>!s.startsWith('--'))
 if(!parts.length)parts.push('air-dev')
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\s。、,?!]/g,'')
-const train=new Set([...[...families,...outcomes,...reactions,...signals].flatMap(row=>row.slice(1)),...Object.values(scenes).flat(),...Object.values(responseExamples).flat(),...Object.values(definitions).flat(),...Object.values(anchors).flat()].map(norm))
+const train=new Set([...contrasts.flat(),...[...families,...outcomes,...reactions,...signals,...mime].flatMap(row=>row.slice(1)),...Object.values(scenes).flat(),...Object.values(responseExamples).flat(),...Object.values(definitions).flat(),...Object.values(anchors).flat()].map(norm))
 const seen=new Set()
 function meets(r,plan,controls){
+ if(plan==='!mime')return !hasMime(r?.intent?.plan)
  if(plan==='!response')return !hasReaction(r?.intent?.plan)
  if(plan==='!')return !hasAerial(r?.intent?.plan)
  if(!r?.intent||r.intent.plan!==plan)return false
@@ -47,7 +51,7 @@ for(const part of parts){
   const correct=meets(current,want,controls)
   const metric={all:1,old:old?+meets(prev,want,controls):0,literal:+meets(raw,want,controls),first:+correct,
     any:+(correct||!!current.takes?.some(r=>meets(r,want,controls)))}
-  for(const k of [group,want==='!'?'non-air':want==='!response'?'non-response':'motion']){
+  for(const k of [group,want==='!'?'non-air':want==='!response'?'non-response':want==='!mime'?'non-mime':'motion']){
    const t=totals[k]??={}
    for(const [m,v] of Object.entries(metric))t[m]=(t[m]??0)+v
   }

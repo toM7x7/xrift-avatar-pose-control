@@ -6,7 +6,8 @@ import {VRMAnimationLoaderPlugin,createVRMAnimationClip,VRMLookAtQuaternionProxy
 import {robot} from './robot.mjs'
 import {aerialMoves} from '../src/authoring/aerial.mjs'
 import {springPreview} from './aerial-springs.mjs'
-import {fitFlips,flipProfile} from './flip-fit.mjs'
+import {flipProfile} from './flip-fit.mjs'
+import {fitBody} from './planted-fit.mjs'
 import {aerialBounds,aerialView,framingProfile} from './aerial-view.mjs'
 
 export function preview($){
@@ -47,7 +48,12 @@ export function preview($){
   const on=useFit()
   fit?.apply(on)
   $('body-fit').hidden=!fit
-  $('fit-info').textContent=on?
+  const parts=fit?.parts
+  const focus=parts?['feet','wall','flip'].filter(k=>parts.has(k)).map(k=>({feet:'足元',wall:'壁に触れる手',flip:'宙返り'}[k])).join('と'):'宙返り'
+  $('fit-name').textContent=parts?focus+'を補正':'このVRMの体型に宙返りを合わせる'
+  $('fit-info').textContent=parts?(on?
+   'この体型に合わせた動きを再生・保存します。他の体型には標準版をお使いください。':
+   '標準版を再生・保存します。この体型では接地や手の位置がずれる場合があります。'):on?
    '保存するVRMAも、この体型の高さに合わせます。他の体型には標準版をお使いください。':
    '標準版を再生・保存します。この体型では回転中に頭が床を通り抜ける場合があります。'
   $('fit-badge').hidden=!on
@@ -144,7 +150,7 @@ export function preview($){
   }
   animation=anim
   source=input
-  fit=fitFlips(actor,profile,clip,input.intent,input.bytes)
+  fit=actor===standard?undefined:fitBody(actor,profile,clip,input.intent,input.bytes)
   syncFit()
   mixer=new T.AnimationMixer(actor.scene)
   action=mixer.clipAction(clip).play()

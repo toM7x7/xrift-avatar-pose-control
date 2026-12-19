@@ -1,4 +1,5 @@
 import {bodySides,sidedGreeting} from './side-words.mjs'
+import {directMime} from './mime-director.mjs'
 import {directAir} from './air-director.mjs'
 import {directScene} from './stage-director.mjs'
 import {physicalGesture} from './physical-gesture.mjs'
@@ -60,6 +61,23 @@ function isInformationRequest(value){
   /(?:人|回数|個数|数)を数えて[。!]*$|(?:に|へ)(?:訳して|翻訳して)[。!]*$/.test(text)
 }
 
+// Keep the recipient of thanks outside the actor's action list. The
+// benefactive verb belongs to the person who helped. Do this once,
+// after the information and title checks, never for quoted negatives.
+function stageSubject(text){
+ if(blocksMotion(text))return text
+ // A projectile owned by the opponent is a prop in the actor's
+ // response. Retain the incoming attack and the actor's own settings.
+ const incoming=/(?:相手|敵|ライバル|ボス|怪獣|友[達人]|親友|仲間|味方|魔王|魔法使い)(?:から|が|の)(?:.{0,6}?(?:放った|撃った|投げた|放つ|撃つ|投げる|飛ばした))?[^、。,→]{0,5}(?:ビーム|光線|弾|魔法|稲妻|電撃|火球|雷撃|衝撃波|レーザー)(?:を(?:放[っつ]|撃[っつ]|飛ば[すし]|発射)[たてしきるの]*)?(?:から|ので|を|に|のを)?/
+ if(incoming.test(text)&&/(?:防御|ガード|受け[と止]|かば|守る|避け|よけ|回避|かわす|防[いぐ])/.test(text)&&
+    !/(?:守っ|防い|ガードし|避け|よけ|回避し)[でて](?:くれ|もら)/.test(text))
+  return text.replace(incoming,'飛んできた攻撃を')
+ return text
+  .replace(/^(?:.{0,8}を)?(?:ガードし|回避し|防い|かばっ|守っ|助け|支え|押し|よけ|避け)[てで]くれた(?:友人|友達|親友|先輩|仲間|味方|相手|あの人|人)(?:に|へ)(?:向けて|向かって)?[、,]?(?=.{0,10}(?:お辞儀|会釈|一礼|手を振|拍手|感謝|お礼|土下座))/,'')
+  .replace(/^(?:友人|友達|親友|先輩|仲間|味方|相手|あの人|人)[がは][^。⇒→、,]{0,18}(?:ガードし|回避し|防い|かばっ|守っ|助け|支え|押し|よけ|避け)[てで]くれた(?:ので|から|とき|ため)[、,]?(?=.{0,10}(?:お辞儀|会釈|一礼|手を振|拍手|感謝|お礼|土下座))/,'')
+  .replace(/(手を振って)お礼(?:を)?(?:する|したい|して)[!。]*$/,'$1感謝')
+  .replace(/(?:稲[妻光]|電撃|電気|雷撃|雷光)(?=を(?:飛ば[すし]|撃[つちっ]|放[つちっ]|発射)(?!され))/, 'ビーム')
+}
 // Preserve canonical names in an imported link, including pace.
 const titles=new Set([...Object.values(learnedNames),...Object.values(dynamicNames),...Object.values(socialNames)])
 export function readRequest(text,current,learner){
@@ -73,6 +91,16 @@ export function readRequest(text,current,learner){
  if(isInformationRequest(scene)||/(?:壁紙|設定|背景色|パスワード)(?:を|の).*(?:変更|変え|設定|忘れ|リセット)/.test(value)||/翻訳|(?:意味|訳|読み方|読み仮名|方法)を.*教えて|英語訳|何ですか|レシピ|天気予報|を検索|を調べて|(?:写真|画像|動画)を(?:作|保存|撮)/.test(value))
   return {error:'動きを作る画面です。表したい気持ちや場面を入力してください。',choices:[]}
  if(value.length<=80&&learner?.lookup(value)!=='reject'&&!titles.has(value.replace(/^(?:ゆっくり|速く)/,''))){
+  const subject=stageSubject(scene)
+  if(subject!==scene&&learner?.lookup(subject)!=='reject')return planPerformance(subject,subject,current,learner,true)
+  return planPerformance(value,scene,current,learner,true)
+ }
+ return planPerformance(value,scene,current,learner,false)
+}
+function planPerformance(value,scene,current,learner,enabled){
+ if(enabled){
+  const physical=directMime(scene)
+  if(physical)return physical
   const aerial=directAir(scene)
   if(aerial)return aerial
   const greeting=sidedGreeting(value)

@@ -1,4 +1,5 @@
 import {bodySides} from './side-words.mjs'
+import {changeMime} from './mime-controls.mjs'
 import {changeEnding} from './air-story.mjs'
 import {changeReaction} from './reaction-language.mjs'
 import {airOptions,airReplies,isAerial} from './air-directives.mjs'
@@ -103,6 +104,10 @@ export function consultation(text,current){
 // A reply always describes the take that can actually be played.
 export function explainTake(r){
  if(r?.motion!=='routine')return
+ if(r.plan==='brace')return (r.hand1==='left'?'左手':'右手')+'を高く構え、両手で衝撃を受け止めます。'
+ if(r.plan==='dodge')return '膝を曲げて身を低くし、'+(r.look1==='left'?'左':'右')+'に頭を逃がします。'
+ if(r.plan==='wall')return '見えない壁に両手を当て、'+(r.beats1??2)+'回押し込みます。'
+ if(r.plan==='flutter')return '両腕で'+(r.beats1??2)+'回羽ばたき、足が地面を離れず足元を見ます。'
  if(r.plan==='release')return (r.hand1==='left'?'左':'右')+'腰で'+(r.hold1==='long'?'長く':r.hold1==='short'?'短く':'')+'溜め、両手を前に押し出し'+(r.recoil1==='big'?'、反動で上体をそらします。':'ます。')+'光や飛び道具は含みません。'
  if(r.plan==='approach'){
   const hand={left:'左手',both:'両手'}[r.hand1]??'右手'
@@ -114,6 +119,9 @@ export function suggestions(r){
  if(!r)return []
  if(isAerial(r.plan))return airReplies(r)
  const tempo=r.rate1==='slow'?'速く':'ゆっくり'
+ if(r.plan==='brace')return ['反対の手で',r.size1==='strong'?'弱く':'強く',tempo]
+ if(r.plan==='dodge')return ['反対方向に',r.size1==='strong'?'浅く':'深く',tempo]
+ if(r.plan==='wall'||r.plan==='flutter')return [r.beats1==='3'?'1回に':'3回に',r.size1==='strong'?'小さく':'大きく',tempo]
  if(r.plan==='stagger')return ['反対から',r.size1==='strong'?'小さく':'もっと大きく',tempo]
  if(r.plan==='bonk')return ['反対の手で',r.size1==='soft'?'深く':'浅く',tempo]
  if(r.plan==='clap')return [r.beats1==='3'?'2回に':'3回に',r.size1==='strong'?'小さく':'大きく',tempo]
@@ -147,6 +155,8 @@ export function revise(text,current,resolve){
 }
 
 function adjustControls(part,current){
+ const physical=changeMime(part,current)
+ if(physical)return physical
  const reaction=changeReaction(part,current)
  if(reaction)return reaction
  if(isAerial(current.plan)){

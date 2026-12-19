@@ -139,6 +139,7 @@ function infer(text){
 const error=message=>({error:message,choices:[]})
 const transition=/(?:(?:を)?して(?=(?:指先で拍手|自分で拍手|得意げ|誇らし|胸を張|ドヤ|頭を[掻か]|土下座|地団駄|お辞儀|バンザイ|万歳|会釈|最後に|拍手|手拍子))|→|⇒|してから|てから|でから|(?:した|た|だ|の)(?:直後|あと|後(?!ろ|方|頭|転|宙))(?:で|に)?|からの|それから|そのあと|その後|最後[はにの]|次に|(?<=跳び|ジャンプ|バウンド|宙返り|スピン|飛び|回転|キック|蹴り)後に?|と思ったら|(?<!い|な|る)ところが|けれども?|だけど|けど|なのに|たのに|したら|(?<!当)たら(?!ない|ず)|(?<=ん)だら|た途端に?|着地(?:したら|後に)|続いて|[、,。!]+)/
 const plain=(plan,settings={})=>({motion:'routine',plan,...settings})
+export {neighbour as simpleBeat,compose as joinScenes}
 function neighbour(s,allowGuess){
  const exact=reactionIntent(s)??reactionIntent(s+'て')
  if(exact)return exact
@@ -289,7 +290,7 @@ export function directAir(text,{literalOnly=false,setupOnly=false}={}){
   if(ground.accessory)return error('服や小物だけを動かすことはできません。見上げる、手を振るなど、体の動きを指定できます。')
   const answer=ground.reply
   if(ground.stay&&/(?:手|腕).{0,9}(?:翼|鳥|羽ばた|飛)/.test(answer))
-   return direct([plain('open'),plain('cheer'),plain('open')],true)
+   return direct([plain('flutter')],true)
   if(ground.solo){
    if(/(?:ここで|その場で)?(?:待[つっち]|待機|立ち止ま|見守)/.test(answer))return {intent:{motion:'standing'},source:'direct'}
    if(/(?:首|顔)を(?:左右に|横に)?[振ふ]/.test(answer))

@@ -6,6 +6,7 @@ import {cueRanker} from './packed-scorer.mjs'
 import {isEndingPlan,playEnding} from './air-endings.mjs'
 import {isAerial,namedAerial} from './air-directives.mjs'
 import {selfClap} from './reaction-language.mjs'
+import {mimeMoves} from '../src/authoring/mime.mjs'
 import {routineText,validateRoutine} from '../src/authoring/routine.mjs'
 
 // This head reads only the consequence. It is deliberately blind to the
@@ -166,10 +167,20 @@ export function finishStory(text,setupFor){
 function endingSetup(current){
  if(current?.motion!=='routine')return
  const rows=validateRoutine(current).map(r=>r.join('.'))
- const n=rows.findLastIndex(id=>isAerial(id)||id==='jump')+1
+ let n=rows.findLastIndex(id=>isAerial(id)||id==='jump'||mimeMoves.includes(id))+1
  if(!n||n===6)return
  const tail=rows.slice(n).join('-')
- if(tail&&tail!=='clap'&&!isEndingPlan(6-n,tail))return
+ if(tail&&tail!=='clap'&&!isEndingPlan(6-n,tail)){
+  // A bespoke sequence may have a counterattack or a wave *after*
+  // the last contact. Preserve it when appending a new ending. Later
+  // replacements only remove an ending we can recognise.
+  if(!rows.some(id=>mimeMoves.includes(id)))return
+  while(++n<rows.length){
+   const suffix=rows.slice(n).join('-')
+   if(suffix==='clap'||isEndingPlan(6-n,suffix))break
+  }
+  if(n===6)return
+ }
  const setup={motion:'routine',plan:rows.slice(0,n).join('-')}
  for(const [key,value] of Object.entries(current))if(Number(key.at(-1))<=n)setup[key]=value
  return setup

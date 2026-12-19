@@ -2,6 +2,7 @@
 // head radius suggests. Fit only a predicted floor crossing during a flip.
 // Keep the original generation immutable and all adjustments local.
 import {AnimationMixer,Matrix4,Vector3} from 'three'
+import {denseVrmaCopy} from './dense-vrma.mjs'
 import {makeRoutine} from '../src/authoring/routine.mjs'
 
 const point=node=>node.getWorldPosition(new Vector3())
@@ -23,31 +24,6 @@ export function flipProfile(vrm,height){
  return {head,hips,center,cap,height,rest,sign}
 }
 
-// Accept only the dense, unstrided float triplets produced by bakeVrma.
-// No caller-provided buffer, including a Node Buffer, is ever mutated.
-function copyTranslation(bytes,track){
- if(!(bytes instanceof Uint8Array)||bytes.byteLength<28)return
- const out=new Uint8Array(bytes)
- const data=new DataView(out.buffer)
- const word=i=>data.getUint32(i,true)
- if(word(0)!==0x46546c67||word(4)!==2||word(8)!==out.length||word(16)!==0x4e4f534a)return
- const length=word(12)
- if(length%4||length+28>out.length)return
- if(word(24+length)!==0x004e4942)return
- const doc=JSON.parse(new TextDecoder().decode(out.subarray(20,20+length)))
- const index=doc.extensions?.VRMC_vrm_animation?.humanoid?.humanBones?.hips?.node
- const animation=doc.animations[0]
- const channel=animation.channels.find(c=>c.target.node===index&&c.target.path==='translation')
- if(!channel)return
- const sampler=animation.samplers[channel.sampler]
- const a=doc.accessors[sampler.output],v=doc.bufferViews[a.bufferView]
- if(sampler.interpolation!=='LINEAR'||a.type!=='VEC3'||a.componentType!==5126||
-   a.count!==track.times.length||a.sparse||a.min||a.max||v.buffer!==0||v.byteStride||v.byteLength!==a.count*12)return
- const offset=28+length+(v.byteOffset??0)+(a.byteOffset??0)
- const basis=doc.nodes[index].translation?.[1]
- if(!(basis>0)||offset+12*a.count>out.length)return
- return {out,basis,raw:new Float32Array(out.buffer,offset,a.count*3)}
-}
 const ramp=u=>{
  const t=Math.min(1,Math.max(0,u))
  return t*t*(3-2*t)
@@ -58,9 +34,10 @@ export function fitFlips(vrm,profile,clip,intent,bytes){
  const {height,head,hips,center,cap,rest,sign}=profile
  const track=clip.tracks.find(t=>t.name===hips.name+'.position')
  if(!track||track.times.length<2||track.values.length!==3*track.times.length)return
- const rawCopy=copyTranslation(bytes,track)
- if(!rawCopy)return
- const {out,raw,basis}=rawCopy
+ const copy=denseVrmaCopy(bytes)
+ const raw=copy?.channel('hips','translation',track.times.length)
+ if(!raw)return
+ const {out,basis}=copy
  const scale=rest/basis
  const original=track.values.slice(),values=original.slice()
  const {idle}=makeRoutine(intent)

@@ -8,6 +8,7 @@ import {createDetailedPoseFixture} from '../src/vendor/detailed-fixture.mjs'
 import {makeRoutine} from '../src/authoring/routine.mjs'
 import {bakeVrma} from '../src/authoring/bake-vrma.mjs'
 import {robot} from '../service/robot.mjs'
+import {fitBody} from '../service/planted-fit.mjs'
 import {flipProfile,fitFlips} from '../service/flip-fit.mjs'
 
 const loader=new GLTFLoader().register(p=>new VRMAnimationLoaderPlugin(p))
@@ -88,4 +89,48 @@ test('no personal fit is added to human proportions, grounded gestures or spins'
  const bytes=bakeVrma(makeRoutine(intent))
  const clip=await playback(bytes,actor)
  assert.equal(fitFlips(actor,flipProfile(actor,.93),clip,intent,bytes),undefined)
+})
+
+for(const version of ['0','1'])test('VRM '+version+' axes preserve both the wall and the planted feet on reimport',async()=>{
+ const actor=smallBody(version)
+ const intent={motion:'routine',plan:'wave-wall-dodge-flip-clap',beats2:'3',size2:'strong',look3:'left'}
+ const {idle}=makeRoutine(intent)
+ const bytes=Buffer.from(bakeVrma(makeRoutine(intent)))
+ const before=Buffer.from(bytes)
+ const clip=await playback(bytes,actor)
+ const original=clip.tracks.map(t=>t.values.slice())
+ const profile=flipProfile(actor,.93)
+ const fit=fitBody(actor,profile,clip,intent,bytes)
+ assert.ok(fit?.parts?.has('wall'))
+ assert.ok(fit.parts.has('flip'))
+ fit.apply(true)
+ const out=await playback(fit.bytes,actor)
+ for(const [i,t] of clip.tracks.entries()){
+  assert.ok(t.values.every((v,j)=>v===out.tracks[i].values[j]))
+  for(let k=0;k<t.times.length;k++){
+   if(t.times[k]>idle.routine[1].start&&t.times[k]<idle.routine[4].start)continue
+   const size=t.getValueSize()
+   assert.deepEqual(t.values.slice(k*size,(k+1)*size),original[i].slice(k*size,(k+1)*size))
+  }
+ }
+ const mixer=new AnimationMixer(actor.scene)
+ const action=mixer.clipAction(out).play()
+ action.paused=true
+ const start=idle.routine[1].start
+ const at=t=>{
+  action.time=start+t
+  mixer.update(0)
+  return ['leftHand','rightHand'].map(n=>actor.humanoid.getNormalizedBoneNode(n).getWorldPosition(new Vector3()))
+ }
+ const first=at(.967)
+ for(let k=60;k<198;k++){
+  const points=at(k/60)
+  points.forEach((p,j)=>assert.ok(p.distanceTo(first[j])<.0002))
+ }
+ mixer.stopAllAction()
+ mixer.uncacheRoot(actor.scene)
+ fit.apply(false)
+ clip.tracks.forEach((t,i)=>assert.deepEqual(t.values,original[i]))
+ assert.deepEqual(bytes,before)
+ assert.equal(fitBody(actor,profile,clip,intent,bytes.subarray(0,24)),undefined)
 })
