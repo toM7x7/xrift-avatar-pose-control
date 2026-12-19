@@ -51,6 +51,10 @@ function includesPerformance(first,other){
  }
  return expected.length===1||at===candidate.length
 }
+const waltz=r=>r.plan?.split('-').some((id,i)=>id==='dance'&&['lead','follow'].includes(r['role'+(i+1)]))
+let dances=0,waltzNeg=0
+const supported=s=>s==='hero'||s==='kneel'
+let heroes=0,heroAlt=0,heroNeg=0,helpAsAlternative=0
 let flights=0,flightChoices=0,sky=0,skyChoices=0,skyNeg=0
 const main=new Set(),all=new Set(),moves=new Set(),missing=[]
 let positives=0,alternatives=0,distinct=0,airNeg=0,reactNeg=0,mimeNeg=0,contactNeg=0,characterNeg=0,jetNeg=0,triples=0,stories=0,storyControls=0
@@ -60,6 +64,16 @@ for(const name of names){
   const id=name+' '+i
   const {intent,takes=[]}=readRequest(text)
   const variants=[...new Map([intent,...takes.map(t=>t.intent)].filter(Boolean).map(r=>[key(r),r])).values()]
+  if(want==='!waltz'){
+   waltzNeg++
+   for(const r of variants)assert.ok(!waltz(r),id+' unexpected ballroom performance')
+   continue
+  }
+  if(want==='!hero'){
+   heroNeg++
+   for(const r of variants)assert.ok(!r.plan?.split('-').some(supported),id+' unexpected kneel '+r.plan)
+   continue
+  }
   if(want==='!sky'){
    skyNeg++
    for(const r of variants)assert.ok(!r.plan?.split('-').some(onStage),id+' unexpected mid-air activity '+r.plan)
@@ -96,6 +110,32 @@ for(const name of names){
   const plans=new Set(variants.map(r=>r.plan))
   if(plans.size>=3)distinct++
   if(variants.length>=3)triples++
+  // In the absence of an explicit knee or instruction to get low, a
+  // standing helping hand is also feasible. Count it as a top-1 miss
+  // when the test asks for a kneel, and require that exact alternative.
+  if(want==='kneel'&&intent.plan==='comfort'){
+   assert.equal(plans.size,3,id+' expected distinct options')
+   assert.ok(variants.some(r=>r.plan==='kneel'&&
+    Object.entries(opts).every(([k,v])=>(r[k]??null)===v)),id+' absent kneeling option')
+   assert.equal(variants.filter(r=>includesPerformance(intent,r)).length,2,id+' lost helping response')
+   helpAsAlternative++
+  }else if(want.split('-').some(supported)){
+   heroes++
+   if((intent.plan.split('-').length===6||plans.size===3)&&variants.every(v=>includesPerformance(intent,v)))heroAlt++
+   else console.log('Landing variation changed',id,variants.map(v=>v.plan))
+  }
+  if(waltz(intent)){
+   dances++
+   if(group!=='幕切れ'){
+    assert.ok(intent.plan.split('-').length===6||plans.size===3,id+' expected different developments')
+    assert.ok(variants.every(v=>includesPerformance(intent,v)),id+' lost a step or an explicit ending')
+   }else{
+    const end=intent.plan.split('-').indexOf('dance')
+    const kept=variants.every(v=>v.plan.split('-').slice(0,end+1).join('-')===intent.plan.split('-').slice(0,end+1).join('-')&&
+      Object.entries(intent).filter(([k])=>Number(k.at(-1))<=end+1).every(([k,x])=>v[k]===x))
+    assert.ok(kept&&plans.size===3,id+' missing setup or endings')
+   }
+  }
   if(want.split('-').some(onStage)){
    sky++
    // For an open ending keep the event and its settings fixed.
@@ -129,7 +169,8 @@ for(const name of names){
   }
  }
 }
-console.log({positives,alternatives,main:main.size,recipes:all.size,moves:moves.size,distinct,triples,airNeg,reactNeg,mimeNeg,contactNeg,characterNeg,jetNeg,stories,storyControls,flights,flightChoices,sky,skyChoices,skyNeg})
+console.log({positives,alternatives,main:main.size,recipes:all.size,moves:moves.size,distinct,triples,airNeg,reactNeg,mimeNeg,contactNeg,characterNeg,jetNeg,stories,storyControls,flights,flightChoices,sky,skyChoices,skyNeg,heroes,heroAlt,heroNeg,helpAsAlternative,dances,waltzNeg})
+assert.equal(heroes,heroAlt,'preserve the type of landing or kneel')
 assert.equal(skyChoices,sky,'alternatives must keep the airborne event')
 assert.equal(flightChoices,flights,'flight alternatives must preserve the request')
 if(disagreements.length)console.log('Text mismatches',disagreements.length,disagreements)

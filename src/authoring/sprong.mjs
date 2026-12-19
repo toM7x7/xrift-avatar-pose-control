@@ -6,10 +6,10 @@ import {aerialMoves} from './aerial.mjs'
 import {reactionMoves} from './reactions.mjs'
 import {mimeMoves} from './mime.mjs'
 import {characterMoves} from './character-actions.mjs'
-const fixed=[...characterMoves,...mimeMoves,...aerialMoves,...reactionMoves,'dogeza','lie','collapse','release','approach','bow']
+const fixed=[...characterMoves,...mimeMoves,...aerialMoves,...reactionMoves,'dogeza','lie','collapse','release','approach','bow','hero','kneel']
 export function canAnimate(intent){
  return intent?.motion==='routine'&&typeof intent.plan==='string'&&intent.plan.split('-').some((r,i)=>
-  !fixed.includes(r)&&!intent['impact'+(i+1)]&&!(r==='shock'&&intent['impact'+i]==='linked'))
+  !fixed.includes(r)&&!(r==='dance'&&intent['role'+(i+1)])&&!intent['impact'+(i+1)]&&!(r==='shock'&&intent['impact'+i]==='linked'))
 }
 const cues={
  shock:'suddenly recoils in surprise, leaning back and raising both hands',
@@ -32,7 +32,7 @@ const cues={
 }
 export function cueFor(step){
  const {row,hand,look}=step
- if(step.play||step.bump||step.fallTo!=null||row.some(k=>fixed.includes(k)))return
+ if(step.waltz||step.play||step.bump||step.fallTo!=null||row.some(k=>fixed.includes(k)))return
  const ids=row.includes('scratch')?['scratch']:row
  const words=ids.map(k=>cues[k]).join(' and ')
   .replaceAll('right hand',hand==='left'?'left hand':hand==='both'?'both hands':'right hand')

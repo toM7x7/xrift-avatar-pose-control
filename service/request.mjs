@@ -1,3 +1,7 @@
+import {offStage} from './stage-role.mjs'
+import {directWaltz} from './waltz-director.mjs'
+import {heroSubject} from './hero-subject.mjs'
+import {directHero} from './hero-director.mjs'
 import {directCast} from './cast-director.mjs'
 import {bodySides,sidedGreeting} from './side-words.mjs'
 import {directSky,skySubject} from './sky-director.mjs'
@@ -70,7 +74,7 @@ function isInformationRequest(value){
  if(/(?:どういう|どんな)(?:原理|法則|条件|仕組み|構造)|(?:条件|原理|仕組み|規則|ルール|違い|意味)(?:って|は|とは)(?:何|なに|なん|どんな|どう)|(?:漢字|カタカナ|ひらがな|ローマ字|平仮名|片仮名)(?:表記)?に(?:直|変[え換]|書き換|し[てた]|する)/.test(text))return true
  return /(?:という|って)?(?:言葉|動き|単語)の解説|(?:箇条書き|図解|翻訳|説明文|記事(?:を|に)して)|(?:は|と|って)?どう違(?:い|う|って)|(?:って|は|が)どう(?:いう(?:仕組み|構造)|なって|なっ(?:た|てい))|(?:選び|使い|調べ|作り|読み|書き|遊び|使い)方(?:を|について)?(?:説明|解説|教え|知り|調べ)|(?:語|文|英訳|日本語)に(?:直|訳)|訳して|何の(?:略|こと)|略称|何という意味|(?:とは|って何)[?。]*$|例文|類義語|同義語|保存.*ボタン|読み込み.*(?:なぜ|どうして)|どうやって|どう(?:や[るれり]|するの|動[かき]す)(?:んだ|んです|んでしょう|の|んだろう)?(?:か|かな)?[?。!]*$|どこにある|なぜ[?。]*$/.test(text)||/(?:どんな|どういう)(?:意味|違い)|(?:違い|意味|理由)(?:が|を)?知りたい|どう(?:すれ|作れ|書け|やれ)ば(?:いい|良い|よい)/.test(text)||
   /(?:どう|なんて|何と|なんと)(?:読[むみ]|発音|書[くき])/.test(text)||/(?:仕組み|原理|構造|条件|仕方|やり方|方法|手順|意味|由来|読み方|読み仮名|読みがな|発音|表記|英語|和訳|使い方|(?<!コツ)コツ)(?:を|が|は|って|について)?(?:[^。!?]{0,14}(?:教えて|知りたい|解説|説明|調べ|書[いく]|表示)|[?。!]*$)/.test(text)||
-  /(?:ファイル(?:名)?|拡張子|リンク|URL|データ|コード|歌詞|曲名|料金|価格|日時|日程|公開日|発売日|人数|件数|回数)(?:を|の|は|って|が|について).{0,16}(?:教えて|知りたい|調べ|一覧|保存|表示|出力|変更|確認|数え|いくら|いつ|何|どこ|どれ|[?]$)/i.test(text)||
+  /(?:ファイル(?:名)?|拡張子|リンク|URL|データ|コード|歌詞|曲名|料金|価格|値段|相場|日時|日程|公開日|発売日|人数|件数|回数)(?:を|の|は|って|が|について).{0,16}(?:教えて|知りたい|調べ|一覧|保存|表示|出力|変更|確認|数え|いくら|いつ|何|どこ|どれ|[?]$)/i.test(text)||
   /(?:人|回数|個数|数)を数えて[。!]*$|(?:に|へ)(?:訳して|翻訳して)[。!]*$/.test(text)
 }
 
@@ -108,9 +112,17 @@ export function readRequest(text,current,learner){
  if(/^(?:VRMA|モーション)(?:を)?(?:作って|ください)$/i.test(value))
   return {error:'どんな様子にしますか？　「照れ隠し」「得意げ」など気分を一言足してみてください。',choices:[]}
  const scene=value.replace(stranded,'$1戻り方がわからず困る')
- if(isInformationRequest(scene)||/(?:壁紙|設定|背景色|パスワード)(?:を|の).*(?:変更|変え|設定|忘れ|リセット)/.test(value)||/翻訳|(?:英語|日本語|中国語|韓国語|仏語|仏文|英文|和文)(?:にして|にする|に直し|に変[え換])|(?:意味|訳|読み方|読み仮名|方法)を.*教えて|(?:漢字|ひらがな|カタカナ|ローマ字)で[書か](?:く|い|け)|英語訳|何ですか|レシピ|天気予報|を検索|を調べて|(?:写真|画像|動画|イラスト|絵|漫画|スケッチ|ポスター|アイコン|壁紙|スタンプ)(?:を|が)(?:作|保存|撮|[描か]い|描く|描き|ください|欲しい|ほしい|生成)/.test(value))
+ if(isInformationRequest(scene)||/^(?:これ|この(?:動き|モーション|演技|ポーズ)).{0,28}(?:に使え(?:る|ます)|に合います|に使っていい|で大丈夫)(?:か|の|かな)?[?？]$/.test(scene)||/(?:壁紙|設定|背景色|パスワード)(?:を|の).*(?:変更|変え|設定|忘れ|リセット)/.test(value)||/翻訳|(?:英語|日本語|中国語|韓国語|仏語|仏文|英文|和文)(?:にして|にする|に直し|に変[え換])|(?:意味|訳|読み方|読み仮名|方法)を.*教えて|(?:漢字|ひらがな|カタカナ|ローマ字)で[書か](?:く|い|け)|英語訳|何ですか|レシピ|天気予報|を検索|を調べて|(?:写真|画像|動画|イラスト|絵|漫画|スケッチ|ポスター|アイコン|壁紙|スタンプ)(?:を|が)(?:作|保存|撮|[描か]い|描く|描き|ください|欲しい|ほしい|生成)/.test(value))
   return {error:'動きを作る画面です。表したい気持ちや場面を入力してください。',choices:[]}
  if(value.length<=80&&learner?.lookup(value)!=='reject'&&!titles.has(value.replace(/^(?:ゆっくり|速く)/,''))){
+  const response=offStage(scene)
+  if(response&&!response.only)return response
+  const own=response?.only??heroSubject(scene)?.only
+  if(own&&!blocksMotion(own)&&learner?.lookup(own)!=='reject')return planPerformance(own,own,current,learner,true)
+  const dance=directWaltz(scene)
+  if(dance)return dance
+  const hero=directHero(scene)
+  if(hero)return hero
   const cast=directCast(scene)
   if(cast)return cast
   const subject=stageSubject(scene.replace(/^(?:ジャンプ|跳躍)からの(?=(?:空中|[飛跳]び)(?:キック|けり|蹴り))/,''))

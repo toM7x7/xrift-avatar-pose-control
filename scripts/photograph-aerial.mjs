@@ -18,7 +18,10 @@ assert.ok(process.env.AIR_VRM,'Point AIR_VRM at a permitted avatar')
 const character=['character','plop','knock','worry','refuse','comfort'].includes(which)
 const jets=['jet-scenes','jet','airdash','glide','airswim'].includes(which)
 const sky=['sky-scenes','sky','skybeat','floatbeat','spinkick'].includes(which)
-const rows=which==='cast'?(await import('./cast-gallery.mjs')).castShots():
+const rows=which==='waltz'?(await import('./waltz-gallery.mjs')).waltzShots():
+ which==='hero-scenes'?(await import('./hero-scenes.mjs')).heroScenes():
+ which==='hero'?(await import('./hero-gallery.mjs')).heroShots():
+ which==='cast'?(await import('./cast-gallery.mjs')).castShots():
  which==='sky-scenes'?(await import('./sky-scenes.mjs')).skyScenes():sky?(await import('./sky-gallery.mjs')).skyShots(which==='sky'?null:which):which==='jet-scenes'?(await import('./jet-scenes.mjs')).jetScenes():
  jets?(await import('./jet-gallery.mjs')).jetShots(which==='jet'?null:which):which==='landings'?(await import('./landing-gallery.mjs')).landingShots():which==='fall'?(await import('./landing-gallery.mjs')).reactionLandings(process.argv.includes('--soft')):character?(await import('./character-gallery.mjs')).characterShots(which==='character'?null:which):
  which==='contact'?(await import('./contact-gallery.mjs')).contactShots():
@@ -28,7 +31,7 @@ const rows=which==='cast'?(await import('./cast-gallery.mjs')).castShots():
  ]:which==='endings'?endingTakes.map(r=>endShots(r.intent)):
  ['reactions','clap'].includes(which)?JSON.parse(readFileSync('artifacts/air/'+which+'.json','utf8')):
  ({standard:referenceTakes,edges:edgeTakes,kick:kickTakes,hover:hoverTakes,signal:signalTakes})[which]?.map(airShots)
-assert.ok(rows?.length,'Choose standard, edges, kick, hover, signal, endings, finish, links, mime, duck, bump, contact, character, jet, jet-scenes, sky, sky-scenes, cast, landings, reactions, clap or rig')
+assert.ok(rows?.length,'Choose standard, edges, kick, hover, signal, endings, finish, links, mime, duck, bump, contact, character, jet, jet-scenes, sky, sky-scenes, cast, hero, hero-scenes, landings, reactions, clap or rig')
 const out=resolve('artifacts/director-photos',tag)
 mkdirSync(out,{recursive:true})
 // Teacher builds are local and must never overwrite the website or Pages.
@@ -90,7 +93,7 @@ try{
   if(character&&process.argv.includes('--fit')){
    assert.equal(await q('body-fit').isVisible(),intent.plan!=='plop','rebuild the current editor before shooting')
   }
-  if((character||jets||sky||['cast','contact','bump','mime','landings','fall'].includes(which))&&await q('body-fit').isVisible()){
+  if((character||jets||sky||which==='hero'||which==='hero-scenes'||['cast','contact','bump','mime','landings','fall'].includes(which))&&await q('body-fit').isVisible()){
    const on=process.argv.includes('--fit')
    await q('fit-flip').setChecked(on)
    assert.equal(await q('fit-badge').isVisible(),on)

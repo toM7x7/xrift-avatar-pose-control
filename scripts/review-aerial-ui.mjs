@@ -5,6 +5,7 @@ import {mkdirSync,readFileSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {airExamples,endingExamples} from '../service/air-examples.mjs'
 import {characterExamples} from '../service/character-examples.mjs'
+import {reviewHeroUI} from './review-hero-ui.mjs'
 import {reviewSkyUI} from './review-sky-ui.mjs'
 import {reviewJetUI} from './review-jet-ui.mjs'
 import {reviewCharacterUI} from './review-character-ui.mjs'
@@ -103,6 +104,13 @@ try{
     assert.ok(box.y+box.height<=page.viewportSize().height,'first generation control is off-screen')
    }
    await shot('start')
+   if(!['SKY','JET','MIME','CONTACT','CHARACTER'].some(tag=>process.env[tag+'_ONLY']==='1')){
+    await reviewHeroUI({page,q,press,click,shot,generate,match,consult,hash,download})
+    if(process.env.HERO_ONLY==='1'){
+     console.log(width,'hero ok',reads.length,screens)
+     continue
+    }
+   }
    if(!['JET','MIME','CONTACT','CHARACTER'].some(tag=>process.env[tag+'_ONLY']==='1')){
     await reviewSkyUI({page,q,press,click,shot,generate,match,consult,hash,download})
     if(process.env.SKY_ONLY==='1'){

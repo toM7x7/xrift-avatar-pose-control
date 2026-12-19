@@ -1,3 +1,5 @@
+import {reviseWaltz,danceReplies} from './waltz-controls.mjs'
+import {reviseHero} from './hero-controls.mjs'
 import {clearSkySpin} from './sky-controls.mjs'
 import {resetJetEffect} from './jet-controls.mjs'
 import {bodySides} from './side-words.mjs'
@@ -109,7 +111,8 @@ export function consultation(text,current){
 // A reply always describes the take that can actually be played.
 export function explainTake(r){
  if(r?.motion!=='routine')return
- if(Object.keys(r).some(k=>k.startsWith('impact')||k.startsWith('sync')))return routineText(r)
+ if(r.plan.split('-').some(id=>id==='hero'||id==='kneel'||id==='dance')||
+    Object.keys(r).some(k=>k.startsWith('impact')||k.startsWith('sync')))return routineText(r)
  if(r.plan==='brace')return (r.hand1==='left'?'左手':'右手')+'を高く構え、両手で衝撃を受け止めます。'
  if(r.plan==='dodge')return '膝を曲げて身を低くし、'+(r.look1==='left'?'左':'右')+'に頭を逃がします。'
  if(r.plan==='wall')return '見えない壁に両手を当て、'+(r.beats1??2)+'回押し込みます。'
@@ -123,6 +126,12 @@ export function explainTake(r){
 }
 export function suggestions(r){
  if(!r)return []
+ const dance=danceReplies(r)
+ if(dance)return dance
+ if(r.plan==='hero')return [
+  r.role1==='sting'?'顔を上げるだけ':'痛がるオチに',r.role1==='burst'?'反対の手で':'掌からビーム',r.spin1?'回転なし':'右に1回転']
+ if(r.plan==='kneel')return [
+  r.role1==='vow'?'手を差し出して':'胸に拳を当て敬礼','反対の手で',r.hold1==='long'?'短めに':'長めに']
  if(r.plan==='jump-clap'&&!r.impact1)return [
   r.sync2?'拍手まで間を取る':'着地と一緒に拍手',
   r.beats2==='3'?'拍手を1回に':'拍手を3回に',r.size1==='strong'?'最初を低く':'最初を高く']
@@ -150,6 +159,12 @@ export function suggestions(r){
 export function revise(text,current,resolve){
  const s=normalize(text)
  const routine=current?.motion==='routine'
+ if(routine&&text.length<=80){
+  const dance=reviseWaltz(s,current)
+  if(dance)return dance
+  const support=reviseHero(s,current)
+  if(support)return support
+ }
  if(routine&&text.length<=80&&current.plan?.includes('jump-clap')){
   const contact=/^(?:拍手を?)?着地(?:した瞬間|と同時|と一緒|直後|に合わせて)(?:に|で)?(?:拍手|手拍子|クラップ)?(?:して|する)?$/.test(s)
   const pause=/^(?:着地から|着地後|拍手まで|拍手の前に)?(?:少し|もっと)?間を(?:取|と|空け|あけ)(?:る|っ?て)?$/.test(s)

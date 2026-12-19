@@ -23,7 +23,7 @@ export function verifyPhotos(path,index,entry,expected,bytes,epsilon=1e-7){
  assert.deepEqual(a,b)
  assert.equal(x.length,y.length)
  for(let k=0;k<x.length;k++)maxDelta=Math.max(maxDelta,Math.abs(x[k]-y[k]))
- for(const k of [1,2,3,4,5])for(const angle of [0,35,90]){
+ for(let k=1;k<=entry.times.length;k++)for(const angle of [0,35,90]){
   assert.ok(read(path+tag+'-0'+k+'-'+angle+'.png').length>1000)
   images++
  }

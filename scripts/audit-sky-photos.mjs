@@ -15,10 +15,13 @@ const tag=process.argv[2]
 assert.match(tag??'',/^[0-9a-z_-]+$/i)
 const dir='artifacts/director-photos/'+tag+'/'
 const manifest=JSON.parse(read(dir+'manifest.json'))
+if(process.argv.includes('--teacher'))globalThis.__AIR_TEACHERS__=true
 const fitOn=process.argv.includes('--fit')
 const {vrm,unpack}=await localRig()
 const profile=flipProfile(vrm,new Box3().setFromObject(vrm.scene).max.y)
-const shots=process.argv.includes('--cast')?(await import('./cast-gallery.mjs')).castShots():
+const shots=process.argv.includes('--hero-scenes')?(await import('./hero-scenes.mjs')).heroScenes():
+ process.argv.includes('--hero')?(await import('./hero-gallery.mjs')).heroShots():
+ process.argv.includes('--cast')?(await import('./cast-gallery.mjs')).castShots():
  process.argv.includes('--scenes')?(await import('./sky-scenes.mjs')).skyScenes():skyShots()
 assert.equal(manifest.length,shots.length)
 let images=0,delta=0,adjusted=0,speed=0,frames=0

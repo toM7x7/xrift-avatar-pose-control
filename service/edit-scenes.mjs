@@ -3,6 +3,8 @@ import {characterAliases} from './character-controls.mjs'
 import {characterIntent} from './character-language.mjs'
 import {mimeAliases,mimeIntent} from './mime-language.mjs'
 import {reactionIntent} from './reaction-language.mjs'
+import {waltzAction} from './waltz-language.mjs'
+import {heroAction} from './hero-language.mjs'
 import {skyAction} from './sky-language.mjs'
 import {onStage} from '../src/authoring/sky-basis.mjs'
 import {jetAction} from './jet-language.mjs'
@@ -43,6 +45,10 @@ function oneScene(s,consult,resolve){
  const side=s.match(/^(左|右|両)の?(?:手|腕)(?:で|を)(?:バイバイ|[振ふ](?:る|って))$/)
  if(side)return {motion:'routine',plan:'wave',hand1:({左:'left',右:'right',両:'both'})[side[1]]}
  if(/→|てから|その後|それから|続いて/.test(s))return
+ const dance=waltzAction(s)
+ if(dance?.plan)return dance
+ const support=heroAction(s)
+ if(support)return support
  const combined=skyAction(s)
  if(combined?.intent)return combined.intent
  const flight=jetAction(s)

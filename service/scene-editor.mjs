@@ -6,7 +6,8 @@ import {mimeMoves} from '../src/authoring/mime.mjs'
 import {reactionMoves} from '../src/authoring/reactions.mjs'
 
 const groups=[
- ['基本',['stomp','jump','collapse','lie','dogeza','wild','wave','bow','cheer','turn']],
+ ['基本',['stomp','jump','collapse','lie','dogeza','wild','dance','wave','bow','cheer','turn']],
+ ['着地と片膝',['hero','kneel']],
  ['空中',aerialMoves],
  ['反応',reactionMoves],
  ['地上の演技',mimeMoves],

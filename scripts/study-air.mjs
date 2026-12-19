@@ -1,3 +1,5 @@
+import dance from './waltz-stories.json' with {type:'json'}
+import hero from './hero-stories.json' with {type:'json'}
 import cast from './cast-stories.json' with {type:'json'}
 import sky from './sky-stories.json' with {type:'json'}
 import {onStage} from '../src/authoring/sky-basis.mjs'
@@ -35,9 +37,11 @@ const old=baseline?(await import(pathToFileURL(resolve(baseline,'service/request
 const parts=args.filter(s=>!s.startsWith('--'))
 if(!parts.length)parts.push('air-dev')
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\s。、,?!]/g,'')
-const train=new Set([...contrasts.flat(),...[...families,...outcomes,...reactions,...signals,...mime,...incidents,...everyday,...jet,...sky,...cast].flatMap(row=>row.slice(1)),...Object.values(scenes).flat(),...Object.values(responseExamples).flat(),...Object.values(definitions).flat(),...Object.values(anchors).flat()].map(norm))
+const train=new Set([...contrasts.flat(),...[...families,...outcomes,...reactions,...signals,...mime,...incidents,...everyday,...jet,...sky,...cast,...hero,...dance].flatMap(row=>row.slice(1)),...Object.values(scenes).flat(),...Object.values(responseExamples).flat(),...Object.values(definitions).flat(),...Object.values(anchors).flat()].map(norm))
 const seen=new Set()
 function meets(r,plan,controls){
+ if(plan==='!waltz')return !r?.intent?.plan?.split('-').some((k,i)=>k==='dance'&&['lead','follow'].includes(r.intent['role'+(i+1)]))
+ if(plan==='!hero')return !r?.intent?.plan?.split('-').some(k=>k==='hero'||k==='kneel')
  if(plan==='!sky')return !r?.intent?.plan?.split('-').some(onStage)
  if(plan==='!jet')return !r?.intent?.plan?.split('-').some(isJet)
  if(plan==='!character')return !hasCharacter(r?.intent?.plan)
@@ -64,7 +68,7 @@ for(const part of parts){
   const correct=meets(current,want,controls)
   const metric={all:1,old:old?+meets(prev,want,controls):0,literal:+meets(raw,want,controls),first:+correct,
     any:+(correct||!!current.takes?.some(r=>meets(r,want,controls)))}
-  for(const k of [group,want==='!'?'non-air':want==='!response'?'non-response':want==='!mime'?'non-mime':want==='!sky'?'non-sky':want==='!jet'?'non-jet':want==='!character'?'non-character':want==='!contact'?'non-contact':'motion']){
+  for(const k of [group,want==='!'?'non-air':want==='!response'?'non-response':want==='!mime'?'non-mime':want==='!waltz'?'non-waltz':want==='!hero'?'non-hero':want==='!sky'?'non-sky':want==='!jet'?'non-jet':want==='!character'?'non-character':want==='!contact'?'non-contact':'motion']){
    const t=totals[k]??={}
    for(const [m,v] of Object.entries(metric))t[m]=(t[m]??0)+v
   }

@@ -80,7 +80,7 @@ def fit_poses(poses):
             print('curve', name, spans, 'max deg/mm', round(deg, 5), round(mm, 5))
     return dict(version=1, checksum=digest(poses), curves=curves), validation
 
-def fit_captions(families, negatives, trajectories, definitions, flags, joint=False, pool=False):
+def fit_captions(families, negatives, trajectories, definitions, flags, joint=False, pool=False, blend_detectors=False):
     revision = '95b3d9c80a7ccf604e2b5daee7b1b3eed6b1a9d3'
     def get(name):
         return hf_hub_download('hotchpotch/static-embedding-japanese',
@@ -196,6 +196,23 @@ def fit_captions(families, negatives, trajectories, definitions, flags, joint=Fa
     base = max(pred, key=quality)
     gates = {('ridge', *key): result[:, negative] for key, result in pred.items()}
     gates.update({('svm', *key): result for key, result in detectors.items()})
+    gate_sets = {}
+    if pool and blend_detectors:
+        # A detector may mistake an unusual paraphrase for another action.
+        # Pool complementary votes before quantization. Use the ordering of
+        # positive and negative examples on withheld families to pick members.
+        from sklearn.metrics import roc_auc_score
+        ranked = sorted(gates, key=lambda k: -roc_auc_score(~airborne, gates[k]))
+        ridge = [key for key in ranked if key[0] == 'ridge']
+        svm = [key for key in ranked if key[0] == 'svm']
+        mixes = [ranked[:3], ranked[:8], ridge[:3], svm[:3],
+                 ridge[:1] + svm[:1], ridge[:3] + svm[:3], ridge[:6] + svm[:6]]
+        for i, members in enumerate(mixes):
+            if members in gate_sets.values():
+                continue
+            key = 'blend' + str(i)
+            gate_sets[key] = members
+            gates[key] = np.mean([gates[m] for m in members], axis=0)
     cuts = np.arange(-.65, .81, .01)
 
     # A good ranker among accepted inputs can give small margins for
@@ -288,17 +305,18 @@ def fit_captions(families, negatives, trajectories, definitions, flags, joint=Fa
     W /= len(heads)
     bias /= len(heads)
     detail /= len(heads)
-    if gate[0] == 'ridge':
-        Wg, bg, dg = parameters(gate[1:])
-        detail[:, negative] = dg[:, negative]
-        W[:, negative], bias[negative] = Wg[:, negative], bg[negative]
-    else:
-        _, sem, _, _, physical = gate
-        _, center, d = separate(allrows, A, B, cue_kernel, *gate[1:])
+    def detector_weights(key):
+        if key[0] == 'ridge':
+            Wg, bg, dg = parameters(key[1:])
+            return Wg[:, negative], bg[negative], dg[:, negative]
+        _, sem, _, _, physical = key
+        _, center, d = separate(allrows, A, B, cue_kernel, *key[1:])
         linear = (X-avg).T@d*sem/scale
-        W[:, negative] = np.r_[E@linear, (M.T@d)*(1-sem)]
-        detail[:, negative] = (F.T@d)*physical
-        bias[negative] = center - avg@linear
+        return np.r_[E@linear, (M.T@d)*(1-sem)], center - avg@linear, (F.T@d)*physical
+    selected = gate_sets.get(gate, [gate])
+    vectors = [detector_weights(m) for m in selected]
+    W[:, negative], bias[negative], detail[:, negative] = (
+        np.mean(values, axis=0) for values in zip(*vectors))
     peak = np.maximum(1, np.ceil(abs(W).max(axis=1)*4096))
     assert peak.max() <= 65535
     Q = np.round(7*4096*W/peak[:, None]).astype(np.int16)
@@ -319,11 +337,12 @@ def fit_captions(families, negatives, trajectories, definitions, flags, joint=Fa
     # we can audit false positives separately from the runtime heuristics.
     decisions = np.where(accepted, order[:, 0], negative).astype(int).tolist()
     return result, dict(development=decisions, head=head, gate=gate, selection=scores, perClass=per_class, joint=joint,
-                        heads=heads, pool=pool)
+                        heads=heads, pool=pool, detectors=selected)
 
 def train(packet, joint=False, pool=False):
-    poses, errors = (None, {}) if packet.get('task') in {'endings', 'reactions', 'signals', 'mime', 'contact', 'character', 'jet', 'sky', 'cast'} else fit_poses(packet['poses'])
-    text, tuning = fit_captions(packet['families'], packet['negatives'], packet['trajectories'], packet['definitions'], packet['features'], joint, pool)
+    poses, errors = (None, {}) if packet.get('task') in {'endings', 'reactions', 'signals', 'mime', 'contact', 'character', 'jet', 'sky', 'cast', 'hero', 'waltz'} else fit_poses(packet['poses'])
+    text, tuning = fit_captions(packet['families'], packet['negatives'], packet['trajectories'], packet['definitions'], packet['features'], joint,
+                                pool, blend_detectors=packet.get('task') in {'hero', 'waltz'})
     data = dict(poses=poses, text=text, errors=errors, tuning=tuning)
     path = Path('air-export.json')
     path.write_text(json.dumps(data, separators=(',', ':'), ensure_ascii=False), encoding='utf8')

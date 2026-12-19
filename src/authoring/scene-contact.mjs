@@ -14,7 +14,7 @@ export function sceneContact(rig,scale){
  }
  let transfer=0
  function measure(frame,result,t){
-  if(!floorMoves.includes(frame.phase)&&!aerialMoves.includes(frame.phase))return
+  if(frame.phase!=='hero'&&!floorMoves.includes(frame.phase)&&!aerialMoves.includes(frame.phase))return
   rig.mesh.updateWorldMatrix(true,true)
   const y={},ground=result.groundY,points=result.supportPolygon.map(([x,,z])=>({x,y:z}))
   let bottom=Infinity
@@ -24,7 +24,7 @@ export function sceneContact(rig,scale){
    for(const p of vertices){
     const h=(m[1]*p.x+m[5]*p.y+m[9]*p.z+m[13]-ground)*1000/scale
     low=Math.min(low,h)
-    if(h<=5&&/^(hips|spine|chest|upperChest|leftLowerLeg|rightLowerLeg|(?:left|right)(?:Hand|MiddleDistal|IndexDistal|RingDistal))$/.test(bone.name))
+    if(h<=5&&(frame.phase==='hero'&&/^(?:left|right)(?:Middle|Index|Ring|Little)Proximal$/.test(bone.name)||/^(hips|spine|chest|upperChest|leftLowerLeg|rightLowerLeg|(?:left|right)(?:Hand|MiddleDistal|IndexDistal|RingDistal))$/.test(bone.name)))
      points.push({x:m[0]*p.x+m[4]*p.y+m[8]*p.z+m[12],y:m[2]*p.x+m[6]*p.y+m[10]*p.z+m[14]})
    }
    y[bone.name]=low
@@ -33,7 +33,14 @@ export function sceneContact(rig,scale){
   update('sceneFloorPenetrationMm',Math.max(0,-bottom),t,2)
   update('sceneHeadPenetrationMm',Math.max(0,-y.head),t,0)
   if(frame.floorProgress===1){
-   if(frame.phase==='plop'){
+   if(frame.phase==='hero'){
+    const s=frame.kneeling
+    update('kneelGapMm',Math.abs(y[s+'LowerLeg']),t,4)
+    if(frame.plantedFist){
+     const knuckles=['Hand','MiddleProximal','IndexProximal','RingProximal','LittleProximal']
+     update('knuckleGapMm',Math.abs(Math.min(...knuckles.map(k=>y[s+k]??Infinity))),t,4)
+    }
+   }else if(frame.phase==='plop'){
     update('seatGapMm',Math.abs(y.hips),t,5)
     update('supportingHandGapMm',Math.min(Math.abs(y.leftHand),Math.abs(y.rightHand)),t,15)
    }else if(frame.phase==='lie'){

@@ -1,5 +1,6 @@
 // Retarget a stationary contact after VRMA has rescaled the hips. The
-// normalized skeleton and its clip are enough. Never read mesh vertices.
+// main solver only needs normalized bones. The three point landing
+// also measures support surfaces on the local avatar, in memory.
 import {AnimationMixer,LoopOnce,Quaternion,Vector3} from 'three'
 import {mimeMoves} from '../src/authoring/mime.mjs'
 import {makeRoutine} from '../src/authoring/routine.mjs'
@@ -7,6 +8,7 @@ import {denseVrmaCopy} from './dense-vrma.mjs'
 import {fitTemple,temple,characterTemples} from './temple-fit.mjs'
 import {fitApplause} from './applause-fit.mjs'
 import {isSkyBeat} from '../src/authoring/sky-basis.mjs'
+import {fitHero} from './hero-fit.mjs'
 import {fitKneel} from './kneel-fit.mjs'
 import {fitFlips} from './flip-fit.mjs'
 
@@ -124,7 +126,7 @@ function align(pair,step,mixer,action,balance){
 }
 
 function fitContacts(vrm,profile,clip,intent,bytes){
- const has=id=>isSkyBeat(id)||profile&&id==='dogeza'||mimeMoves.includes(id)||['knock','comfort','refuse','worry'].includes(id)
+ const has=id=>id==='hero'||id==='kneel'||isSkyBeat(id)||profile&&id==='dogeza'||mimeMoves.includes(id)||['knock','comfort','refuse','worry'].includes(id)
  if(intent?.motion!=='routine')return
  const hasTap=profile&&(intent.plan.split('-').includes('bonk')||
   Object.entries(intent).some(([k,v])=>k.startsWith('impact')&&v!=='avoid'))
@@ -143,12 +145,13 @@ function fitContacts(vrm,profile,clip,intent,bytes){
   for(const step of idle.routine){
    const incident=hasTap&&temple(step)
    if(!incident&&!has(step.row[0]))continue
-   const jobs=isSkyBeat(step.row[0])?['applause']:step.row[0]==='dogeza'?['kneel']:incident?[incident]:['feet',...characterTemples(step)]
+   const jobs=step.hero?['hero']:isSkyBeat(step.row[0])?['applause']:step.row[0]==='dogeza'?['kneel']:incident?[incident]:['feet',...characterTemples(step)]
    if(step.row[0]==='wall')jobs.push('wall')
    for(const target of jobs){
     const part=typeof target==='string'?target:'temple'
-    const pair=part==='temple'?null:['left','right'].map(s=>chain(vrm,clip,s,part==='kneel'||part==='applause'?'wall':part))
-    let alignment=part==='applause'?fitApplause(pair,step,mixer,action,match,vrm):part==='kneel'?fitKneel(profile,pair,step,mixer,action,match,vrm):part==='temple'?
+    const pair=part==='temple'||part==='hero'?null:['left','right'].map(s=>chain(vrm,clip,s,part==='kneel'||part==='applause'?'wall':part))
+    let alignment=part==='hero'?fitHero(vrm,clip,step,mixer,action,match,chain):
+     part==='applause'?fitApplause(pair,step,mixer,action,match,vrm):part==='kneel'?fitKneel(profile,pair,step,mixer,action,match,vrm):part==='temple'?
      fitTemple(profile,chain(vrm,clip,target.side,'wall'),target,mixer,action,match):
      align(pair,step,mixer,action)
     if(!alignment&&step.row[0]==='dodge'){

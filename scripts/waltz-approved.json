@@ -1,0 +1,98 @@
+[
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "dance",
+      "role1": "lead"
+    },
+    "digest": "8957a8d8197851c80eb67a94314cdafdede82b764dd292afcb95d021ffcb0adb"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "dance",
+      "role1": "lead",
+      "rate1": "slow",
+      "size1": "soft"
+    },
+    "digest": "db6fcaa6df66e5977ce1348041ada8dca8469f6379ef1b1cf26622119ee8d488"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "dance",
+      "role1": "lead",
+      "rate1": "fast",
+      "size1": "strong"
+    },
+    "digest": "3856a6db1cb1ccde3271586c112c17e0125f571d394311be82cccec013cffa8b"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "dance",
+      "role1": "follow"
+    },
+    "digest": "0765598f3a3f6d113b31fd29dd7bfcdf5975dbef0f577152f46dd0b72e46bdf4"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "dance",
+      "role1": "follow",
+      "rate1": "slow",
+      "size1": "soft"
+    },
+    "digest": "cfa8fc5da3eedf623494744aeeb327b41a3225f947eccf073e27cfeb7ffff341"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "dance",
+      "role1": "follow",
+      "rate1": "fast",
+      "size1": "strong"
+    },
+    "digest": "8958407cd16c80f69932dd228bb1076a68fd26bc0c280660986be9f459f33142"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "dance",
+      "role1": "lead",
+      "beats1": "2"
+    },
+    "digest": "35b207f89f2e8fbeb7e3109cb999be1a3213c8765c4e7c6b1cb75d0c347de3fd"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "dance",
+      "role1": "lead",
+      "beats1": "3",
+      "rate1": "fast",
+      "size1": "strong"
+    },
+    "digest": "ed7852b5b8fcabc0f8fc1ef39591a067d702484b90da54ac6b3ab9280c7b7465"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "dance",
+      "role1": "follow",
+      "beats1": "2"
+    },
+    "digest": "e8feb2074ddb5b50972f968146ebff115c814e57d89513b2ee78272ad1f702d2"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "dance",
+      "role1": "follow",
+      "beats1": "3",
+      "rate1": "fast",
+      "size1": "strong"
+    },
+    "digest": "88e1930d9a5f9cd86054b20168d7dcd615f1e56b94a8a99bc74ca987f6088ec1"
+  }
+]

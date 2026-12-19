@@ -5,6 +5,7 @@ import {endingReply} from './air-story.mjs'
 import {reactionNames} from '../src/authoring/reactions.mjs'
 import {characterExamples} from './character-examples.mjs'
 import {mimeExamples} from './mime-examples.mjs'
+import {stageExamples} from './stage-examples.mjs'
 import {airExamples,endingExamples} from './air-examples.mjs'
 import {aerialNames} from '../src/authoring/aerial.mjs'
 import {hasAerial} from './air-directives.mjs'
@@ -244,27 +245,42 @@ function adjust(){
  const {intent,source,error}=draft
  editor.update(intent)
  const suggested=source==='suggestion'
- const title={...aerialNames,...reactionNames,jump:'ジャンプ',approach:'手振りと挨拶',release:'溜めて放つ'}[intent?.plan]
+ const duet=intent?.motion==='routine'&&intent.plan.split('-').some((id,i)=>id==='dance'&&['lead','follow'].includes(intent['role'+(i+1)]))
+ const title={...aerialNames,...reactionNames,dance:duet?'ワルツ':'ダンス',hero:'片膝で着地',kneel:'片膝をつく',jump:'ジャンプ',approach:'手振りと挨拶',release:'溜めて放つ'}[intent?.plan]
  $('name').textContent=intent?.motion==='compose'?'動きの組み合わせ':intent?(title??names[intent.motion])+'の調整':'動きの調整'
  $('source').hidden=!intent||!dirty
  $('source').textContent=suggested?'AIの候補':'入力中'
  $('correct').hidden=!(error||suggested)||!prompt.value.trim()
  $('hint').textContent=draft.note||(suggested?'入力から推定した設定です。生成前にも変更できます。':'')
  $('options').replaceChildren()
- $('review-tip').textContent=intent?tips[intent.motion]:''
+ $('review-tip').textContent=duet?
+  '保存するのは1人分です。2人で踊るには、前進役と後退役で速さ・歩幅・回数を合わせ、向かい合って同時に再生してください。体型によって手が合う距離は変わります。':
+  intent?tips[intent.motion]:''
  if(!intent)return
  if(intent.motion==='wave'||intent.motion==='present'){
   const side=intent.side==='left'?'左':'右'
   $('review-tip').textContent=side+'手を使います。「'+side+'前」と「'+side+'横」で'+
    (intent.motion==='wave'?'顔や髪との重なりを確認できます。':'手のひらの高さと向きを確認できます。')
  }
+ // The first control may be the outcome, hand or speed. Each heading
+ // belongs before the first field of its scene, regardless of which it is.
+ const titles=intent.motion==='routine'?describe(intent).split('→'):[]
+ let scene=0
  for(const {label,key,options,defaultValue,mentioned,min,max,step} of prioritize(intent,draft.text,suggested)){
-  if(intent.motion==='routine'&&key.startsWith('rate')){
-   const index=Number(key.slice(4))
+  const index=titles.length?Number(key.match(/\d+$/)?.[0]??0):0
+  if(index&&scene!==index){
+   scene=index
    const h=document.createElement('h3')
    h.className='step-title'
    const beat=draft.mood?.split(' → ')[index-1]
-   h.textContent=index+'　'+(beat?beat+' ｜ ':'')+describe(intent).split('→')[index-1]
+   h.dataset.scene=String(index)
+   if(titles.length===1&&['hero','kneel'].includes(intent.plan)&&!beat){
+    h.textContent=intent.plan==='hero'?'跳び方と着地':'片膝の演技'
+   }else{
+    const title=document.createElement('span')
+    title.textContent=index+'　'+(beat?beat+' ｜ ':'')+titles[index-1]
+    h.append(title)
+   }
    if(!dirty&&show&&generated?.scenes?.[index-1]!=null){
     const jump=document.createElement('button')
     jump.type='button'
@@ -286,7 +302,11 @@ function adjust(){
    if(suggested&&dirty){
     draft={...draft,intent:next,selected:null,review:false,note:'手動調整　'+describe(next)};adjust();controls()
    }else{
-    draft={...draft,intent:next,selected:null,comparison:null,review:false,source:'direct',example:false,note:draft.takes||draft.comparison?'調整後　'+describe(next):draft.note}
+    // A consultation may have cleared the takes without clearing its
+    // summary. Keep extra caveats but update the part that names the pose.
+    const note=draft.takes||draft.comparison?'調整後　'+describe(next):
+     draft.note?.replace(describe(intent),()=>describe(next))
+    draft={...draft,intent:next,selected:null,comparison:null,review:false,source:'direct',example:false,note}
     generate()
    }
   }
@@ -547,9 +567,10 @@ for(const [motion,name] of Object.entries({
  $('samples').append(b)
 }
 const examples=new Set()
-for(const [group,rows] of [['air',airExamples],['mime',mimeExamples],['character',characterExamples],['ending',endingExamples]])for(const [label,text] of rows){
+for(const [group,rows] of [['stage',stageExamples],['air',airExamples],['mime',mimeExamples],['character',characterExamples],['ending',endingExamples]])for(const [label,text,pick] of rows){
  const b=document.createElement('button')
  b.type='button'
+ if(pick)b.dataset.pick='1'
  b.dataset.example=text
  b.dataset.group=group
  b.textContent=label
@@ -564,7 +585,8 @@ function filterSamples(){
  const group=$('sample-filter').value
  for(const button of $('samples').children){
   const id=button.dataset.motion
-  button.hidden=button.dataset.group?button.dataset.group!==group:
+  const pick=group==='featured'&&button.dataset.pick
+  button.hidden=button.dataset.group?!pick&&button.dataset.group!==group:
    group==='featured'?!featured.has(id):group==='base'?Object.hasOwn(learnedNames,id):!id.startsWith(group)
  }
 }

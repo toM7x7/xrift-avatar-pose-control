@@ -58,6 +58,17 @@ def channels(packet):
         blend = [j+i for j in (9, 23) for i in (9, 11, 13)]
         scale = np.full(dim, 100)
         scale[positions] = 25000
+    elif packet.get('kind') == 'waltz':
+        assert set(packet['poses']) == {'box1', 'box2', 'box3'}
+        dim, positions, blend = 20, [5, 6, 15, 16, 17, 18, 19], [0, 1, 2, 3, 4]
+        scale = np.full(dim, 100)
+        scale[positions] = 100000
+    elif packet.get('kind') == 'hero':
+        offers = {k + h for k in ('vow', 'offer') for h in ('Short', 'Normal', 'Long')}
+        assert set(packet['poses']) == offers | {'vault', 'stare', 'sting', 'burst'}
+        dim, positions, blend = 25, [20], [14, 16, 21, 22, 23, 24]
+        scale = np.full(dim, 100)
+        scale[positions] = 100000
     elif packet.get('kind') == 'sky':
         beats = {k + str(n) for k in ('skybeat', 'floatbeat') for n in range(1, 4)}
         assert set(packet['poses']) == beats | {'spinkick'}
@@ -126,7 +137,7 @@ def main():
     parser.add_argument('--result', type=Path)
     parser.add_argument('--out', type=Path)
     parser.add_argument('--fit', type=Path)
-    parser.add_argument('--layer', choices=['mime', 'bump', 'character', 'jet', 'sky'], default='mime')
+    parser.add_argument('--layer', choices=['mime', 'bump', 'character', 'jet', 'sky', 'hero', 'waltz'], default='mime')
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[1]
     data = repo / 'artifacts' / 'air'
