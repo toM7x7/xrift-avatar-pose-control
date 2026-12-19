@@ -38,5 +38,29 @@
       "signal1": "flail"
     },
     "digest": "abee90f1bde657374fcb88039a1e945bf940c5c778b5daa7b48d057f213178e5"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "levitate",
+      "signal1": "shieldLeft"
+    },
+    "digest": "4510821a2a3ff19aa15a842e7149eb9c7d79aa613ee246a138708b88255bc489"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "levitate",
+      "signal1": "shieldRight"
+    },
+    "digest": "beaed2c66f81fc40dc898d69725f522812dd3b802ad664bf4a6912dabf899115"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "levitate",
+      "signal1": "flap"
+    },
+    "digest": "099d31e319b28c209a2cb9eb6712b7232e61b8a1e8be8d8701d64e09d6f68c09"
   }
 ]

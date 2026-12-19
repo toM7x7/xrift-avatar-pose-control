@@ -27,8 +27,8 @@ for(const [i,{intent,file,issues}] of rows.entries()){
  checkAir(data,intent)
  const key=intent.signal1
  checkSignal(data.frames,key,seg)
- // Canonicalize the greeting arm. The requested hand is controlled separately.
- const mirror=key==='left'
+ // Canonicalize the greeting arm and the high side of the defense. The requested hand is controlled separately.
+ const mirror=key==='left'||key==='shieldLeft'
  curves[key]=Array.from({length:33},(_,j)=>{
   const t=seg.start+seg.duration*j/32
   const {xyz}=data.frames[Math.round(60*t)]
@@ -39,9 +39,9 @@ for(const [i,{intent,file,issues}] of rows.entries()){
   })
  })
 }
-const {right,left,both,pulse,flail}=curves
-const wave=right.map((row,i)=>row.map((v,j)=>+((v+left[i][j])/2).toFixed(6)))
-const trajectories={wave,both,pulse,flail}
+const {right,left,both,pulse,flail,shieldRight,shieldLeft,flap}=curves
+const average=(a,b)=>a.map((row,i)=>row.map((v,j)=>+((v+b[i][j])/2).toFixed(6)))
+const trajectories={wave:average(right,left),both,pulse,flail,shield:average(shieldRight,shieldLeft),flap}
 const norm=s=>s.normalize('NFKC').toLowerCase().trim()
 const texts=families.flatMap(([label,...variants])=>{
  assert.ok(Object.hasOwn(trajectories,label)||label==='ground')

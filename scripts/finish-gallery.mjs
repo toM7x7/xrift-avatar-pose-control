@@ -16,10 +16,8 @@ export function finishShots(){
    if(first.air){
     const shots=endShots(intent)
     if(intent.signal1){
-     const {start,duration}=first.air.segments[0]
-     // Catch the crest of the gesture rather than the apex of the hip.
-     const phase={pulse:.526,flail:.37}[intent.signal1]??.248
-     shots.seconds[0]=+(start+duration*phase).toFixed(4)
+     // Match the editor's photo marker. The apex can be between strokes.
+     shots.seconds[0]=+(first.start+first.length*first.peak).toFixed(4)
     }
     return shots
    }

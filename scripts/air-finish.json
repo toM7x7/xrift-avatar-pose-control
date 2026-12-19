@@ -1,5 +1,5 @@
 [
- ["結末","空中でバリアを張ったらエネルギーが底をついて寝転がる","levitate-sad-lie",{"signal1":"pulse"}],
+ ["結末","空中でバリアを張ったらエネルギーが底をついて寝転がる","levitate-sad-lie",{"signal1":"shieldLeft"}],
  ["結末","バク宙をしたらふらふら目が回って膝をついた","flip-stagger-collapse",{"flip1":"back"}],
  ["結末","左足で飛び蹴りしたら天井に頭がぶつかっておでこを押さえる","airkick-shock-bonk",{"hand1":"left"}],
  ["結末","宙に浮いて左手でご挨拶したら無人でしょんぼり","levitate-turn-sad",{"signal1":"left"}],

@@ -2,7 +2,9 @@
 
 [空中技、飛び蹴り、着地後の演技と拍手の制作・監査・Colab 学習](experiments/aerial-2026-12-19.md)
 
-[浮遊中の動作と、結末を指定した3案の比較](experiments/hover-2026-12-19.md) ・ [参照画7枚](concepts/2026-12-19/prompts.md)
+[浮遊中の動作と、結末を指定した3案の比較](experiments/hover-2026-12-19.md)
+
+[浮遊しながら防御、羽ばたき、発射を演じ分ける](experiments/wing-2026-12-19.md) ・ [参照画9枚](concepts/2026-12-19/prompts.md)
 
 [共通制作プロンプト](director-brief.md) ・ [演出家AIのColab学習、別の結末と初見試験](experiments/director-training-2026-12-15.md)
 

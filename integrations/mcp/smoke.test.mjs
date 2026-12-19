@@ -218,7 +218,14 @@ test('a hover gesture uses its own option, independent of spin and knee',async()
  assert.deepEqual(draft,{motion:'routine',plan:'levitate',hand1:'right',spin1:'left2',signal1:'left'})
  const {fields}=await read('motion_options',draft)
  assert.deepEqual(fields,adjustmentFields(draft))
- assert.equal(fields.find(f=>f.key==='signal1').options.length,6)
+ assert.equal(fields.find(f=>f.key==='signal1').options.length,9)
+ for(const signal1 of ['shieldLeft','shieldRight','flap']){
+  const edit=await read('motion_adjust',{draft,changes:{signal1}})
+  assert.deepEqual(edit.draft,{...draft,signal1})
+  assert.equal(decodeDraft(new URL(edit.preview).hash),describe(edit.draft))
+ }
+ assert.deepEqual((await read('motion_suggest',{text:'空中でバリアを張る'})).draft,
+   {motion:'routine',plan:'levitate',signal1:'shieldLeft'})
  const updated=await read('motion_adjust',{draft,changes:{signal1:'pulse'}})
  assert.deepEqual(updated.draft,{...draft,signal1:'pulse'})
  assert.equal(decodeDraft(new URL(updated.preview).hash),describe(updated.draft))

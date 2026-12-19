@@ -21,6 +21,9 @@ const height={
  tuck:[.22,.33,.45],airspin:[.28,.39,.51],double:[.59,.69,.81],flip:[.43,.54,.67],
  levitate:[.16,.32,.51],boost:[.48,.69,.91],star:[.21,.32,.45],rebound:[.17,.27,.38],airkick:[.54,.66,.8]
 }
+// The photo marker follows the visible gesture. Preserve the physical
+// apex on each segment, even when the hands peak at a different time.
+const signalPhase={right:.248,left:.248,both:.248,pulse:.526,flail:.37,shieldLeft:.38,shieldRight:.38,flap:.295}
 export function aerialTiming(id,{size,rate,beats,turns,flip,landing,hand,look,hold,spin,signal}){
  if(!aerialMoves.includes(id))return
  const scale=rate==='slow'?1.23:rate==='fast'?.88:1
@@ -42,7 +45,9 @@ export function aerialTiming(id,{size,rate,beats,turns,flip,landing,hand,look,ho
   t=clock(next+.335*scale)
  }
  const length=clock(segments.at(-1).end+(landing==='soft'?.97:.76)*scale)
- return {length,peak:segments[0].peak/length,air:{segments,scale,landing,
+ const first=segments[0]
+ const moment=float&&signal?first.start+first.duration*signalPhase[signal]:first.peak
+ return {length,peak:moment/length,air:{segments,scale,landing,
   direction:(float?spin?.startsWith('left'):look==='left')?1:-1,
   ...(float&&signal?{signal}:{}),...(float&&spin?{spin}:{}),turns:float&&spin?Number(spin.at(-1)):Number(turns??1),flip:flip==='back'?-1:1,side:hand==='left'?1:-1}}
 }
@@ -167,7 +172,7 @@ function localPose(step,index,u){
   const foot=q.slice(offset+4,offset+9)
   if(!step.teacher&&(id==='tuck'||id==='flip'))foot[2]+=.024*(air.segments[index].speed-1)*windowAt(u,0,.45,.55,1)
   const hand=q.slice(offset,offset+4)
-  const gesture=layer&&presentArm(hand,layer,offset)
+  const gesture=layer&&presentArm(hand,layer,offset,air.signal)
   return {trunk,head,hand:gesture?.angles??hand,foot,gesture}
  }
 }

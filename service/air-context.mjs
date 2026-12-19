@@ -40,6 +40,11 @@ export function airVocabulary(s){
 // "A spinning thing" can be the requested role when the motion is
 // described through to its end with no other action or observer present.
 export function asObject(s){
+ // A bird in a simile or with an explicit limb instruction describes
+ // the performer unless there is a separate spectator or recipient.
+ if(/(?:鳥|ちょうちょ|蝶|ペンギン|天使)(?:が|は)/.test(s)&&
+    /(?:[羽は]ばた|(?:翼|羽根?)を(?:動|はため|羽ばた)|羽根?を[ぱパばバ])/.test(s)&&/(?:ように|ような動|みたい[なに]|なりき|つもり|ひざ|膝|右手|左手)/.test(s)&&
+    !actOnProp.test(s)&&!/(?:応援|こちらに|私に|を見|眺め|撮影|助け|説明|手を振り返)/.test(s))return true
  // A person shaped like a star is the performer. A star that the
  // performer merely watches is scenery.
  if(/(?:人[型形]|人間|人の形)の?星/.test(s)&&/(?:手足|両手|腕|両脚)/.test(s)&&!actOnProp.test(s))return true
@@ -53,11 +58,43 @@ export function asObject(s){
 export function hasAirborneActor(s){
  // The speaker may be ahead of a recipient, in contrast with an airborne
  // recipient: 浮いている自分から友達に vs 浮いている友達に.
- return /(?:自分|こちら|僕|私|ぼく|わたし|俺)(?:から|は|が|も)|(?:浮い|浮かん|浮き(?:上がっ)?|浮遊し|滞空し|漂っ|ホバリングし)(?:ながら|たまま|て(?!い?る)|つつ)|(?:飛び|ジャンプ)ながら/.test(s)
+ return /(?:自分|こちら|僕|私|ぼく|わたし|俺)(?:から|は|が|も)|(?:浮い|浮かん|浮き(?:上がっ)?|浮遊し|滞空し|漂っ|ホバリングし)(?:ながら|たまま|て(?!い?る)|つつ)|(?:飛び|ジャンプ)ながら|(?:浮かん|浮い|漂っ)(?:で|て)[、,。]/.test(s)
 }
+// An aerial expression may be an attribute of a person ("優勝した友達を")
+// or of a prop ("髪だけ浮いて"). Return only the performer's response.
+// A new explicit takeoff overrides a grounded opening clause.
+export function groundedResponse(text){
+ if(!/(?:空[をに中へ飛]|上空|宙|飛[ぶびん行]|ジャンプ|浮[いか遊くき]|羽ばた|翼|ホバ|滞空|跳[ぶんび躍])/.test(text))return
+ const self=/自分|僕|わたし|俺|私|ぼく|こちら|こっち/
+ const takeoff=/(?:地上から|地面を蹴|踏み切|助走|自分|僕|わたし|俺|私|ぼく|こちら|こっち)(?:だけ)?(?:から|が|は|も)?(?:つられて|思わず|一緒に)?(?:飛[ぶびん行]|浮[い遊きか]|ジャンプ|跳[ぶびん]|宙(?:に|で)|空中で|ホバリング)/
+ if(takeoff.test(text))return
+ const followed=/(?:親友|仲間|相手|鳥|仲良し|友達|友人|選手|誰か)(?:が|は).{0,25}?(?:飛[んびぶ]|舞[いっう]|ホバリング|羽ばた|浮[い遊か]).{0,10}?(?:のを|姿を|相手に)(?:追いかけるように|追いかけて|見送って|見て|見ながら|真似して)(.{2,})/.exec(text)
+ if(followed&&/(?:手を[振ふ]|挨拶|拍手|はくしゅ|励ま|応援)/.test(followed[1])&&!aerial.test(followed[1]))return {reply:followed[1]}
+ const target=/(?:空中|宙|飛行|上空|浮遊|ホバリング|ジャンプ|宙返り|キック|スピン|羽ばた).{0,24}?(?:[んしれっげえまいつけ]た|てい?る|する|中の|飛ぶ|跳ぶ|[いわ]る|浮かぶ|[うくぐす])(?:友[達人]|人|仲間|友だち|味方|彼女?|相手|敵|選手|あの子|あいつ|親友|先輩|先生|誰か)(?:たち)?(?:の(?:方|ほう))?(?:へ|に|を)(.+)/.exec(text)
+ if(target&&!self.test(target[0].slice(0,-target[1].length))&&
+    /(?:褒め|ほめ|励ま|慰め|応援|たたえ|讃え|拍手|挨拶|声を|駆け寄|祝福|お祝い|[左右両]手を[上挙あ]げ|[左右両]?手を[ふ振])/.test(target[1])&&
+    !/(?:なり|なっ|変身|つられて|合わせて|まね|代わって|空中で|浮遊|飛び上が)/.test(target[1]))return {reply:target[1]}
+ // Hair, scenery or an accessory may be the only floating part.
+ if(/(?:髪|輪|帽子|リボン|小物|マント|マフラー|スカーフ|髪飾り|ローブ|スカート|尻尾|服|頭上の光|アクセサリー|手荷物)(?:だけ|のみ)(?:が|は|を)?(?:風[にで]|風を受けて)?(?:ふわ.{0,4})?(?:浮|宙|飛|舞|ホバ|空に)/.test(text)){
+  const response=text.match(/(?:[、。→]|(?:のを|姿を)見て)(.{2,})$/)?.[1]
+  if(response)return {reply:response}
+  // Keep an explicit body pose such as standing still.
+  if(/(?:直立|立ったまま|立ち姿|気をつけ|立っている|座ったまま|しゃがんだまま|寝転んだまま)/.test(text))return {reply:''}
+  return {accessory:true}
+ }
+ if(/(?:地[上面]|床)(?:に立っ|から見る|にいる|[にで]留ま|に残|にいたまま|で$)|(?:地上|床|地面)(?:から|で)(?:見|撮|攻撃|構え)|(?:地上|地面|床)を?(?:に|から)離れず|(?:飛び|浮かび|跳び|跳ね)ません|(?:ジャンプ|浮遊|離陸)(?:は|を)?しません/.test(text)&&
+    !/(?:脚|両足|足)を下ろし|着地|降り[たて]|地面に立ってから|地面を離れた|→|その後|次に|足元|地上にいる.{0,9}(?:人|友|仲間|みんな)|浮いたまま|浮きながら|飛びながら/.test(text))return {reply:text}
+}
+
 export function otherFlight(s){
- const follows=/(?:地上に|地面に|空中で|宙に|上空|重力|ホバ|浮[い遊か]|空から|滞空|空に)/
+ const follows=/(?:地上に|地面に|空中(?:で|ガード|戦|防御)|宙に|上空|重力|ホバ|浮[い遊か]|空から|滞空|空に)/
  if(!follows.test(s))return false
+ // Keep the owner of a skill and the person responding to it
+ // separate, even when the skill name itself contains 空中.
+ if(!/(?:自分|ぼく|僕|俺|わたし|私|こちら|こっち)(?:も|は|が).{0,8}(?:浮|空中|飛|跳|ホバ|宙)/.test(s)&&(
+    /(?:味方|敵|相手|友人|仲間|友達|誰か|対戦相手|ライバル)(?:が|は|の).{0,11}(?:浮遊|飛行|ホバ|空中|ジャンプ|羽ばた).{0,18}(?:くれ|姿|止めるため|阻止|妨害|を応援|成功させ|失敗して|地上から|地面で)/.test(s)||
+    /(?:空中|浮遊|ホバリング|飛行).{0,17}(?:した|している|やった|いる)(?:人|相手|選手|人間|役者|仲間)を(?:見|励ま|応援|支え|慰め|褒め|ほめ|からか)/.test(s)||
+    /(?:装飾|飾り|ネオン|電球|照明|星|ロゴ|画面|文字|オブジェ|パネル|光|看板)(?:が|の).{0,9}(?:浮かぶ|浮[いん]でいる|漂う|浮遊する)(?:お?店|会場|街|部屋|場所|空間|ステージ|フロア|世界)で/.test(s)))return true
  // Something arriving from the air can be the stimulus. A return shot,
  // a named airborne response, and an impersonation need the next pass.
  if(/(?:お返し|やり返|撃ち返|返し|たふり|気分で|つもりで|なりき|のように|自分も|私も|僕も)/.test(s))return false
@@ -119,11 +156,18 @@ export function onlooker(s){
 // movement. Resolve clauses before the classifiers see a stunt or reaction.
 export function motionText(text){
  const normalized=text.normalize('NFKC').replace(/[\s「」]/g,'')
+  .replace(/(?:ゼロ|零|0)(?:[gG](?![a-zA-Z])|重力)|重力(?:が|は)?(?:ゼロ|零|0)/g,'無重力')
+  // Only the hand action is replaced in "浮いて右手でAの代わりにB".
+  // Keep the side, the motion and any preceding stages.
+  .replace(/((?:右|左|両|片)の?(?:手|腕)で)(?:[VvＶ]サイン|ピース|グー|挨拶|バイバイ|手振り|お手振り|ガード|シールド|バリア)(?:の代わりに|のかわりに|じゃなくて|ではなく)(?=(?:ばいばい|バイバイ|挨拶|手を[振ふ]|合図|ガード|バリア|シールド))/g,'$1')
+  // A grounded gesture has been explicitly removed from a named hover.
+  .replace(/^(?:ばんざい|バンザイ|万歳|拍手|お辞儀|挨拶|手振り|ダンス)(?:は|を|も)?せずに(?=(?:静かに)?(?:浮遊|ホバリング|滞空)(?:する)?だけ(?:でいい|で|を|して)?[。!！]?$)/,'')
   // Strip an occasion only if a separate sentence requests a pose.
   // Requests for an image or a description of it remain out of scope.
   .replace(/(?:立て直|持ち直|止め直)せず(?=.{0,10}(?:焦|慌|パニック|怖|困|悔|失敗|あわて))/g,'バランスを崩して')
   .replace(/(?:ホバリング|浮遊|滞空)(?:中|の間)(?:は|に)何もしない(?=[。、,→⇒]|$)/g,'浮遊中は静止')
-  .replace(/(?:空中(?:で)?の待機|空中にいる間)/g,'空中待機')
+  .replace(/(?:空中(?:で)?の待機|空中にいる間|空中で一時停止)/g,'空中待機')
+  .replace(/((?:ホバリング|浮遊|空中待機|滞空|浮[いうか]|宙で).{0,20}?)[、。,]?(?:両足|足|脚)を(?:下|お)ろしたら(?=.{0,6}(?:踊|ダンス|お辞儀|礼|手を振|拍手|土下座|しゃが|屈伸))/g,'$1→')
   .replace(/(?:集合|記念)?写真に[映写]り(?:こ|込)(?:んで|みながら)/g,'みんなに見えるように')
   .replace(/詠唱を?(?:終え|済ませ)て(?=.{0,10}(?:魔法|詠唱|術|召喚|攻撃|弾|光|気功|ビーム))/g,'詠唱しつつ')
   .replace(/^.{0,12}(?:記念|集合|合成|卒業|プロフィール|宣材)写真(?:にしたい|のために|用に|を撮るので|用のポーズ)(?:です)?[。!、,]+(?=.{2})/,'')

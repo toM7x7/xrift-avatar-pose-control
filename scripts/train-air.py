@@ -122,6 +122,8 @@ def fit_captions(families, negatives, trajectories, definitions, flags, joint=Fa
     X = np.vstack([embed(s) for s in texts]).astype(float)
     F = np.asarray(flags)
     assert len(F) == len(texts)
+    # All hyperparameter candidates in one fold reuse the same cue
+    # vectors. Form their inner products once with the fold's own rows.
     def features(ix):
         vec = TfidfVectorizer(analyzer='char', ngram_range=(1, 3), min_df=2, binary=True)
         vec.fit([texts[i] for i in ix])
@@ -129,9 +131,9 @@ def fit_captions(families, negatives, trajectories, definitions, flags, joint=Fa
         avg = X[ix].mean(axis=0)
         delta = X-avg
         scale = np.sum(delta[ix]**2)/len(ix)
-        return vec, M, avg, scale, delta @ delta[ix].T/scale, (M @ M[ix].T).toarray()
-    def predict(ix, A, B, sem, reg, balance, physical):
-        K = sem*A+(1-sem)*B+physical*(F@F[ix].T)
+        return vec, M, avg, scale, delta @ delta[ix].T/scale, (M @ M[ix].T).toarray(), F @ F[ix].T
+    def predict(ix, A, B, cue_kernel, sem, reg, balance, physical):
+        K = sem*A+(1-sem)*B+physical*cue_kernel
         # Downweight abundant old vocabulary. Keep close counterexamples.
         confidence = np.where(ix >= air_end, balance, 1.)
         center = np.average(Y[ix], axis=0, weights=confidence)
@@ -140,8 +142,8 @@ def fit_captions(families, negatives, trajectories, definitions, flags, joint=Fa
     # Fit an independent soft-margin classifier for "none of these".
     # A difficult motion vs another valid motion is not a negative example.
     # Reuse the same feature basis, so runtime still needs one linear pass.
-    def separate(ix, A, B, sem, penalty, balance, physical):
-        K = sem*A+(1-sem)*B+physical*(F@F[ix].T)
+    def separate(ix, A, B, cue_kernel, sem, penalty, balance, physical):
+        K = sem*A+(1-sem)*B+physical*cue_kernel
         is_other = target[ix] == negative
         weights = np.where(ix >= air_end, balance, 1.)
         clf = SVC(kernel='precomputed', C=penalty, class_weight='balanced')
@@ -160,20 +162,20 @@ def fit_captions(families, negatives, trajectories, definitions, flags, joint=Fa
         fit = np.r_[np.where(np.isin(groups, train))[0], np.arange(size, len(texts))]
         held = np.where(np.isin(groups, dev))[0]
         assert not set(train) & set(dev)
-        *_, A, B = features(fit)
+        *_, A, B, cue_kernel = features(fit)
         for sem in (.25, .5, .8):
             for reg in (.12, .8):
                 for balance in (1., .09):
                     for physical in (.45, 2., 6.):
                         key = (sem, reg, balance, physical)
-                        P, _, _ = predict(fit, A, B, *key)
+                        P, _, _ = predict(fit, A, B, cue_kernel, *key)
                         pred.setdefault(key, np.zeros((size, width)))[held] = P[held]
         for sem in (.25, .65):
             for penalty in (.4, 2.):
                 for balance in (1., .15):
                     for physical in (.55, 3.):
                         key = (sem, penalty, balance, physical)
-                        P, _, _ = separate(fit, A, B, *key)
+                        P, _, _ = separate(fit, A, B, cue_kernel, *key)
                         detectors.setdefault(key, np.zeros(size))[held] = P[held]
     truth = target[:size]
     airborne = truth < negative
@@ -268,10 +270,10 @@ def fit_captions(families, negatives, trajectories, definitions, flags, joint=Fa
         print('Pooled heads', heads)
     print('family CV for selection: top1 top3 grounded ungated-top1 recall', np.round(scores, 4))
     allrows = np.arange(len(texts))
-    vec, M, avg, scale, A, B = features(allrows)
+    vec, M, avg, scale, A, B, cue_kernel = features(allrows)
     def parameters(settings):
         sem, reg, balance, physical = settings
-        _, center, d = predict(allrows, A, B, *settings)
+        _, center, d = predict(allrows, A, B, cue_kernel, *settings)
         linear = (X-avg).T@d*sem/scale
         W = np.vstack((E@linear, (M.T@d)*(1-sem)))
         return W, center - avg@linear, (F.T@d)*physical
@@ -292,7 +294,7 @@ def fit_captions(families, negatives, trajectories, definitions, flags, joint=Fa
         W[:, negative], bias[negative] = Wg[:, negative], bg[negative]
     else:
         _, sem, _, _, physical = gate
-        _, center, d = separate(allrows, A, B, *gate[1:])
+        _, center, d = separate(allrows, A, B, cue_kernel, *gate[1:])
         linear = (X-avg).T@d*sem/scale
         W[:, negative] = np.r_[E@linear, (M.T@d)*(1-sem)]
         detail[:, negative] = (F.T@d)*physical

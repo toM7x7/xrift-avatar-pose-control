@@ -36,7 +36,7 @@
  ["複合","お辞儀→滞空しながら両手を振る→拍手","bow-levitate-clap",{"signal2":"both"}],
  ["複合","右回りに二回転ジャンプ。着地して左手で手を振って","airspin-wave",{"look1":"right","turns1":"2","hand2":"left"}],
  ["複合","大の字に飛び上がって降りたらそのままダンス","star-dance"],
- ["複合","両手でバイバイ、次に浮かんで前にバリアを張る","wave-levitate",{"hand1":"both","signal2":"pulse"}],
+ ["複合","両手でバイバイ、次に浮かんで前にバリアを張る","wave-levitate",{"hand1":"both","signal2":"shieldLeft"}],
  ["複合","滞空中に手足をばたつかせたあとペコリ","levitate-bow",{"signal1":"flail"}],
  ["複合","飛び蹴りの後にうれしそうに両手を振る","airkick-wave",{"hand2":"both"}],
  ["結末","ホバリング中にやたら大きく手を振ったのに誰もいなかった","levitate-turn-sad",{"signal1":"right"}],

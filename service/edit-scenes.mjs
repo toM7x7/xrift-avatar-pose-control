@@ -1,4 +1,4 @@
-import {clearSignal,signalEdit,armOnce} from './hover-directives.mjs'
+import {matchesSignal,missingSignal,clearSignal,signalEdit,armOnce} from './hover-directives.mjs'
 import {reactionIntent} from './reaction-language.mjs'
 import {namedAerial,airOptions} from './air-directives.mjs'
 import {actions,routineFields,routineText,validateRoutine} from '../src/authoring/routine.mjs'
@@ -103,13 +103,10 @@ export function clearHoverGesture(text,current){
  const hits=rows.flatMap(({plan},i)=>plan==='levitate'?[i]:[])
  const at=mark?position(mark,rows.length):hits.length===1?hits[0]:null
  if(rows[at]?.plan!=='levitate')return error('動作を外す浮遊の場面を「2場面目」のように選んでください。')
- if(!mark&&rows.length>1&&!/浮遊|空中|ホバリング/.test(part)&&rows.some(r=>r.plan.split('.').includes('wave')))
+ if(!mark&&rows.length>1&&/手|振|あいさつ|挨拶/.test(part)&&!/浮遊|空中|ホバリング/.test(part)&&rows.some(r=>r.plan.split('.').includes('wave')))
   return error('空中の手振りを外す場合は「浮遊中の手振りなし」と指定してください。')
  const row=rows[at]
- const action=row.signal1
- if(!action||/魔法/.test(part)&&action!=='pulse'||/慌て/.test(part)&&action!=='flail'||
-    /[振ふ]り|[振ふ]る|[振ふ]ら|挨拶/.test(part)&&!['left','right','both'].includes(action))
-  return error('その場面に指定の動作はありません。浮遊中の動作は「手の動きなし」で外せます。')
+ if(!matchesSignal(part,row.signal1))return error(missingSignal)
  delete row.signal1
  return combine(rows)
 }

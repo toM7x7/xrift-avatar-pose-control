@@ -44,6 +44,33 @@ test('hand, knee, turn and hold remain independent across consultation and scene
  assert.throws(()=>validateRoutine({motion:'routine',plan:'airkick',signal1:'pulse'}))
  assert.throws(()=>validateRoutine({...flight,signal1:'invalid'}))
 })
+test('guard and flap can replace one another, discharge and wave without moving the knee',()=>{
+ const q='右膝を上げて左に二周しながらホバリングして右手でガード'
+ const high={...spin,signal1:'shieldRight'}
+ assert.deepEqual(read(q),high)
+ assert.deepEqual(read('低く浮きながら右手を高くしてガード'),{...flight,signal1:'shieldRight',size1:'soft'})
+ assert.deepEqual(read('空中で右手を高くしてバリアを張る'),{...flight,signal1:'shieldRight'})
+ const left=edit('反対の手で',high).intent
+ assert.deepEqual(left,{...spin,signal1:'shieldLeft'})
+ for(const s of ['防御をやめて','シールドを解除','バリアなし'])assert.deepEqual(edit(s,left).intent,spin,s)
+ assert.deepEqual(edit('右手でバリア',spin).intent,high)
+ const bird=edit('羽ばたきに変更',high).intent
+ assert.deepEqual(bird,{...spin,signal1:'flap'})
+ for(const s of ['羽ばたかずに','羽ばたきは無し'])assert.deepEqual(edit(s,bird).intent,spin,s)
+ const pulse=edit('魔法を放つ',bird).intent
+ assert.deepEqual(pulse,{...spin,signal1:'pulse'})
+ for(const s of ['羽ばたかずに','羽ばたきなし','シールドを解除','手振りなし','バリアを張らないで'])
+  assert.ok(edit(s,pulse).error,s)
+ assert.ok(edit('反対の手で',bird).error)
+ const story=arrange(bird,['bow',0,'cheer'])
+ assert.deepEqual(edit('真ん中を右手で防御',story).intent,arrange(high,['bow',0,'cheer']))
+ assert.deepEqual(edit('2場面目の羽ばたきなし',story).intent,arrange(spin,['bow',0,'cheer']))
+ assert.deepEqual(read('鳥みたいに空を飛ぶ'),{...flight,signal1:'flap'})
+ for(const text of ['空中の防壁を下から見上げた','ホバリングした選手のバリアを見て拍手','鳥の飛び方を教えて','風船が浮いているのを眺めて喜ぶ']){
+  const out=readRequest(text)
+  for(const t of [out,...out.takes??[]])assert.ok(!hasAerial(t.intent?.plan),text)
+ }
+})
 test('the moving subject and the carried gesture survive the ending',()=>{
  const r=readRequest('空中で左手を振ってアピールしたら誰も見てくれなかった')
  assert.equal(r.intent.plan,'levitate-turn-sad')
@@ -72,7 +99,7 @@ test('the gesture model is active on implied actions and leaves explicit sides u
  for(const [s,key,value] of [
   ['雲の上から旧友にやっほー','wave','right'],
   ['お祭りの山車みたいに浮かんで盛大な歓迎','both','both'],
-  ['宙に漂う光の番人が結界を展開','pulse','pulse'],
+  ['宙に漂う光の番人が結界を展開','shield','shieldLeft'],
   ['無重力なのに泳ごうとして空回り','flail','flail']
  ]){
   const options=rankSignal(s)
@@ -111,6 +138,30 @@ test('a bilateral greeting visibly raises both wrists in the saved file',async()
   assert.ok(Math.max(...ys)-Math.min(...ys)>.6)
  }
 })
+test('different people and airborne decorations must not move the speaker into the air',()=>{
+ const applause=read('空中スピンで優勝した友達を褒めてあげたい')
+ assert.equal(applause?.plan,'clap')
+ assert.equal(read('味方が空中ガードを成功させてくれて大喜び')?.plan,'cheer')
+ assert.deepEqual(read('仲間が空を飛んでいくのを追いかけるように両手を振る'),
+  {motion:'routine',plan:'wave',hand1:'both'})
+ assert.equal(read('立ったまま風を受けて髪だけ浮く')?.motion,'standing')
+ assert.equal(read('空飛ぶ鳥の真似で両手を広げるけれど、飛びません')?.plan,'open')
+ assert.ok(readRequest('空中キックってどうやるの？').error)
+ assert.equal(read('浮きながら右手でピースじゃなくてバイバイ')?.signal1,'right')
+})
+test('flapping, thanking an audience and being the target of a joke are distinct readings',()=>{
+ for(const [cause,first] of [
+   ['一座を笑わせた','wave-curtain'],['笑われてしまった','scratch-turn'],['誰も笑わなかった','turn-sad']
+ ]){
+  const r=readRequest('空中で羽ばたいたら'+cause)
+  assert.equal(r.intent?.plan,'levitate-'+first,cause)
+  assert.equal(new Set(r.takes.map(row=>row.intent.plan)).size,3,cause)
+  for(const t of r.takes)assert.equal(t.intent.signal1,'flap')
+  const editResult=edit('オチは充電が切れて寝転んだ',r.takes[1].intent)
+  assert.equal(editResult.intent?.plan,'levitate-sad-lie')
+  assert.equal(editResult.intent.signal1,'flap')
+ }
+})
 test('each exported gesture remains visible in the rotating body frame',async()=>{
  const distinct=new Set()
  const plain=makeRoutine(spin).idle.routine[0].air.segments
@@ -126,5 +177,31 @@ test('each exported gesture remains visible in the rotating body frame',async()=
   checkSignal(data.frames,signal1,air.segments[0])
   distinct.add(Buffer.from(bytes).toString('base64'))
  }
- assert.equal(distinct.size,5)
+ assert.equal(distinct.size,8)
+})
+
+test('distinguish the direction of a turn, its arm and a greeting on landing',()=>{
+ for(const [text,fields] of [
+  ['0Gで左へ回りながら片手で挨拶',{plan:'levitate',spin1:'left1',signal1:'right'}],
+  ['重力ゼロで翼を大きく羽ばたかせる',{plan:'levitate',signal1:'flap'}],
+  ['ヒーローみたいに跳んで両手でバイバイ',{plan:'jump-wave',hand2:'both'}],
+  ['空中キックをしてからステージで最敬礼',{plan:'airkick-curtain'}]
+ ]){
+  const {intent}=readRequest(text)
+  for(const [k,v] of Object.entries(fields))assert.equal(intent?.[k],v,text)
+ }
+ for(const text of ['ローブだけがふわっと浮き上がる','ジャンプが上手くなる条件って何だろう','反重力装置はどういう原理？'])
+  assert.equal(readRequest(text).intent,undefined,text)
+ assert.ok(readRequest('「どういう原理？」と驚いてジャンプ').intent)
+})
+
+test('photo marker catches the gesture but leaves the physical apex in place',()=>{
+ for(const [signal1,phase] of Object.entries({right:.248,left:.248,both:.248,pulse:.526,flail:.37,shieldLeft:.38,shieldRight:.38,flap:.295})){
+  for(const hold1 of ['long','short']){
+   const step=makeRoutine({motion:'routine',plan:'levitate',signal1,spin1:'left2',hold1}).idle.routine[0]
+   const {start,duration,peak}=step.air.segments[0]
+   assert.ok(Math.abs(peak-(start+duration/2))<1e-8)
+   assert.ok(Math.abs(step.peak*step.length-(start+duration*phase))<1e-8)
+  }
+ }
 })

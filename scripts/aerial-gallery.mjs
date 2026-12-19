@@ -30,10 +30,10 @@ export const hoverTakes=[
  {spin1:'left2',hand1:'left',rate1:'fast',size1:'soft',hold1:'long'}
 ].map(r=>({motion:'routine',plan:'levitate',...r}))
 
-export const signalTakes=['right','left','both','pulse','flail'].map(signal1=>({motion:'routine',plan:'levitate',signal1}))
+export const signalTakes=['right','left','both','pulse','flail','shieldLeft','shieldRight','flap'].map(signal1=>({motion:'routine',plan:'levitate',signal1}))
 
 // Exercise every combination of hand, raised knee, speed, time, height,
-// and spin. The five basic gestures have no spin for the photo review.
+// and spin. The reference gestures have no spin for the photo review.
 export function* signalCases(){
  for(const {signal1} of signalTakes)for(const r of airCases())if(r.plan==='levitate'){
   yield {...r,signal1}
@@ -72,6 +72,8 @@ export function airShots(intent){
  case 'levitate':
   if(intent.signal1){
    const times=intent.signal1==='pulse'?[[.16,'上昇'],[.32,'溜め'],[.526,'放つ'],[.666,'反動'],[.837,'降下']]:
+    intent.signal1.startsWith('shield')?[[.2,'構える'],[.38,'受ける'],[.555,'吸収'],[.708,'押し返す'],[.845,'ほどく']]:
+    intent.signal1==='flap'?[[.193,'肘から'],[.294,'高く'],[.468,'押し下げる'],[.64,'もう一度'],[.818,'押し切る']]:
     intent.signal1==='flail'?[[.139,'浮く'],[.26,'右手'],[.37,'左手'],[.49,'右手'],[.783,'持ち直す']]:
     [[.149,'上げる'],[.245,'内へ'],[.383,'外へ'],[.493,'内へ'],[.632,'外へ']]
    data.splice(0,data.length,...times.map(([u,label])=>[at(u),label]))

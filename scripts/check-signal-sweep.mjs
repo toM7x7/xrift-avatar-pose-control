@@ -26,4 +26,4 @@ const high=k=>Math.max(...data.map(r=>r[k]))
 const min=k=>Math.min(...data.flatMap(r=>[r.gesture,r.gesture.right,r.gesture.left].map(v=>v?.[k]).filter(Number.isFinite)))
 console.log('Distinct VRMA',data.length,'maximum',
  Object.fromEntries(['speed','slide','floor','maxStep','seam'].map(k=>[k,high(k)])))
-console.log('Minimum (mm)',Object.fromEntries(['extension','recovery','recoil','alternation','lean','wave','clearance','near','gap'].map(k=>[k,Math.round(min(k)*1000)])))
+console.log('Minimum (mm)',Object.fromEntries(['extension','recovery','recoil','alternation','lean','wave','clearance','near','gap','stagger','absorb','restore','sweep','lift','depth','dip','fold','leanForward','profile'].map(k=>[k,Math.round(min(k)*1000)])))

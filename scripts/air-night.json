@@ -53,7 +53,7 @@
  ["組合せ","両手を振ってからホバリング中に念力を放つ","wave-levitate",{"hand1":"both","signal2":"pulse"}],
  ["結末","上空から両手を振ったのに客席がガラガラだった","levitate-turn-sad",{"signal1":"both"}],
  ["結末","浮いて右手でバイバイしたら歓声と拍手の嵐","levitate-wave-curtain",{"signal1":"right"}],
- ["結末","空中で結界を張ったところでバッテリーがゼロになった","levitate-sad-lie",{"signal1":"pulse"}],
+ ["結末","空中で結界を張ったところでバッテリーがゼロになった","levitate-sad-lie",{"signal1":"shieldLeft"}],
  ["結末","宙でジタバタした後、着地で派手にこけた","levitate-collapse",{"signal1":"flail"}],
  ["結末","左回りに空中で2周したら目が回って立てない","airspin-stagger-collapse",{"turns1":"2","look1":"left"}],
  ["結末","前に一回宙返りしたら見てほしい人と目が合い照れた","flip-scratch-turn",{"flip1":"front"}],

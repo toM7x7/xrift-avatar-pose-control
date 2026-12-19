@@ -17,6 +17,7 @@ export async function readAir(bytes){
  const action=mixer.clipAction(clip)
  action.setLoop(LoopOnce,1);action.clampWhenFinished=true;action.play()
  const roots=['left','right'].map(side=>actor.humanoid.getRawBoneNode(side+'UpperLeg'))
+ const forearms=['left','right'].map(side=>actor.humanoid.getRawBoneNode(side+'LowerArm'))
  const bones=names.map(k=>actor.humanoid.getRawBoneNode(k))
  let seam=0,maxStep=0
  for(const track of clip.tracks){
@@ -61,7 +62,8 @@ export async function readAir(bytes){
   if(airborne&&!frames.at(-1)?.airborne)intervals.push([i,i])
   if(airborne)intervals.at(-1)[1]=i
   const thighs=roots.map(b=>b.getWorldPosition(new Vector3()))
-  frames.push({xyz,thighs,airborne,clearance,yaw,pitch})
+  const elbows=forearms.map(b=>b.getWorldPosition(new Vector3()))
+  frames.push({xyz,elbows,thighs,airborne,clearance,yaw,pitch})
  }
  const footPeaks=intervals.map(([a,b])=>Math.max(...frames.slice(a,b+1).map(f=>f.clearance)))
  const hips=frames.map(f=>f.xyz[0].y)
@@ -147,7 +149,9 @@ export function checkSignal(frames,key,segment){
   const f=frames[Math.round(60*(segment.start+u*segment.duration))]
   const [head,left,right]=f.xyz.slice(1,4).map(p=>
    p.clone().sub(f.xyz[0]).applyAxisAngle(vertical,-f.yaw/angle))
-  return {head,left,right}
+  const elbowHeight=f.elbows.map(v=>v.y-f.xyz[0].y)
+  const elbowZ=f.elbows.map(v=>v.clone().sub(f.xyz[0]).applyAxisAngle(vertical,-f.yaw/angle).z)
+  return {head,left,right,elbowHeight,elbowZ}
  }
  const phase=Array.from({length:55},(_,k)=>at(.23+k/100))
  const min=fn=>Math.min(...phase.map(fn))
@@ -156,6 +160,37 @@ export function checkSignal(frames,key,segment){
  const gap=min(f=>f.left.x-f.right.x)
  const result={near,gap}
  assert.ok(near>.21&&gap>.17,'overlapping wrists or face')
+ if(key==='shieldLeft'||key==='shieldRight'){
+  const [upper,lower]=key==='shieldLeft'?['left','right']:['right','left']
+  const a=35/angle
+  const clearance=min(f=>Math.abs(f[upper].x-f.head.x)*Math.cos(a)-Math.abs(f[upper].z-f.head.z)*Math.sin(a))
+  const stagger=min(f=>f[upper].y-f[lower].y)
+  const depth=min(f=>f[upper].z-f.head.z)
+  const dip=min(f=>f.head.y-f[lower].y)
+  assert.ok(depth>.14&&dip>.22,'guard should keep the face free from the side and the lower palm below the chin')
+  const shield=min(f=>f[upper].y-f.head.y)
+  const absorb=Math.min(...[upper,lower].map(k=>at(.39)[k].z-at(.555)[k].z))
+  const restore=Math.min(...[upper,lower].map(k=>at(.708)[k].z-at(.555)[k].z))
+  assert.ok(clearance>.2&&stagger>.14&&shield>-.13,'guard should have one high hand clear of the face')
+  assert.ok(absorb>.09&&restore>.09&&gap>.5,'need a broad set, yielding elbows and a return to guard')
+  return {...result,clearance,stagger,absorb,restore,depth,dip}
+ }
+ if(key==='flap'){
+  const hands=['left','right']
+  const arcs=hands.flatMap(k=>[.295,.64].map(u=>at(u)[k].y-at(u+.174)[k].y))
+  const sweep=Math.min(...arcs)
+  const lift=Math.min(...[.295,.64].flatMap(u=>hands.map(k=>at(u)[k].y-at(u).head.y)))
+  const down=Math.max(...[.47,.815].flatMap(u=>hands.map(k=>at(u)[k].y)))
+  const fold=Math.min(...[.193,.538].flatMap(u=>hands.map((hand,i)=>at(u).elbowHeight[i]-at(u)[hand].y)))
+  const leanForward=Math.min(...[.295,.64].map(u=>at(u+.174).head.z-at(u).head.z))
+  const profile=Math.min(...[.295,.64].map(u=>at(u).head.z-Math.max(...at(u).elbowZ)))
+  assert.ok(profile>.075,'elbows should pass behind the face at full span')
+  const offset=max(f=>Math.abs(f.left.y-f.right.y))
+  assert.ok(gap>.8&&lift>.1&&sweep>.6&&down<.12,'need two full wing beats above the head then down to the hips')
+  assert.ok(fold>.065&&leanForward>.13,'missing elbow lead and body pitch')
+  assert.ok(offset<.2,'flapping hands should press down together')
+  return {...result,lift,sweep,fold,leanForward,profile,offset,down}
+ }
  if(key==='pulse'){
   const z=u=>{const p=at(u);return (p.left.z+p.right.z)*.5}
   const extension=z(.52)-z(.30)

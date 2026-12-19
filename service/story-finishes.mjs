@@ -9,7 +9,7 @@ const finishes=[
  ['dogeza',/土下座(?:した|する|して)?$/],
  ['sad',/(?:しょんぼり|うなだれ|落ち込)(?:した|する|して|た|る|む|んだ)?$/],
  ['proud',/胸を張(?:る|った|って)$/],
- ['turn',/(?:顔|目|視線)を(?:そら|背け|逸ら)(?:し[たて]|す|た|る|て)$/]
+ ['turn',/(?:顔|目|視線)を(?:そら|背け|そむけ|逸ら)(?:し[たて]|す|た|る|て)$/]
 ]
 // Keep tempo and amplitude in the normal editor. Do not swallow a
 // separate beat, a negation or a request about other people's actions.
@@ -41,7 +41,10 @@ const approaches={
 export function fixedPaths(key,id){
  const pair=approaches[key]
  if(!pair?.[1].includes(id))return []
- return pair[0].filter(beat=>beat!==id).map(beat=>beat+'-'+id)
+ // A proud finish turns praise inward. Show joy before the chest
+ // opens. For a bow the first gesture still acknowledges the audience.
+ const lead=key==='acclaim'&&id==='proud'?['cheer','wave','scratch']:pair[0]
+ return lead.filter(beat=>beat!==id).map(beat=>beat+'-'+id)
 }
 export function fixedEnding(tail){
  const id=tail.split('-').at(-1)
