@@ -1,4 +1,4 @@
-"""Fit compact cubic splines on the audited physical mimes.
+"""Fit compact cubic splines on the audited movements.
 
 Only numerical teacher channels and an inventory checksum are needed.
 Force zero velocity at both ends. Hold out every second phase, and
@@ -42,18 +42,37 @@ def decode(curve):
     return rows[curve['indices']].T
 
 
+def channels(packet):
+    # Both bundles use the same basis and portable decoder. Ground
+    # translations are millimetres. Bump foot offsets are in metres.
+    if packet.get('kind') == 'bump':
+        base = {'jump', 'boost', 'airspin', 'levitate'}
+        assert set(packet['poses']) == base | {'duck-' + m for m in base}
+        dim, positions, blend = 26, [23, 24, 25], [0, 7, 12, 13, 18, 19, 22]
+        scale = np.full(dim, 100)
+        scale[positions] = 100000
+    else:
+        assert len(packet['poses']) == 8
+        dim, positions, blend = 29, [0, 1, 2], [16, 17, 18, 24, 25, 26, 28]
+        scale = np.full(dim, 100)
+    scale[blend] = 10000
+    angles = [i for i in range(dim) if i not in positions + blend]
+    return positions, angles, blend, scale
+
+
+def errors(values, positions, angles, blend, scale):
+    pos = values[:, positions] * scale[positions] / 100
+    return np.array([pos.max(), values[:, angles].max(), values[:, blend].max()])
+
+
 def train(raw, filename):
     packet = json.loads(raw)
-    assert len(packet['poses']) == 8
-    positions = [0, 1, 2]
-    blend = [16, 17, 18, 24, 25, 26, 28]
-    angles = [i for i in range(29) if i not in positions + blend]
-    scale = np.full(29, 100)
-    scale[blend] = 10000
+    groups = channels(packet)
+    scale = groups[-1]
     curves, selection, cache = {}, {}, {}
     for name, poses in packet['poses'].items():
         y = np.asarray(poses)
-        assert y.shape == (481, 29) and abs(y[[0, -1]]).max() == 0
+        assert y.shape == (481, len(scale)) and abs(y[[0, -1]]).max() == 0
         for spans in (24, 32, 40, 48, 60, 72, 80, 96, 108, 120, 144, 160):
             if spans not in cache:
                 cache[spans] = spline(spans)
@@ -61,7 +80,7 @@ def train(raw, filename):
             curve = encode(proj @ y[::2], scale)
             err = abs(x @ (decode(curve) / scale) - y)
             def maxima(values):
-                return np.array([values[:, mask].max() for mask in (positions, angles, blend)])
+                return errors(values, *groups)
             if np.all(maxima(err) < [.36, .22, .002]):
                 break
         else:
@@ -84,15 +103,20 @@ def main():
     parser.add_argument('--result', type=Path)
     parser.add_argument('--out', type=Path)
     parser.add_argument('--fit', type=Path)
+    parser.add_argument('--layer', choices=['mime', 'bump'], default='mime')
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[1]
     data = repo / 'artifacts' / 'air'
-    raw = (data / 'mime-input.json').read_bytes()
+    raw = (data / f'{args.layer}-input.json').read_bytes()
+    packet = json.loads(raw)
+    if packet.get('kind', 'mime') != args.layer:
+        raise ValueError('Mismatched teacher packet')
+    groups = channels(packet)
     if args.prepare:
         code = Path(__file__).read_text(encoding='utf8').split('def main():', 1)[0]
         encoded = base64.b64encode(zlib.compress(raw, 9))
         code += "\ntrain(zlib.decompress(base64.b64decode(" + repr(encoded) + ")), 'air-export.json')\n"
-        dest = data / 'colab-mime-poses.py'
+        dest = data / f'colab-{args.layer}-poses.py'
         compile(code, str(dest), 'exec')
         dest.write_text(code, encoding='utf8')
         print(checksum(raw), dest.stat().st_size, checksum(dest.read_bytes()))
@@ -102,21 +126,19 @@ def main():
         if not args.result:
             parser.error('specify --prepare, --fit or --result')
         result = json.loads(args.result.read_bytes())
-        poses = json.loads(raw)['poses']
+        poses = packet['poses']
         if result['input'] != checksum(raw) or poses.keys() != result['curves'].keys():
             raise ValueError('Teachers changed')
         model = dict(input=checksum(raw), curves=result['curves'])
         for name, curve in model['curves'].items():
             x, _ = spline(curve['width'] - 3)
-            scale = np.full(29, 100)
-            scale[[16, 17, 18, 24, 25, 26, 28]] = 10000
+            scale = groups[-1]
             error = abs(x @ (decode(curve) / scale) - np.array(poses[name]))
-            assert np.all(error[:, :3] < .36)
-            assert np.all(error[:, scale == 10000] < .002)
-            assert np.all(error[:, (scale == 100) & (np.arange(29) >= 3)] < .22)
+            if not np.all(errors(error, *groups) < [.36, .22, .002]):
+                raise ValueError(f'Teacher deviation in {name}')
         if args.out:
             args.out.write_text(json.dumps(model, separators=(',', ':')) + '\n', encoding='utf8')
-        elif json.loads((repo / 'src/authoring/mime-poses.json').read_bytes()) != model:
+        elif json.loads((repo / f'src/authoring/{args.layer}-poses.json').read_bytes()) != model:
             raise ValueError('Result differs from browser model')
         print(checksum(raw), len(model['curves']), 'curves verified')
 

@@ -1,0 +1,149 @@
+[
+  {
+    "kind": "strike",
+    "intent": {
+      "motion": "routine",
+      "plan": "boost-shock-bonk",
+      "rate2": "fast",
+      "size2": "strong",
+      "size3": "strong",
+      "impact1": "linked",
+      "hand3": "right"
+    },
+    "digest": "eb27934b274de0c4bf9f4c1f8c5dec948e9c9043cb2ee39a0900b72b06596d19"
+  },
+  {
+    "kind": "strike",
+    "intent": {
+      "motion": "routine",
+      "plan": "levitate-shock-bonk",
+      "size1": "strong",
+      "signal1": "left",
+      "hold1": "short",
+      "rate2": "fast",
+      "size2": "strong",
+      "size3": "strong",
+      "impact1": "linked",
+      "hand3": "left"
+    },
+    "digest": "62b26e7d41ed93b006c3e7e976cde621335b1e3953c218bfd3bcdfd50f0b2241"
+  },
+  {
+    "kind": "strike",
+    "intent": {
+      "motion": "routine",
+      "plan": "airspin-shock-bonk",
+      "look1": "left",
+      "turns1": "2",
+      "rate2": "fast",
+      "size2": "strong",
+      "size3": "strong",
+      "impact1": "linked",
+      "hand3": "right"
+    },
+    "digest": "a08431ae96b31c42ccd14922958882c41c314f6bcf679fe919842ee63cb5129f"
+  },
+  {
+    "kind": "miss",
+    "intent": {
+      "motion": "routine",
+      "plan": "boost",
+      "impact1": "avoid"
+    },
+    "digest": "5e6bd04d68a2f4f3860e304181446d08dc8430e3a3907c9877f53890dece1234"
+  },
+  {
+    "kind": "miss",
+    "intent": {
+      "motion": "routine",
+      "plan": "levitate",
+      "size1": "strong",
+      "signal1": "left",
+      "hold1": "short",
+      "impact1": "avoid"
+    },
+    "digest": "8703c79f09353c85034080b0d7a246bfd353e4efb3d853b6ce720642db0d9397"
+  },
+  {
+    "kind": "miss",
+    "intent": {
+      "motion": "routine",
+      "plan": "airspin",
+      "look1": "left",
+      "turns1": "2",
+      "impact1": "avoid"
+    },
+    "digest": "7de21a5015610ae14fe8352340bef181b44795c714c826b3284aa07f19394759"
+  },
+  {
+    "kind": "after",
+    "intent": {
+      "motion": "routine",
+      "plan": "boost-shock-bonk",
+      "rate2": "fast",
+      "size2": "strong",
+      "size3": "strong",
+      "hand3": "right"
+    },
+    "digest": "38939eef4f9706e84a5bd6dc70fa923fe43ff7ca7de9ca9dff90ae58e6c86195"
+  },
+  {
+    "kind": "after",
+    "intent": {
+      "motion": "routine",
+      "plan": "levitate-shock-bonk",
+      "size1": "strong",
+      "signal1": "left",
+      "hold1": "short",
+      "rate2": "fast",
+      "size2": "strong",
+      "size3": "strong",
+      "hand3": "left"
+    },
+    "digest": "6476d76150981ea0acdc39dcfc722e04035dc05d3cf2337b47e429e8ec50d3c4"
+  },
+  {
+    "kind": "after",
+    "intent": {
+      "motion": "routine",
+      "plan": "airspin-shock-bonk",
+      "look1": "left",
+      "turns1": "2",
+      "rate2": "fast",
+      "size2": "strong",
+      "size3": "strong",
+      "hand3": "right"
+    },
+    "digest": "a6a10c736054e56a2aa565482b01b384f403fa90ad5f3f571d96590e69570f0f"
+  },
+  {
+    "kind": "solo",
+    "intent": {
+      "motion": "routine",
+      "plan": "bonk",
+      "hand1": "right"
+    },
+    "digest": "db761c83cdb66700d7924067642d8f9e5cb5de17216b33818c56afd0f02f0f42"
+  },
+  {
+    "kind": "solo",
+    "intent": {
+      "motion": "routine",
+      "plan": "bonk",
+      "hand1": "left",
+      "rate1": "slow"
+    },
+    "digest": "46ec3557e640b9f874877a62934451d911282203987d68a2e46dba0979489e66"
+  },
+  {
+    "kind": "solo",
+    "intent": {
+      "motion": "routine",
+      "plan": "bonk",
+      "hand1": "right",
+      "rate1": "fast",
+      "size1": "strong"
+    },
+    "digest": "a117a9fa2f240570c9c45c9b439ea5cb0e23225ef944f6c35855d142b329ca6b"
+  }
+]

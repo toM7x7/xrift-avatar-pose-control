@@ -227,11 +227,15 @@ dialog::backdrop{background:#15233e66}
 @media(max-width:520px){#options .setting[data-key^=size],#options .setting[data-key^=beats]{font-size:13px}
 #options .step-title button{min-height:36px}
 #options .setting:where([data-key^=turns],[data-key^=rate],[data-key^=flip],[data-key^=hold],[data-key^=hand],[data-key^=spin]){font-size:13px}
-#options .setting:not([data-key^=spin],[data-key^=meet]) .group:not(.slider):not(:has(button:nth-child(4))){width:68%}
+#options .setting:not([data-key^=spin],[data-key^=meet],[data-key^=impact]) .group:not(.slider):not(:has(button:nth-child(4))){width:68%}
 #options .setting:is([data-key^=spin],[data-key^=meet]){align-items:flex-start;flex-direction:column}
 #options .setting:is([data-key^=spin],[data-key^=meet]) .group{width:100%}}
 .setting[data-key^=spin] .group{flex-wrap:wrap}
 .setting[data-key^=spin] .group button{min-width:50px}
-#options .setting[data-key^=signal]{flex-direction:column;align-items:stretch}
-#options .setting[data-key^=signal] .group{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-#options .setting[data-key^=signal] button{min-height:40px;white-space:normal;line-height:1.4}
+#options .setting:is([data-key^=signal],[data-key^=impact]){flex-direction:column;align-items:stretch}
+#options .setting:is([data-key^=signal],[data-key^=impact]) .group{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#options .setting:is([data-key^=signal],[data-key^=impact]) button{min-height:40px;white-space:normal;line-height:1.4}
+
+#options .setting[data-key^=impact] .group{grid-template-columns:repeat(2,minmax(0,1fr))}
+#options .setting[data-key^=impact] button{text-wrap:balance}
+#options .setting[data-key^=impact] button:last-child:nth-child(odd){grid-column:1/-1}

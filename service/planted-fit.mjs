@@ -4,6 +4,7 @@ import {AnimationMixer,LoopOnce,Quaternion,Vector3} from 'three'
 import {mimeMoves} from '../src/authoring/mime.mjs'
 import {makeRoutine} from '../src/authoring/routine.mjs'
 import {denseVrmaCopy} from './dense-vrma.mjs'
+import {fitTemple,temple} from './temple-fit.mjs'
 import {fitFlips} from './flip-fit.mjs'
 
 const pos=n=>n.getWorldPosition(new Vector3())
@@ -119,9 +120,12 @@ function align(pair,step,mixer,action,balance){
  return {part,peak,changes}
 }
 
-function fitMime(vrm,clip,intent,bytes){
+function fitContacts(vrm,profile,clip,intent,bytes){
  const has=id=>mimeMoves.includes(id)
- if(intent?.motion!=='routine'||!intent.plan.split('-').some(has))return
+ if(intent?.motion!=='routine')return
+ const hasTap=profile&&(intent.plan.split('-').includes('bonk')||
+  Object.entries(intent).some(([k,v])=>k.startsWith('impact')&&v!=='avoid'))
+ if(!hasTap&&!intent.plan.split('-').some(has))return
  const copy=denseVrmaCopy(bytes)
  if(!copy)return
  const {idle}=makeRoutine(intent)
@@ -134,17 +138,20 @@ function fitMime(vrm,clip,intent,bytes){
  const sign=vrm.meta?.metaVersion==='0'?-1:1
  try{
   for(const step of idle.routine){
-   if(!has(step.row[0]))continue
-   for(const part of step.row[0]==='wall'?['feet','wall']:['feet']){
-    const pair=['left','right'].map(s=>chain(vrm,clip,s,part))
-    let match=align(pair,step,mixer,action)
-    if(!match&&step.row[0]==='dodge'){
+   const incident=hasTap&&temple(step)
+   if(!incident&&!has(step.row[0]))continue
+   for(const part of incident?['temple']:step.row[0]==='wall'?['feet','wall']:['feet']){
+    const pair=incident?null:['left','right'].map(s=>chain(vrm,clip,s,part))
+    let alignment=incident?
+     fitTemple(profile,chain(vrm,clip,incident.side,'wall'),incident,mixer,action,match):
+     align(pair,step,mixer,action)
+    if(!alignment&&step.row[0]==='dodge'){
      const balance=recenter(vrm,clip)
-     if(balance)match=align(pair,step,mixer,action,balance)
+     if(balance)alignment=align(pair,step,mixer,action,balance)
     }
-    if(!match)continue
+    if(!alignment)continue
     parts.add(part)
-    for(const {name,track,i,q,position} of match.changes){
+    for(const {name,track,i,q,position} of alignment.changes){
      const size=position?3:4
      const scale=position?vrm.humanoid.normalizedRestPose.hips.position[1]/copy.basis:1
      const factor=j=>scale*((j%size)%2?1:sign)
@@ -176,12 +183,12 @@ function fitMime(vrm,clip,intent,bytes){
 
 export function fitBody(vrm,profile,clip,intent,bytes){
  const flip=fitFlips(vrm,profile,clip,intent,bytes)
- const mime=fitMime(vrm,clip,intent,flip?.bytes??bytes)
- if(!mime)return flip
- const parts=mime.parts
+ const contacts=fitContacts(vrm,profile,clip,intent,flip?.bytes??bytes)
+ if(!contacts)return flip
+ const parts=contacts.parts
  if(flip)parts.add('flip')
- return {source:bytes,bytes:mime.bytes,parts,apply(active){
+ return {source:bytes,bytes:contacts.bytes,parts,apply(active){
   flip?.apply(active)
-  mime.apply(active)
+  contacts.apply(active)
  }}
 }

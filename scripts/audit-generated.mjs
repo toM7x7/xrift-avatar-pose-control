@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import {readRequest} from '../service/request.mjs'
 import {perform} from '../src/authoring/perform.mjs'
 import {bakeVrma} from '../src/authoring/bake-vrma.mjs'
+import {contactScene,checkBump} from './bump-metrics.mjs'
 import {readAir,checkSignal} from './aerial-metrics.mjs'
 import {encodeDraft,decodeDraft,describe} from '../service/draft.mjs'
 
@@ -66,6 +67,11 @@ async function inspect({intent,uses}){
   let turns=0,rolls=0
   const jumps=[]
   for(const [idx,step] of clip.idle.routine.entries()){
+   if(step.air?.impact||step.bump){
+    const contact=contactScene(frames,clip.idle.routine,idx)
+    checkBump(contact)
+    ;(result.contacts??=[]).push({scene:idx+1,...contact})
+   }
    if(!step.air)continue
    const {air,start,row}=step
    if(row[0]==='airspin'||air.spin)turns+=air.turns*air.direction

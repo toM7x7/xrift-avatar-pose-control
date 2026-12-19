@@ -1,0 +1,17 @@
+[
+ {"intent":{"motion":"routine","plan":"boost","impact1":"avoid"},"digest":"54453d8876aea937920d46def9a04e0592fd092918c29cc15cb54c573805b36c"},
+ {"intent":{"motion":"routine","plan":"levitate","impact1":"avoid"},"digest":"daa6888fb66e9c1f1d142408cf22bd59c02452453e76a8972671ceff99367c4c"},
+ {"intent":{"motion":"routine","plan":"airspin","impact1":"avoid","turns1":"2","look1":"left"},"digest":"d8ea3df8d6c1cf8707a1b40ac0760f0da08fa4af94e0f4fa1929aaba6ea9e79c"},
+ {"intent":{"motion":"routine","plan":"boost","impact1":"avoid","size1":"strong","hand1":"left","rate1":"fast"},"digest":"e86a33df17b8dc86de6d029185f4ad24a2940ecb9910da9a84b94ffd2a90a6f2"},
+ {"intent":{"motion":"routine","plan":"levitate","impact1":"avoid","spin1":"right2","hand1":"left","signal1":"both"},"digest":"a4864c70b1f1ac48697e709d656d66ca29754877fb8ed62a074a29084be67b0f"},
+ {"intent":{"motion":"routine","plan":"airspin","impact1":"avoid","rate1":"fast","look1":"right","size1":"soft"},"digest":"490cf152f510d81ccd228154152cb8142ae2cd19b4979adf270fa207c96814e5"},
+ {"intent":{"motion":"routine","plan":"boost","impact1":"avoid","size1":"soft","landing1":"soft","rate1":"slow"},"digest":"ca3afa8f35ad4ef6ce1df02c32480877d328f53263bf12bae13ae375a6e0523e"},
+ {"intent":{"motion":"routine","plan":"levitate","impact1":"avoid","size1":"strong","hold1":"short","signal1":"shieldLeft","rate1":"fast"},"digest":"46aa6f986a171a51024346bd73b151cf0af95cc1ec6d565584599c1fad1120cf"},
+ {"intent":{"motion":"routine","plan":"levitate","impact1":"avoid","size1":"strong","spin1":"left1","hand1":"left","signal1":"flap"},"digest":"b4f749183f69d28d5f174e0ff90a2777005ccdfc13059c11dc7868d4d86da101"},
+ {"intent":{"motion":"routine","plan":"levitate","impact1":"avoid","signal1":"pulse","hold1":"short","size1":"soft","spin1":"left2","rate1":"fast"},"digest":"a1e2ab15322bb82403e5444f7d1e3071415ba3c789a80f8f07f641b2211f0999"},
+ {"intent":{"motion":"routine","plan":"levitate","impact1":"avoid","hold1":"long","signal1":"flail"},"digest":"e43439c546003985caa3d64de4efb6385a69efbeadd47f075e0222eedc6fd2ef"},
+ {"intent":{"motion":"routine","plan":"airspin","impact1":"avoid","landing1":"soft","size1":"strong","turns1":"2","rate1":"slow","look1":"right"},"digest":"e3638d2eac9f229d925c8eca24e1fb7666e7376006f750fb7d17ce0197c4cf92"},
+ {"intent":{"motion":"routine","plan":"jump","impact1":"avoid","beats1":"1"},"digest":"5bf0622c7757bd1ccae0a1fa531301faef76f826e3843ab778f9bbddf7df4616"},
+ {"intent":{"motion":"routine","plan":"jump","impact1":"avoid","size1":"strong","beats1":"2","swing1":"left","landing1":"softEnd"},"digest":"4a82d6264c81b640d6a946d843185eca8b04677612d456a3e5d6f61c4c0d78c9"},
+ {"intent":{"motion":"routine","plan":"jump","impact1":"avoid","size1":"soft","rate1":"fast","beats1":"3","swing1":"down","landing1":"stumbleEnd"},"digest":"6495ae86a0639e430b453c1e83a13848a836cd8f5c3c54de9ad211c2d2beb36e"}
+]

@@ -1,6 +1,8 @@
 import {mimeMoves,mimeNames,mimeTiming,sampleMime} from './mime.mjs'
 import {signals} from './hover-signal.mjs'
 import {reactionNames,reactionMoves,reactionTiming,sampleReaction} from './reactions.mjs'
+import {connectImpacts,impactHand,linkedPhase} from './bump-link.mjs'
+import {overheadMoves,jumpBump} from './bump.mjs'
 import {aerialMoves,aerialNames,aerialTiming,sampleAerial} from './aerial.mjs'
 import {transitionFrame} from './routine-transition.mjs'
 export {connectScenes} from './routine-transition.mjs'
@@ -33,10 +35,23 @@ const speed=[['slow','ゆっくり'],[null,'標準'],['fast','速く']]
 const power=[['soft','小さく'],[null,'標準'],['strong','大きく']]
 const hoverSpin=[['left2','左2周'],['left1','左1周'],[null,'なし'],['right1','右1周'],['right2','右2周']]
 const hands=[['right','右手'],['left','左手'],['both','両手']]
-export function routineFields({plan}){
+export function routineFields(intent){
+ const {plan}=intent
  if(plan===undefined)return []
- return stages(plan).flatMap((row,i)=>{
+ const rows=stages(plan)
+ return rows.flatMap((row,i)=>{
   const field=(name,label,values,defaultValue=null)=>({key:name+(i+1),label,options:values.map(([value,label])=>({value,label})),defaultValue})
+  const impact=()=>{
+   const choices=[[null,'なし'],['avoid','かがんでよける'],['right','ぶつけて右手で押さえる'],['left','ぶつけて左手で押さえる']]
+   const saved=intent['impact'+(i+1)]
+   const next=rows[i+1]?.join('.')
+   const pat=next==='bonk'||next==='shock'&&rows[i+2]?.join('.')==='bonk'
+   if(pat&&(!saved||saved==='linked')){
+    return field('impact','ぶつかるタイミング',[[null,'着地後'],['linked','空中']])
+   }
+   if(pat||next==='shock')choices.push(['linked','次の反応とつなぐ'])
+   return field('impact','空中の障害物',choices)
+  }
   const fields=[field('rate','速さ',speed),field('size',row.includes('jump')?'高さ':row.includes('lie')?'腕の開き':row.includes('collapse')?'脱力':row.includes('dogeza')?'頭下げ':'大きさ',row.includes('dogeza')?[['soft','ゆっくり'],[null,'標準'],['strong','速く']]:power)]
   if(mimeMoves.includes(row[0])){
    const id=row[0]
@@ -69,6 +84,7 @@ export function routineFields({plan}){
     field('hold','浮かぶ時間',[['short','短く'],[null,'標準'],['long','長く']]),field('spin','浮遊中の回転',hoverSpin),
     field('signal','浮遊中の動作',[[null,'なし'],...Object.entries(signals)]))
    if(id==='rebound')fields.push(field('beats','跳ねる回数',[['2','2回'],['3','3回']],'3'))
+   if(overheadMoves.includes(id))fields.push(impact())
    if(id!=='levitate')fields.push(field('landing','着地',[['normal','標準'],['soft','柔らかく']],'normal'))
    return fields
   }
@@ -84,6 +100,7 @@ export function routineFields({plan}){
     field('role','演じる側',[['visit','近づく人'],['reply','迎える人']],'visit'))
   }
   if(row.length===1&&row[0]==='jump'){
+   fields.push(impact())
    fields.push(field('landing','着地',[['normal','標準'],['soft','柔らかく'],['stumble','よろける'],['softEnd','最後だけ柔らかく'],['stumbleEnd','最後だけよろける']],'normal'),
     field('swing','腕',[['both','両腕'],['left','左だけ'],['right','右だけ'],['down','下ろす']],'both'))
   }
@@ -102,8 +119,12 @@ export function validateRoutine(intent){
  return rows
 }
 export function routineText(intent){
- return validateRoutine(intent).map((row,i)=>{
+ const rows=validateRoutine(intent)
+ return rows.map((row,i)=>{
   const j=i+1,hand=hands.find(([k])=>k===intent['hand'+j])?.[1]??''
+  const hit=intent['impact'+j]
+  const linked=hit==='linked'&&['shock','bonk'].includes(rows[i+1]?.join('.'))
+  const pat=hit==='avoid'?'頭を下げてよける':linked?'頭をぶつける':'頭をぶつけ'+(hit==='left'?'左':'右')+'手で押さえる'
   const label=row.map(k=>k==='scratch'&&hand?hand+'で頭をかく':hand&&['wave','reach'].includes(k)?hand+actions[k].slice(1):actions[k])
   if(aerialMoves.includes(row[0])){
    const id=row[0]
@@ -115,6 +136,7 @@ export function routineText(intent){
     (intent['signal'+j]?'・'+signals[intent['signal'+j]]:'')
    if(id==='airkick')label[0]=(hand?.[0]??'右')+'足で空中キック'
    if(id==='boost'&&hand)label[0]=hand+'を上げて二段ジャンプ'
+   if(hit)label[0]+='・空中で'+pat
    if(id==='rebound')label[0]=(intent['beats'+j]??'3')+'回弾む'
    const pace={slow:'ゆっくり',fast:'速く'}[intent['rate'+j]]
    const jump=['tuck','airspin','airkick','flip'].includes(id)
@@ -122,11 +144,20 @@ export function routineText(intent){
     pace&&jump?'踏み切りは'+pace:pace,intent['landing'+j]==='soft'?'柔らかく着地':''].filter(Boolean)
    return label[0]+(details.length?'（'+details.join('・')+'）':'')
   }
+  if(row[0]==='shock'&&intent['impact'+i]==='linked'){
+   const recoil={soft:'少し',strong:'大きく'}[intent['size'+j]]??''
+   const pace={slow:'ゆっくり',fast:'さっと'}[intent['rate'+j]]??''
+   return pace+recoil+'肩をすくめる'
+  }
   if(reactionMoves.includes(row[0])){
    const id=row[0],size=intent['size'+j],look=intent['look'+j]
    const pace=speed.find(([k])=>k===intent['rate'+j])?.[1]??''
    if(id==='clap')return pace+({tips:'指先で',palm:'手のひらで'}[intent['meet'+j]]??'')+(size==='strong'?'大きく':size==='soft'?'小さく':'')+(intent['beats'+j]??'2')+'回拍手する'
    if(id==='curtain')return pace+(size==='strong'?'深く':size==='soft'?'軽く':'')+'一礼する'
+   if(id==='bonk'){
+    const depth={soft:'浅く',strong:'深く'}[size]??''
+    return pace+(hand?hand+'で':'')+'頭を押さえて'+depth+'かがむ'
+   }
    const which=id==='stagger'&&look?(look==='left'?'左':'右')+'から':hand?hand+'で':''
    return pace+which+(power.find(([k])=>k===size)?.[1]??'')+label[0]
   }
@@ -137,6 +168,7 @@ export function routineText(intent){
   }
   if(row[0]==='approach')label[0]=(intent['role'+j]==='reply'?'迎えて':'足踏みしながら')+(hand||'右手')+'を振る'
   if(row[0]==='release')label[0]=(hand||'右手').slice(0,1)+'で'+({long:'長く',short:'短く'}[intent['hold'+j]]??'')+label[0]+(intent['recoil'+j]==='big'?'・反動でのけぞる':'')
+  if(row[0]==='jump'&&hit)label[0]+=(intent['beats'+j]==='1'?'・空中で':'・最後の跳躍で')+pat
   if(row[0]==='jump')label[0]+=({left:'・左腕',right:'・右腕',down:'・腕を下ろす'}[intent['swing'+j]]??'')+({soft:'・柔らかく着地',stumble:'・着地でよろける',softEnd:'・最後だけ柔らかく着地',stumbleEnd:'・最後だけよろける'}[intent['landing'+j]]??'')
   return (speed.find(([k])=>k===intent['rate'+j])?.[1]??'')+
    (power.find(([k])=>k===intent['size'+j])?.[1]??'')+(intent['beats'+j]?intent['beats'+j]+'回':'')+(intent['look'+j]==='left'?'左へ':'')+label.join('＋')
@@ -152,8 +184,9 @@ export function makeRoutine(intent){
  clip.title=routineText(intent)
  clip.idle.routine=rows.map((row,i)=>{
   const j=i+1,start=duration,rate=intent['rate'+j],size=intent['size'+j],beats=Number(intent['beats'+j]??2)
+  const impact=impactHand(intent,rows,i)
   const aerial=aerialTiming(row[0],{rate,size,beats:intent['beats'+j],turns:intent['turns'+j],flip:intent['flip'+j],
-   landing:intent['landing'+j],hand:intent['hand'+j],look:intent['look'+j],hold:intent['hold'+j],spin:intent['spin'+j],signal:intent['signal'+j]})
+   landing:intent['landing'+j],hand:intent['hand'+j],look:intent['look'+j],hold:intent['hold'+j],spin:intent['spin'+j],signal:intent['signal'+j],impact})
   if(aerial){
    duration+=aerial.length
    const step={row,start,...aerial,beats:aerial.air.segments.length}
@@ -163,15 +196,21 @@ export function makeRoutine(intent){
   const {length:custom,peak,delay}=mimeTiming(row[0],rate,beats)??reactionTiming(row,rate,beats)??actingTiming(row,rate,intent['hold'+j])??motionTiming(row,rate,beats)
   const length=custom??((rate==='fast'?2:rate==='slow'?3.6:2.8)+(beats===3?.6:0))
   duration+=length
-  const teacher=mimeMoves.includes(row[0])&&typeof __AIR_TEACHERS__!=='undefined'&&__AIR_TEACHERS__
-  return {row,start,length,beats,peak,delay,...(teacher&&{teacher:true}),meet:intent['meet'+j],role:intent['role'+j],recoil:intent['recoil'+j],
-   landing:intent['landing'+j],swing:intent['swing'+j],adjusted:!!(rate||intent['swing'+j]&&intent['swing'+j]!=='both'||intent['landing'+j]&&intent['landing'+j]!=='normal'),look:intent['look'+j]??'right',hand:intent['hand'+j]??'right',power:size==='strong'?1:size==='soft'?.56:.8}
+  const teacher=(mimeMoves.includes(row[0])||impact)&&typeof __AIR_TEACHERS__!=='undefined'&&__AIR_TEACHERS__
+  const step={row,start,length,beats,peak,delay,...(teacher&&{teacher:true}),meet:intent['meet'+j],role:intent['role'+j],recoil:intent['recoil'+j],
+   landing:intent['landing'+j],swing:intent['swing'+j],adjusted:!!(impact||rate||intent['swing'+j]&&intent['swing'+j]!=='both'||intent['landing'+j]&&intent['landing'+j]!=='normal'),look:intent['look'+j]??'right',hand:intent['hand'+j]??'right',power:size==='strong'?1:size==='soft'?.56:.8}
+  if(impact){
+   step.bump=jumpBump(step,impact)
+   step.peak=step.bump.air.segments[0].hit/length
+  }
+  return step
  })
  const kneeling=s=>['collapse','dogeza'].includes(s.row[0])
  for(let i=1;i<clip.idle.routine.length;i++){
   const a=clip.idle.routine[i-1],b=clip.idle.routine[i]
   if(kneeling(a)&&kneeling(b))a.toKnees=b.fromKnees=true
  }
+ if(rows.some((_,i)=>intent['impact'+(i+1)]==='linked'))duration=connectImpacts(clip.idle.routine,intent)
  clip.idle.duration=Math.round(duration*60)/60
  return clip
 }
@@ -189,6 +228,7 @@ export function sampleRoutine(steps,base,w,info){
  return sampleStep(step,base,w,info,(w.time-step.start)/step.length)
 }
 function sampleStep(step,base,w,info,u,controls){
+ if(step.play)return sampleStep(step.play.original,base,w,info,linkedPhase(step.play,w.time))
  const {row,hand,beats,power}=step,has=k=>row.includes(k)
  const weight=fade(Math.min(u,1-u)/.36)
  const p=weight*power,a=2*Math.PI*(u-.5),beat=a*beats

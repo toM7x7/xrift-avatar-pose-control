@@ -7,7 +7,8 @@ import {reactionMoves} from './reactions.mjs'
 import {mimeMoves} from './mime.mjs'
 const fixed=[...mimeMoves,...aerialMoves,...reactionMoves,'dogeza','lie','collapse','release','approach','bow']
 export function canAnimate(intent){
- return intent?.motion==='routine'&&typeof intent.plan==='string'&&intent.plan.split('-').some(r=>!fixed.includes(r))
+ return intent?.motion==='routine'&&typeof intent.plan==='string'&&intent.plan.split('-').some((r,i)=>
+  !fixed.includes(r)&&!intent['impact'+(i+1)]&&!(r==='shock'&&intent['impact'+i]==='linked'))
 }
 const cues={
  shock:'suddenly recoils in surprise, leaning back and raising both hands',
@@ -30,7 +31,7 @@ const cues={
 }
 export function cueFor(step){
  const {row,hand,look}=step
- if(row.some(k=>fixed.includes(k)))return
+ if(step.play||step.bump||row.some(k=>fixed.includes(k)))return
  const ids=row.includes('scratch')?['scratch']:row
  const words=ids.map(k=>cues[k]).join(' and ')
   .replaceAll('right hand',hand==='left'?'left hand':hand==='both'?'both hands':'right hand')

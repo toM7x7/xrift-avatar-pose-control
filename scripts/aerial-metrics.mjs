@@ -88,7 +88,7 @@ export function motionSamples(frames){
 export function checkAir({frames,traits},intent){
  const {plan}=intent
  const {seam,maxStep,footPeaks,pitch,yaw,minHead,minHands,minFeet}=traits
- const count=plan==='rebound'?Number(intent.beats1??3):1
+ const count=plan==='rebound'?Number(intent.beats1??3):plan==='jump'?Number(intent.beats1??2):1
  assert.equal(footPeaks.length,count,plan+' contact pattern')
  assert.ok(footPeaks.every(m=>m>.06),plan+' did not leave floor')
  assert.ok(seam<1e-6&&maxStep<1400/60+.001,plan+' seam or speed')
@@ -146,7 +146,7 @@ export function checkAir({frames,traits},intent){
 export function checkSignal(frames,key,segment){
  const vertical=new Vector3(0,1,0)
  const at=u=>{
-  const f=frames[Math.round(60*(segment.start+u*segment.duration))]
+  const f=frames[Math.round(60*(segment.start+u*(segment.gestureDuration??segment.duration)))]
   const [head,left,right]=f.xyz.slice(1,4).map(p=>
    p.clone().sub(f.xyz[0]).applyAxisAngle(vertical,-f.yaw/angle))
   const elbowHeight=f.elbows.map(v=>v.y-f.xyz[0].y)

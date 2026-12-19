@@ -1,4 +1,5 @@
 import tracks from './body-wrists.json' with {type:'json'}
+import {impactLayer,releaseGrip} from './bump.mjs'
 import {arm} from './item-motion.mjs'
 import {makeLearned,sampleLearned} from './learned-master.mjs'
 import {lerpFrame} from './clip.mjs'
@@ -116,9 +117,20 @@ export function accent(f,info,step,u){
    f.torso.rot[1]+=7*wobble
    f.head.rot[2]+=6*wobble
   }
+  const hit=step.bump&&impactLayer(step.bump,u*length)
+  const trunk=f.torso.rot,head=f.head.rot
   for(const [s,d] of sides){
    f.feet[s].lift=lift
-   if(!explicit)arm(f,info,s,d,16+(!step.swing||step.swing==='both'||step.swing===s?58+84*p:0)*Math.sin(Math.PI*phase)**4,8,23,0)
+   if(explicit)continue
+   const swing=16+(!step.swing||step.swing==='both'||step.swing===s?58+84*p:0)*Math.sin(Math.PI*phase)**4
+   if(!hit)arm(f,info,s,d,swing,8,23,0)
+   else{
+    const a=hit({trunk,head,hand:[swing,8,23,0]},d)
+    f.torso.rot=a.trunk
+    f.head.rot=a.head
+    arm(f,info,s,d,...a.hand,a.impact.shrug)
+    releaseGrip(f,s,a.impact)
+   }
   }
  }else{
   const stomp=row.includes('stomp'),swing=Math.sin(a)

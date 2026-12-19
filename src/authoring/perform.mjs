@@ -47,6 +47,7 @@ const target={wave:'greet',proud:'pride',scratch:'shy',shock:'notice',sad:'down'
 function evaluate(clip,seed,progress){
  const scenes=[]
  for(const step of clip.idle.routine){
+  if(step.bump||step.play)continue
   const mixed=blendChannels(step,seed)
   if(mixed){
    step.flow=mixed.flow

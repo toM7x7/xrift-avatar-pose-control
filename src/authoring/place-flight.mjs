@@ -16,6 +16,7 @@ export function placeFlight(rig,flight,result,{k,origin,heading,feet,groundY,anc
  const {rise,yaw,pitch}=flight
  const com=new Vector3(...result.com)
  const target=anchor.clone().multiplyScalar(k).applyQuaternion(heading).add(origin)
+ if(flight.align)target.lerp(com,flight.align)
  target.y+=rise*k
  const turn=heading.clone().multiply(eulerYXZ(yaw,pitch,0)).multiply(heading.clone().invert())
  const move=p=>p.sub(com).applyQuaternion(turn).add(target)

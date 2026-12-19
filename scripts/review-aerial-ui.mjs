@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import {mkdirSync,readFileSync} from 'node:fs'
 import {chromium} from 'playwright'
+import {reviewContactUI} from './review-contact-ui.mjs'
 import {reviewMimeUI} from './review-mime-ui.mjs'
 import {preview} from 'vite'
 import {checkClap} from './clap-gallery.mjs'
@@ -97,6 +98,13 @@ try{
     assert.ok(box.y+box.height<=page.viewportSize().height,'first generation control is off-screen')
    }
    await shot('start')
+   if(process.env.MIME_ONLY!=='1'){
+    await reviewContactUI({page,q,press,click,shot,generate,match,consult,hash,download})
+    if(process.env.CONTACT_ONLY==='1'){
+     console.log(width,'contact ok',reads.length,screens)
+     continue
+    }
+   }
    await reviewMimeUI({page,q,press,click,shot,generate,match,consult,hash,download,localAvatar:server&&process.env.AIR_VRM,timeout})
    if(process.env.MIME_ONLY==='1'){
     console.log(width,'mime ok',reads.length,screens)
@@ -183,7 +191,7 @@ try{
    await generate('舞台で深々と一礼',{plan:'curtain',size1:'strong'})
    await consult('浅く',{plan:'curtain',size1:'soft'})
    const stunt='二段ジャンプしたら天井に頭をぶつけた'
-   await generate(stunt,{plan:'boost-shock-bonk'})
+   await generate(stunt,{plan:'boost-shock-bonk',impact1:'linked'})
    assert.equal(await q('takes button').count(),3)
    await q('generation').waitFor({state:'hidden'})
    await q('proposals').scrollIntoViewIfNeeded()
@@ -237,7 +245,11 @@ try{
     await shot(group+'-samples')
     await click(visible.filter({hasText:title}))
    }
-   await examples('ending',12,'自画自賛')
+   await examples('ending',15,'間一髪')
+   await match({plan:'boost',impact1:'avoid'})
+   await examples('ending',15,'着地後に直撃')
+   await match({plan:'boost-shock-bonk',impact1:null})
+   await examples('ending',15,'自画自賛')
    await match({plan:'airkick-clap-proud',meet2:'tips'})
    await examples('air',19,'浮遊しながら回る')
    await match({plan:'levitate',hand1:'left',spin1:'right2'})

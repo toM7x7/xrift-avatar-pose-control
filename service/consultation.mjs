@@ -1,4 +1,6 @@
 import {bodySides} from './side-words.mjs'
+import {changeContact,contactReplies} from './contact-controls.mjs'
+import {routineText} from '../src/authoring/routine.mjs'
 import {changeMime} from './mime-controls.mjs'
 import {changeEnding} from './air-story.mjs'
 import {changeReaction} from './reaction-language.mjs'
@@ -104,6 +106,7 @@ export function consultation(text,current){
 // A reply always describes the take that can actually be played.
 export function explainTake(r){
  if(r?.motion!=='routine')return
+ if(Object.keys(r).some(k=>k.startsWith('impact')))return routineText(r)
  if(r.plan==='brace')return (r.hand1==='left'?'左手':'右手')+'を高く構え、両手で衝撃を受け止めます。'
  if(r.plan==='dodge')return '膝を曲げて身を低くし、'+(r.look1==='left'?'左':'右')+'に頭を逃がします。'
  if(r.plan==='wall')return '見えない壁に両手を当て、'+(r.beats1??2)+'回押し込みます。'
@@ -117,6 +120,8 @@ export function explainTake(r){
 }
 export function suggestions(r){
  if(!r)return []
+ const contacts=contactReplies(r)
+ if(contacts)return contacts
  if(isAerial(r.plan))return airReplies(r)
  const tempo=r.rate1==='slow'?'速く':'ゆっくり'
  if(r.plan==='brace')return ['反対の手で',r.size1==='strong'?'弱く':'強く',tempo]
@@ -139,6 +144,10 @@ export function suggestions(r){
 export function revise(text,current,resolve){
  const s=normalize(text)
  const routine=current?.motion==='routine'
+ if(routine&&text.length<=80){
+  const incident=changeContact(s,current)
+  if(incident)return incident
+ }
  if(routine&&text.length<=80&&current.plan?.split('-').includes('levitate')){
   const clear=clearHoverGesture(s,current)
   if(clear)return clear

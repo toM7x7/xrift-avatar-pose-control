@@ -1,3 +1,4 @@
+import {impactHand} from '../src/authoring/bump-link.mjs'
 import {actions,validateRoutine,routineFields} from '../src/authoring/routine.mjs'
 import {aerialMoves} from '../src/authoring/aerial.mjs'
 import {mimeMoves} from '../src/authoring/mime.mjs'
@@ -24,6 +25,15 @@ export function arrange(intent,indices){
   }
   return source[id].join('.')
  }).join('-')
+ // Reordering the companion reaction should not silently switch a
+ // left-handed tap to the right or leave a disconnected timing control.
+ const rows=next.plan.split('-')
+ for(const [i,id] of indices.entries()){
+  const key='impact'+(i+1)
+  if(next[key]==='linked'&&!['bonk','shock'].includes(rows[i+1])){
+   next[key]=impactHand(intent,source,id)
+  }
+ }
  validateRoutine(next)
  return next
 }

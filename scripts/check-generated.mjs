@@ -2,6 +2,7 @@
 // reports if the motion generator, reviewer, baking or playback has changed.
 import {readFileSync as read,readdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
+import {hasContact} from './contact-check.mjs'
 import {readRequest} from '../service/request.mjs'
 import {hasAerial} from '../service/air-directives.mjs'
 import {hasMime} from '../src/authoring/mime.mjs'
@@ -29,13 +30,18 @@ for(const folder of reports){
  }
 }
 const main=new Set(),all=new Set(),moves=new Set(),missing=[]
-let positives=0,alternatives=0,distinct=0,airNeg=0,reactNeg=0,mimeNeg=0,triples=0,stories=0,storyControls=0
+let positives=0,alternatives=0,distinct=0,airNeg=0,reactNeg=0,mimeNeg=0,contactNeg=0,triples=0,stories=0,storyControls=0
 for(const name of names){
  assert.match(name,/^air-[a-z0-9-]+$/)
  for(const [i,[group,text,want,opts={}]] of JSON.parse(read('scripts/'+name+'.json','utf8')).entries()){
   const id=name+' '+i
   const {intent,takes=[]}=readRequest(text)
   const variants=[...new Map([intent,...takes.map(t=>t.intent)].filter(Boolean).map(r=>[key(r),r])).values()]
+  if(want==='!contact'){
+   contactNeg++
+   for(const r of variants)assert.ok(!hasContact(r),id+' unexpected contact '+r.plan)
+   continue
+  }
   if(want==='!'||want==='!response'||want==='!mime'){
    if(want==='!')airNeg++
    else if(want==='!mime')mimeNeg++
@@ -68,7 +74,7 @@ for(const name of names){
   }
  }
 }
-console.log({positives,alternatives,main:main.size,recipes:all.size,moves:moves.size,distinct,triples,airNeg,reactNeg,mimeNeg,stories,storyControls})
+console.log({positives,alternatives,main:main.size,recipes:all.size,moves:moves.size,distinct,triples,airNeg,reactNeg,mimeNeg,contactNeg,stories,storyControls})
 if(disagreements.length)console.log('Text mismatches',disagreements.length,disagreements)
 if(missing.length)console.log('Unreviewed',missing.length,missing.slice(0,3))
 assert.equal(missing.length,0)

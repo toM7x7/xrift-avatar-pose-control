@@ -2,8 +2,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync as read,writeFileSync as write} from 'node:fs'
 import {AnimationMixer,Vector3,LoopOnce} from 'three'
-import {createVRMAnimationClip} from '@pixiv/three-vrm-animation'
-import {fitBody} from '../service/planted-fit.mjs'
+import {bindVerified} from './rig-clip.mjs'
 import {localRig} from './local-rig.mjs'
 import {makeRoutine} from '../src/authoring/routine.mjs'
 import {bakeVrma} from '../src/authoring/bake-vrma.mjs'
@@ -35,40 +34,12 @@ if(capture)assert.equal(shots.length,takes.length)
 let images=0,delta=0
 for(const [i,intent] of takes.entries()){
  const bytes=all?bakeVrma(makeRoutine(intent)):read(dir+String(i+1).padStart(2,'0')+'.vrma')
- const animation=(await unpack(bytes)).userData.vrmAnimations[0]
- const clip=createVRMAnimationClip(animation,vrm)
- const saved=Uint8Array.from(bytes)
- const original=clip.tracks.map(t=>t.values.slice())
- const fit=fitOn&&fitBody(vrm,null,clip,intent,bytes)
- if(fit){
-  fit.apply(true)
-  const verify=createVRMAnimationClip((await unpack(fit.bytes)).userData.vrmAnimations[0],vrm)
-  assert.equal(verify.tracks.length,clip.tracks.length)
-  for(const [j,t] of verify.tracks.entries()){
-   const expected=clip.tracks[j]
-   assert.equal(t.name,expected.name)
-   assert.deepEqual(t.times,expected.times)
-   assert.equal(t.values.length,expected.values.length)
-   // +0 and -0 represent the same rotation. No tolerance for nonzero differences.
-   assert.ok(t.values.every((v,k)=>v===expected.values[k]),t.name)
-  }
-  assert.ok(Buffer.from(bytes).equals(saved))
- }
+ const {clip,fit,step,restore}=await bindVerified(vrm,unpack,bytes,intent,fitOn)
  if(capture){
   const audit=verifyPhotos(path,i,shots[i],mimeShot(intent),fit?.bytes??bytes)
   images+=audit.images
   delta=Math.max(delta,audit.maxDelta)
  }
- let step=0
- for(const t of clip.tracks){
-  if(!t.name.endsWith('.quaternion'))continue
-  for(let j=4;j<t.values.length;j+=4){
-   const a=t.values
-   const cross=a[j]*a[j-4]+a[j+1]*a[j-3]+a[j+2]*a[j-2]+a[j+3]*a[j-1]
-   step=Math.max(step,Math.acos(Math.min(1,cross))*360/Math.PI)
-  }
- }
- assert.ok(step<=1400/60+.001)
  const mixer=new AnimationMixer(vrm.scene)
  const action=mixer.clipAction(clip).setLoop(LoopOnce,1).play()
  action.clampWhenFinished=true
@@ -104,7 +75,7 @@ for(const [i,intent] of takes.entries()){
  if(fitOn&&row.fit.includes('wall'))assert.ok(row.palm<.5)
  data.push(row)
  mixer.stopAllAction();mixer.uncacheRoot(vrm.scene)
- if(fit){fit.apply(false);clip.tracks.forEach((t,j)=>assert.deepEqual(t.values,original[j]))}
+ restore()
 }
 write('artifacts/air/rig-'+tag+'.json',JSON.stringify(data,null,2)+'\n')
 const wall=data.filter(r=>r.intent.plan==='wall')

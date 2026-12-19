@@ -15,13 +15,14 @@ assert.match(tag??'',/^[a-z0-9_-]+$/i)
 assert.ok(process.env.AIR_VRM,'Point AIR_VRM at a permitted avatar')
 // Reuse the same phase and camera presets across body types. Every
 // reference here has been photographed and audited on the human model.
-const rows=which==='mime'?(await import('./mime-gallery.mjs')).mimeShots():which==='links'?(await import('./link-gallery.mjs')).linkShots():which==='finish'?(await import('./finish-gallery.mjs')).finishShots():which==='rig'?[
+const rows=which==='contact'?(await import('./contact-gallery.mjs')).contactShots():
+ ['duck','bump'].includes(which)?(await import('./bump-gallery.mjs')).bumpShots(which==='duck'):which==='mime'?(await import('./mime-gallery.mjs')).mimeShots():which==='links'?(await import('./link-gallery.mjs')).linkShots():which==='finish'?(await import('./finish-gallery.mjs')).finishShots():which==='rig'?[
   ...[...referenceTakes,hoverTakes[1],kickTakes[0]].map(airShots),
   ...clapTakes.filter(r=>r.beats1==='2').map(clapShots)
  ]:which==='endings'?endingTakes.map(r=>endShots(r.intent)):
  ['reactions','clap'].includes(which)?JSON.parse(readFileSync('artifacts/air/'+which+'.json','utf8')):
  ({standard:referenceTakes,edges:edgeTakes,kick:kickTakes,hover:hoverTakes,signal:signalTakes})[which]?.map(airShots)
-assert.ok(rows?.length,'Choose standard, edges, kick, hover, signal, endings, finish, links, mime, reactions, clap or rig')
+assert.ok(rows?.length,'Choose standard, edges, kick, hover, signal, endings, finish, links, mime, duck, bump, contact, reactions, clap or rig')
 const out=resolve('artifacts/director-photos',tag)
 mkdirSync(out,{recursive:true})
 // Teacher builds are local and must never overwrite the website or Pages.
@@ -78,7 +79,7 @@ try{
   assert.deepEqual(errors,[])
   await q('generation').waitFor({state:'hidden'})
   assert.ok(await q('reset').isVisible())
-  if(which==='mime'&&await q('body-fit').isVisible()){
+  if(['contact','bump','mime'].includes(which)&&await q('body-fit').isVisible()){
    const on=process.argv.includes('--fit')
    await q('fit-flip').setChecked(on)
    assert.equal(await q('fit-badge').isVisible(),on)

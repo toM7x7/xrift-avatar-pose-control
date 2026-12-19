@@ -1,4 +1,5 @@
 import model from './air-ending-model.json' with {type:'json'}
+import {timing,patHand} from './contact-director.mjs'
 import {likelyEvents} from './scene-links.mjs'
 import {separateFinish} from './story-finishes.mjs'
 import {endingFeatures} from './ending-features.mjs'
@@ -116,7 +117,7 @@ export function finishStory(text,setupFor){
     !explicit.test(reversed[1])&&!other.test(reversed[1])&&!skip.test(reversed[1])){
   const top=classify(reversed[1])
   const start=top&&setupFor(reversed[2])
-  const draft=start&&playEnding(start,top.key)
+  const draft=start&&playEnding(start,top.key,null,{when:timing(text)})
   if(draft)return draft
  }
  for(const [prefix,after,onLanding,finish] of consequences(text)){
@@ -127,7 +128,7 @@ export function finishStory(text,setupFor){
   if(!top)continue
   const start=setupFor(prefix)
   if(!start)continue
-  const draft=playEnding(start,top.key,finish)
+  const draft=playEnding(start,top.key,finish,{when:timing(text),hand:patHand(after)})
   // A second comma can be inside the consequence. Once we have a
   // complete reading, do not invent a new beat from the first half.
   if(draft)return draft
@@ -157,7 +158,7 @@ export function finishStory(text,setupFor){
   if(!result||result.score<.45)continue
   const start=setupFor(prefix)
   if(!start)continue
-  const draft=playEnding(start,result.key,fixed?.id)
+  const draft=playEnding(start,result.key,fixed?.id,{when:timing(text),hand:patHand(tail)})
   if(draft)return draft
  }
 }
@@ -183,6 +184,7 @@ function endingSetup(current){
  }
  const setup={motion:'routine',plan:rows.slice(0,n).join('-')}
  for(const [key,value] of Object.entries(current))if(Number(key.at(-1))<=n)setup[key]=value
+ if(setup['impact'+n]==='linked')delete setup['impact'+n]
  return setup
 }
 export function changeEnding(text,current){
@@ -206,7 +208,7 @@ export function changeEnding(text,current){
  if(!event||explicit.test(event)||skip.test(s)||/拍手(?:する|し[てた])|禁止|しない|やめ|教えて|調べて|翻訳/.test(s))return
  const outcome=classify(event)
  if(!outcome)return
- const result=playEnding(setup,outcome.key,fixed?.id)
+ const result=playEnding(setup,outcome.key,fixed?.id,{when:timing(text),hand:patHand(s)})
  if(result)return {...result,editing:true}
 }
 

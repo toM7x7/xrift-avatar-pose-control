@@ -1,4 +1,5 @@
 import {bodySides,sidedGreeting} from './side-words.mjs'
+import {directContact} from './contact-director.mjs'
 import {directMime} from './mime-director.mjs'
 import {directAir} from './air-director.mjs'
 import {directScene} from './stage-director.mjs'
@@ -99,6 +100,8 @@ export function readRequest(text,current,learner){
 }
 function planPerformance(value,scene,current,learner,enabled){
  if(enabled){
+  const contact=directContact(scene,part=>directAir(part,{setupOnly:true}))
+  if(contact)return contact
   const physical=directMime(scene)
   if(physical)return physical
   const aerial=directAir(scene)

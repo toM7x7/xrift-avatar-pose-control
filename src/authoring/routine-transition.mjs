@@ -3,7 +3,7 @@ import {arm} from './item-motion.mjs'
 // Standing gestures with stationary feet. Unlisted actions retain their
 // authored contact, beat, release and landing schedules.
 const standing=new Set(['wave','cheer','open','reach','scratch','nod','tilt','turn','proud','sad','shock','sway','bow'])
-const eligible=step=>step.row.every(k=>standing.has(k))
+const eligible=step=>!step.play&&step.row.every(k=>standing.has(k))
 
 // Opt in on a compiled routine, never on an unvalidated intent or URL.
 // No overlap across the loop seam. Start, peak and end times stay fixed.

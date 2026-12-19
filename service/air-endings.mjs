@@ -1,4 +1,5 @@
-import {fixedPaths,fixedEnding} from './story-finishes.mjs'
+import {fixedPaths,fixedEnding,separateFinish} from './story-finishes.mjs'
+import {overheadMoves} from '../src/authoring/bump.mjs'
 import {actions,routineText,validateRoutine} from '../src/authoring/routine.mjs'
 
 // Endings are reactions of the avatar. An audience applauding does not
@@ -29,15 +30,17 @@ const short={
  spent:['lie','collapse','sad'],shy:['scratch','turn','tilt'],win:['cheer','proud','dance'],self:['clap','proud','nod']
 }
 export function isEndingPlan(remaining,tail){
+ if(['bonk-collapse','tilt-proud','shock-sad'].includes(tail))return true
  if(remaining===1)return Object.values(short).some(ids=>ids.includes(tail))
  return fixedEnding(tail)||Object.values(endings).some(set=>set.some(([,plan])=>plan===tail))
 }
-export function playEnding(setup,key,finish){
+const contactHands=[endings.bump[0],['頭に手をやって膝をつく','bonk-collapse'],endings.bump[2]]
+export function playEnding(setup,key,finish,contact){
  const offset=validateRoutine(setup).length
  if(offset===6)return
  if(finish&&offset===5)return
  const choices=finish?fixedPaths(key,finish).map(path=>[path.split('-').map(id=>actions[id]).join(' → '),path])
-  :offset===5?short[key].map(id=>[id.split('.').map(x=>actions[x]).join('＋'),id]):endings[key]
+  :offset===5?short[key].map(id=>[id.split('.').map(x=>actions[x]).join('＋'),id]):key==='bump'&&contact?.hand?contactHands:endings[key]
  const takes=[]
  for(const [label,plan] of choices){
   const moves=plan.split('-')
@@ -46,11 +49,40 @@ export function playEnding(setup,key,finish){
   moves.forEach((id,i)=>{
    for(const [field,v] of Object.entries(style[id]??{}))intent[field+(offset+i+1)]=v
   })
+  if(key==='bump'){
+   const last=setup.plan.split('-').at(-1)
+   if(contact?.when==='strike'&&(last==='jump'||overheadMoves.includes(last))){
+    intent['impact'+offset]=['shock','bonk'].includes(moves[0])?'linked':contact.hand??'right'
+   }
+   if(contact?.hand&&moves.includes('bonk'))intent['hand'+(offset+moves.indexOf('bonk')+1)]=contact.hand
+  }
   validateRoutine(intent)
   const title=routineText(intent)
   takes.push({label,intent,title,note:title})
  }
  if(takes.length<2)return
+ const {intent,note}=takes[0]
+ return {intent,note,source:'suggestion',directed:true,takes,selected:0}
+}
+
+// A near miss need not be a pratfall. Keep the first take as short
+// as requested. Other takes have different reactions to the same miss.
+export function playMiss(setup,text){
+ const base={...setup,impact1:'avoid'}
+ const cue=text.replace(/(?:ドヤっ?と|ドヤ顔で|堂々と|得意げに|誇らしげに|りりしく|きちんと|すかさず|大急ぎで|おずおずと|照れながら|すぐに|そのあと|あとに)(?=胸を|お[辞じ]|一礼|深く|頭を|しょんぼり|会釈)/g,'')
+ const explicit=separateFinish(cue)?.id??
+  (/(?:ガッツポーズ|万歳|バンザイ)(?:し[てた]|する|を決め[るたて])?[!。]?$/.test(text)?'cheer':undefined)
+ const last=explicit&&explicit!=='bonk'?explicit:undefined
+ const paths=last?[[actions[last],last],['驚いてから'+actions[last],'shock-'+last],
+  ['不思議そうに'+actions[last],'tilt-'+last]]:
+  [['そのまま着地',''],['見返して胸を張る','tilt-proud'],['びくっとして気が抜ける','shock-sad']]
+ const takes=paths.map(([label,path])=>{
+  const intent={...base}
+  if(path)intent.plan+='-'+path
+  if(path.startsWith('shock-'))intent.rate2='fast'
+  const note=routineText(intent)
+  return {label,intent,note,title:note}
+ })
  const {intent,note}=takes[0]
  return {intent,note,source:'suggestion',directed:true,takes,selected:0}
 }

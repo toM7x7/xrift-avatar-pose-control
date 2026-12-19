@@ -33,12 +33,12 @@ export function makeExercise({motion,pace,intensity,side}){
   idle:{base:'base',duration,fps:60,repeatFirstFrame:true,exercise:{motion,power,peak:peaks[motion],...(side&&{side})}}}
 }
 
-export function arm(frame,info,side,d,angle,plane,flex,roll,inward=1.5,open=0,up=0){
+export function arm(frame,info,side,d,angle,plane,flex,roll,inward=1.5,open=0,up=0,shrug=0){
  const limb=info.limbs[side],scale=.95/info.hipHeight
  const chest=eulerYXZ(...frame.torso.rot),pelvis=eulerYXZ(...frame.pelvis.rot)
  const axis=new Vector3(...frame.pelvis.offset)
  axis.y+=.95
- const lift=unit((angle-50)/100)*16
+ const lift=unit((angle-50)/100)*16+shrug
  frame.clavicles[side]=[0,lift]
  const shoulder=limb.shoulderLocal.clone().multiplyScalar(scale)
  const socket=limb.clavicleRest?.local.clone().multiplyScalar(scale)??shoulder.clone()

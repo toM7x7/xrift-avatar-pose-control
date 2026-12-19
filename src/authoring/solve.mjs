@@ -85,11 +85,16 @@ function authoredPose(rig,pose,options={}){
  // solving all limbs of the requested frame. Keep host inputs unchanged.
  const headMode=options.headMode??pose.head?.mode??'host'
  const flight=pose.flight&&!upperOnly&&weight===1&&headMode==='body'&&!preserveHands?pose.flight:null
- const anchor=flight&&launchCentre(flight.launch,k,()=>{
-  const result=authoredPose(rig,flight.launch,{origin:[0,0,0],headMode:'body'})
-  for(const [bone,h] of host){bone.position.copy(h.p);bone.quaternion.copy(h.q)}
-  return result.com
- })
+ let anchor
+ if(flight){
+  const centre=key=>launchCentre(key,k,()=>{
+   const result=authoredPose(rig,key,{origin:[0,0,0],headMode:'body'})
+   for(const [bone,h] of host){bone.position.copy(h.p);bone.quaternion.copy(h.q)}
+   return result.com
+  })
+  anchor=centre(flight.launch)
+  if(flight.arrival)anchor=anchor.clone().lerp(centre(flight.arrival),flight.toward)
+ }
 
  // Reset translations of posed bones to the bind layout (host may have moved them).
  for(const bone of posed)if(bone!==b.hips&&rig.restWorld.has(bone.parent))bone.position.copy(rig.restLocal.get(bone).position)
