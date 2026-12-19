@@ -108,7 +108,7 @@ test('mood edits add only compatible layers and respect existing controls',()=>{
 test('failed changes neither apply a partial patch nor offer an implicit replacement',()=>{
  for(const [text,plan] of [
   ['4場面目だけゆっくり'],['０場面目を削除'],['最初と最後をもっと大きく'],['飛び跳ねないで'],
-  ['ゆっくり5回にして'],['もっとゆっくり1.5秒にして'],['最後に拍手を追加'],['最後にジャンプしてから土下座を追加'],
+  ['ゆっくり5回にして'],['もっとゆっくり1.5秒にして'],['最後に片手だけで拍手を追加'],['最後にジャンプしてから土下座を追加'],
   ['真ん中を削除','wave-bow'],['手振りを外して','wave-wave'],['最後の動きを削除','wave'],
   ['最後に会釈を追加','wave-shock-sad'],['最後にジャンプを追加','jump-wave-bow-jump-dogeza-tilt'],
   ['最初を削除','jump-wave-bow-nod-tilt'],['最後を削除して','wave']

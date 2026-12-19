@@ -1,8 +1,20 @@
 // Strip the original lab-only teachers from both the editor and its baking worker.
 // Only the attribution is public. Model weights are for offline preparation.
-import {copyFileSync} from 'node:fs'
+import {copyFileSync,readFileSync} from 'node:fs'
+import {packTracks} from '../scripts/pack-tracks.mjs'
 import {join} from 'node:path'
-export default {publicDir:false,plugins:[{
+// Vite tree-shakes the classifier and spline tables independently. Pack
+// only the numeric splines used by the browser worker. Keep the lab, source
+// artifacts, and the classifier weights on the main thread untouched.
+const compactMasters=()=>({
+ name:'motion-note-tracks',enforce:'pre',apply:'build',
+ load(id){
+  if(!id.endsWith('/src/authoring/masters-v1.json'))return
+  const model=JSON.parse(readFileSync(id,'utf8'))
+  return JSON.stringify({...model,tracks:packTracks(model.tracks)})
+ }
+})
+export default {publicDir:false,worker:{plugins:()=>[compactMasters()]},plugins:[{
  name:'motion-note-notices',
  writeBundle({dir}){copyFileSync(new URL('./public/ai-notices.txt',import.meta.url),join(dir,'ai-notices.txt'))},
  configureServer(server){

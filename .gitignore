@@ -14,3 +14,4 @@ local-assets/
 .playwright-cli/
 /output/playwright/
 /service/public/sprong/
+__pycache__/

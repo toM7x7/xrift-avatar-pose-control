@@ -1,0 +1,132 @@
+import model from './air-ending-model.json' with {type:'json'}
+import {endingFeatures} from './ending-features.mjs'
+import {cueRanker} from './packed-scorer.mjs'
+import {isEndingPlan,playEnding} from './air-endings.mjs'
+import {isAerial,namedAerial} from './air-directives.mjs'
+import {selfClap} from './reaction-language.mjs'
+import {routineText,validateRoutine} from '../src/authoring/routine.mjs'
+
+// This head reads only the consequence. It is deliberately blind to the
+// named stunt, so switching front/back cannot change the acting direction.
+export const rankOutcome=cueRanker(model,endingFeatures)
+
+// A concrete action after the jump is not an invitation to improvise.
+// Protect the actor's own directions, negations and the landing control.
+const explicit=/(?:カーテンコール|最敬礼|照れ隠し|大喜び|へたり込|腰を抜か|膝をつ|膝から崩|頭を押さえ|深く礼|手を?[振ふ][るっり]|バイバイ|頭を[か掻]|会釈|お[辞じ][儀ぎ]|一礼|土下座|万歳|バンザイ|ばんざい|寝転|寝そべ|横にな|うなず|首を|顔を[背そ]|胸を張|ドヤ|得意[げ気]|誇らし|決め顔|キメ顔|踊|ダンス|地団駄|[腕手]を[上広]|うなだれ|落ち込|屈伸|波動|[崩くず]れ落ち|ジャンプ|しゃが|キック|飛び蹴り|拳を|力こぶ|のけぞ|驚[いく]|しょんぼり|自分で拍手(?!したくな|を?送りたくな))/
+const other=/^.{0,8}(?:友達|友人|先輩|相手|彼女?|隣の人|仲間|先生|親友)(?:は|が)/
+const response=/(?:[拍喝歓声称褒]|手を[た叩]|喜|盛り上が|見て|視線|見つ|夢中|無視|沸|目が合|ほめ|ウケ|受け|帰|寝て|よそ見|スルー)/
+const skip=/(?:^(?:だんだん|徐々に|次第に|少しずつ|最後は)?(?:勢い|弾み|跳ね|高さ|速さ|速度|振幅|回転|スピード)(?:を|は|が|も)(?:落と|[小低弱遅]く|小さく|無く|なく|減|弱[まめ])|ないで|ないよう|なかったことに|しない|せず|避け|禁止|せずに|ません|こけず|ずに|[な無]しで|しなく|ならない|怖くない|(?:頭|足|脚)(?:が|は)(?:下|上)(?:向き|だ|になる|に)?$|[がは]ないよう|(?:柔らか|やわらか|ふんわり|静か|そっと|慎重|ソフト).{0,4}(?:着地|降り)|(?:着地|降り).{0,5}(?:柔らか|やわらか|静か|ふんわり|慎重))/
+const passage=/(?:のせいで|のおかげで|をやり切った|をやりきった|を見た(?=仲間|友[達人だ]|観客|人)|に反応した(?=友[達人だ]|観客|仲間)|→|⇒|と(?:思|おも)ったら|(?:した|た)?つもりが|(?:した|た)?はずが|てみたら|してたら|したら|したっけ|たら|(?<=ん)だら|(?:決めて|キメて|決まって|成功して|終えて|(?:を|で)やって(?=自分|周り|みんな|仲間|客)|[ぎき]て(?=自分|我ながら|周り|皆|みんな|僕|俺|わたし|客|歓声|声援|拍手))|(?<=ジャンプ|キック|蹴り|跳躍|宙返り|[前後ク]宙|浮遊|バウンド|回転|スピン|周|ターン)に(?=みんな|仲間|先輩|友[達人]|会場|歓声|拍手|保護者|先生|大歓声|観客|観衆|客|ファン|周囲|周り|子供|みなさん|全員|皆)|(?:披露|実演|披露して|演じて|挑戦)(?:する|した|みる|みた)と(?!き|ころ)|(?:している|してる|していく)と|(?<=ジャンプ|スピン|回転|浮遊|ホバリング|滞空|披露目?|実演|競技|演技|飛行)中に|(?<=練習を)続けて|(?:した|た|った)(?:ところ|瞬間|途端|直後)に?|着地(?:の直後|したら|したとき|後|で)|(?:した|た|だ|の)(?:後(?!ろ|方|頭|転|宙)|あと|直後)(?:で|に)?|(?:から|た|した|な)?のに|けれども?|けど|(?<!い|な|る)ところが|しかし|[ただ]が(?=[^、。])|続いて|そのあと|その後|最後[はに]|[て]たのを|してから|てから|からの|[、。,]+|(?<=ジャンプ|キック|飛び蹴り|跳び蹴り|宙返り|後ろ宙|[前後ク]宙|ホバリング|浮遊|バウンド|回転|スピン|周|ターン|跳び|飛び)(?:して(?!い|た|る|みたけど|みたら)|した(?:っけ|けど|が)?|し(?!ながら|つつ|て|た|ちゃ|そう|よう|ま|ず|ない|たい)|が|で|から|をして))/g
+export function consequences(s){
+ const inputs=[]
+ for(const m of s.matchAll(passage)){
+  const prefix=s.slice(0,m.index).replace(/(?:からの|の|し|[、。,])+$/,'')
+  const after=s.slice(m.index+m[0].length).replace(/^(?:その後|そのまま|しかし|なのに|ところが|最後[はに]|(?:オチ|おち|結末)[はにが]|[、。,])+/,'')
+  // In "AでBのはずがC" the expectation B and the actual
+  // outcome C disagree. Give the classifier only what happened.
+  if(/(?:思ったら|はずが|つもりが|のに|ところが|けれど|けど|しかし|実際は).{2}/.test(after))continue
+  if(/(?:ぷかぷか|ふわふわ|ふんわり|漂[いうっ]|浮かんで|ふわり|浮いてる|(?:水|風|空気|流れ|波|気流|上昇気流)(?:に|を|で)(?:運ば|揺ら|押さ|巻か|乗[るっり]|受け|まかせ|任せ))/.test(after)&&!/(?:ふら|フラ|眩|酔|目|病|転ん|衝突|めまい)/.test(after))continue
+  if(selfClap(after)&&!(/^(?:盛大な|大きな)(?:拍手|手拍子)$/.test(after)&&/たら|のに|決め|ところ|瞬間/.test(m[0])))continue
+  // A decaying impact sound describes the movement itself. It is not
+  // a second character's mishap or a failure *after* the jump.
+  if(/(?:ぽ[むんよ]|ポ[ムンヨ]|ボ[ヨン]|ぼ[んよ]|ぴょん|ピョン)[っッー、,。.ぁ-んァ-ン]{0,4}(?:ぽ[むんよ]|ポ[ムンヨ]|ぼ[んよ]|ボ[ヨン]|ぴょん|ピョン)/.test(after)&&!/(?:失敗|つまず|こけ|転ん|倒れ|崩れ|滑っ)/.test(after))continue
+  // Independent punctuation may be emphasis, a verb suffix, or one
+  // more bounce. None supplies a consequence on its own.
+  if(/^(?:みた|みて|みよう|みたい|みたよ|みせる|見せる|見せよう|ほしい|みせて|下さい|ください|くれる|します|して|したい|[ぽぼポボ][ょよョヨー]?[んン][っッ]?|ぴょん|ピョン)$/.test(after))continue
+  // 空間が「できた」 describes clearance, not successful performance.
+  if(/(?:隙間|すきま|空間|距離|間隔|すき間)(?:が|を)(?:開[くい]|あ[いく]|でき|出来|空[いく]|広が|作)/.test(after)&&!/(?:すぎ|怖|落ち|失敗|焦|倒|つまず)/.test(after))continue
+  if(prefix.length<2||after.length<2||explicit.test(after)||skip.test(after))continue
+  if(/(?:[一二三123](?:周|回転)|スピン|反転|くるり|[0-9]+[度°])/.test(after))continue
+  if(namedAerial(after)||other.test(after)&&!response.test(after))continue
+  inputs.push([prefix,after,m[0].startsWith('着地')])
+ }
+ return inputs
+}
+function classify(text,onLanding=false){
+ // "Stumbled" alone can be a wobble. At touchdown a loss of footing
+ // means an impact, unless the performer recovered or was only cautious.
+ const touchdown=onLanding||/(?:着地|接地|着陸|着氷|降り[たて際る]|降り立[っつち])/.test(text)
+ const slip=/(?:足|脚|あし|くつ|靴|つま先|かかと)(?:元|の裏)?[がをは]?(?:もつれ|縺れ|(?:滑|すべ)(?:ら[せし]|っ)|とられ|取られ|絡[まん]|引っ?[か掛]け)|踏み外し|つまず[いきく]|躓[いきく]/.test(text)
+ const recovered=/(?:転ば[ずな]|倒れ[ずな]|こけ[ずな]|滑ら[ずな]|もつれ[なず]|[踏ふ]み(?:とど|留)ま|踏ん[張ば]|耐え|持ち直|立て直|こらえ|回避|セーフ)/.test(text)
+ if(recovered&&slip)return
+ const stumble=touchdown&&slip&&!/(?:目|視界|めまい|ふら|フラ|酔|まわ[りっる]|回[りっる])/.test(text)
+ // Metaphors of ranking in a competition refer to winning. A literal
+ // apex of a jump or a mountain is not a podium.
+ const situation=/(?:大会|試合|競技|競争|決勝|コンテスト|ランキング|レース)/.test(text)&&
+  /頂点(?:に立|を[取と])|てっぺんを|栄冠|制覇|表彰台の(?:一番|てっぺん)|頂上を/.test(text)?
+  text+' 大会で優勝':text
+ // An explicit impact / alarm after an ambiguous build-up is the
+ // event the audience must see. Expand the consequence, not the setup.
+ const landed=stumble||/(?:尻もち|しりもち|尻餅|すっ転|転倒して|転びました)/.test(situation)&&!/(?:転ばず|つかず|つかない|回避)/.test(situation)
+ const alarm=/(?:ギョッ|ぎょっ|ギクリ|ぎくり|ゾクッ|背筋).*/.test(situation)&&/(?:眼下|高さ|高い|高すぎ|崖|真下|下を見)/.test(situation)
+ // Supply the missing predicate in a short noun phrase only when the
+ // audience is explicitly the source. Never rewrite a negative response.
+ const heard=situation.replace(/^((?:お客(?:さん|様)?|観客(?:席)?|客席|会場|客|ファン|みんな|仲間|周り|友だち|友達|友人|先輩|後輩|先生|家族|同僚|子ども|子供)(?:たち)?から)の?((?:大きな|大|盛大な)?(?:拍手|歓声|喝采|手拍子|声援))$/,'$1$2が起こった')
+ const ranked=rankOutcome(landed?situation+' 転んだ':alarm?situation+' 怖くて足がすくむ':heard)
+ const other=ranked.find(r=>r.key==='ground').score
+ const top=ranked.find(r=>r.key!=='ground')
+ // A named speaker resolves a high-quality but borderline reading.
+ // This cannot make the performer clap or turn an absence into praise.
+ const crowd=top.key==='acclaim'&&top.score>=.45&&
+  /(?:拍手(?:の嵐|喝采|が起き|が湧|の渦|の雨)|(?:客|仲間|観衆|みんな|会場|友達|友だち|友人|周り|彼女?|子供|子ども|先輩|観覧|見物|チーム|全員|ファン|スタンド).{0,15}(?:拍手|手拍子|歓声|喝采|ブラボー|手を[た叩]|パチパチ|ぱちぱち|応援|アンコール))/.test(text)
+ if(top.score<.19||other-(model.margin??0)*top.score>model.threshold+(crowd?.18:0))return
+ return top
+}
+export function finishStory(text,setupFor){
+ const tested=new Set()
+ for(const [prefix,after,onLanding] of consequences(text)){
+  // Bound ambiguous long input, including repeated punctuation.
+  if(tested.has(after)||tested.size>=6)continue
+  tested.add(after)
+  const top=classify(after,onLanding)
+  if(!top)continue
+  const start=setupFor(prefix)
+  if(!start)continue
+  const draft=playEnding(start,top.key)
+  // A second comma can be inside the consequence. Once we have a
+  // complete reading, do not invent a new beat from the first half.
+  if(draft)return draft
+ }
+}
+
+// A change of story does not rebuild the action from the original prompt.
+// Retain every explicit control, including edits made with the sliders.
+function endingSetup(current){
+ if(current?.motion!=='routine')return
+ const rows=validateRoutine(current).map(r=>r.join('.'))
+ const n=rows.findLastIndex(id=>isAerial(id)||id==='jump')+1
+ if(!n||n===6)return
+ const tail=rows.slice(n).join('-')
+ if(tail&&tail!=='clap'&&!isEndingPlan(6-n,tail))return
+ const setup={motion:'routine',plan:rows.slice(0,n).join('-')}
+ for(const [key,value] of Object.entries(current))if(Number(key.at(-1))<=n)setup[key]=value
+ return setup
+}
+export function changeEnding(text,current){
+ const request=text.match(/^(?:.{1,15}(?:を|は)(?:そのまま(?:で)?|変えずに)[、,]?)?(?:オチ|おち|結末|着地後|降りた後|着地した後)(?:[はをに]|だけ|[、,])*(.+)$/)
+ if(!request)return
+ const setup=endingSetup(current)
+ if(!setup)return
+ const s=request[1].replace(/(?:という(?:演技|感じ)|になった感じ|にして|みたいに|に変えて|に変更|にする|に)$/,'')
+ // An explicit edit like "オチを自分で三回拍手にして" should not
+ // add a flourish or discard the kick side and landing choices.
+ const hands=selfClap(s)
+ if(hands){
+  const scene=validateRoutine(setup).length+1
+  const intent={...setup,plan:setup.plan+'-clap'}
+  for(const [name,value] of Object.entries(hands))if(name.endsWith('1'))intent[name.slice(0,-1)+scene]=value
+  validateRoutine(intent)
+  return {editing:true,intent,note:routineText(intent)}
+ }
+ if(!s||explicit.test(s)||skip.test(s)||/拍手(?:する|し[てた])|禁止|しない|やめ|教えて|調べて|翻訳/.test(s))return
+ const outcome=classify(s)
+ if(!outcome)return
+ const result=playEnding(setup,outcome.key)
+ if(result)return {...result,editing:true}
+}
+
+export function endingReply(current){
+ const setup=endingSetup(current)
+ if(!setup)return
+ return current.plan.endsWith('-wave-curtain')?'オチは誰も見ていなかった':'オチは拍手喝采'
+}

@@ -4,6 +4,10 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {VRMLoaderPlugin,VRMUtils} from '@pixiv/three-vrm'
 import {VRMAnimationLoaderPlugin,createVRMAnimationClip,VRMLookAtQuaternionProxy} from '@pixiv/three-vrm-animation'
 import {robot} from './robot.mjs'
+import {aerialMoves} from '../src/authoring/aerial.mjs'
+import {springPreview} from './aerial-springs.mjs'
+import {fitFlips,flipProfile} from './flip-fit.mjs'
+import {aerialBounds,aerialView,framingProfile} from './aerial-view.mjs'
 
 export function preview($){
  const el=$('canvas'),renderer=new T.WebGLRenderer({antialias:true,alpha:true})
@@ -36,16 +40,54 @@ export function preview($){
  const loader=new GLTFLoader(manager).register(p=>new VRMLoaderPlugin(p)).register(p=>new VRMAnimationLoaderPlugin(p))
  const standard=robot()
  let actor=standard,height=1.77,angle=0,mixer,animation,action,t=0,playing=true,loop=true
+ let aerial=false,bounds,spinning=false,springMode
+ let profile,tail,source,fit
+ const useFit=()=>!!fit&&$('fit-flip').checked
+ function syncFit(){
+  const on=useFit()
+  fit?.apply(on)
+  $('body-fit').hidden=!fit
+  $('fit-info').textContent=on?
+   '保存するVRMAも、この体型の高さに合わせます。他の体型には標準版をお使いください。':
+   '標準版を再生・保存します。この体型では回転中に頭が床を通り抜ける場合があります。'
+  $('fit-badge').hidden=!on
+ }
+ function frameTake(){
+  bounds=aerial?aerialBounds(actor,action,mixer,height,profile,tail):undefined
+  if(bounds&&$('views').querySelector('[aria-pressed="true"]'))view(angle)
+ }
+ $('fit-flip').onchange=()=>{
+  if(!fit||!action)return
+  syncFit()
+  action.time=t
+  mixer.update(0)
+  actor.update(0)
+  actor.springBoneManager?.reset()
+  frameTake()
+ }
+ function syncSprings(){
+  const available=!!springMode&&spinning
+  $('spring-mode').hidden=!available
+  springMode?.(available&&$('steady').checked)
+ }
+ $('steady').onchange=syncSprings
  let peakTime=0,raised=false,recline=false,atPeak=false,motion,largeHead=false
  scene.add(actor.scene)
  function view(a){
   angle=a
   for(const b of $('views').children)b.setAttribute('aria-pressed',Number(b.dataset.angle)===a)
   const kneel=['dogeza','A61','A62','A63'].includes(motion)
-  const r=a*Math.PI/180,d=height*(el.clientHeight<430?2.95:2.68)*Math.max(1,.91/camera.aspect)*(kneel?.85:raised?1.13:1)
-  const y=height*(kneel?.32:recline?.43:raised?.555:.49),z=recline?-height*.33:kneel?height*.075:0
+  // Keep the action between the VRM picker and the view presets. Their
+  // pixels aren't in the canvas photograph but they do cover the live pose.
+  const bar=$('choose').parentElement,views=$('views')
+  const margin=Math.max(bar.offsetTop+bar.offsetHeight,el.clientHeight-views.offsetTop)+5
+  const safe=1-2*margin/Math.max(1,el.clientHeight)
+  const r=a*Math.PI/180,fit=bounds&&aerialView(bounds,r,camera,safe)
+  const framing=Math.max(el.clientHeight<430?2.95:2.68,1.92/Math.max(.34,safe))
+  const d=fit?.distance??height*framing*Math.max(1,.91/camera.aspect)*(kneel?.85:raised?1.13:1)
+  const y=fit?.y??height*(kneel?.32:recline?.43:raised?.555:.49),z=fit?0:recline?-height*.33:kneel?height*.075:0
   controls.target.set(0,y,z)
-  camera.position.set(d*Math.sin(r),y+(recline?.26:kneel?.16:.12)*d,z+d*Math.cos(r))
+  camera.position.set(d*Math.sin(r),y+(fit?.12:recline?.26:kneel?.16:.12)*d,z+d*Math.cos(r))
   controls.update()
  }
  controls.addEventListener('start',()=>{for(const b of $('views').children)b.setAttribute('aria-pressed',false)})
@@ -70,10 +112,11 @@ export function preview($){
  function seek(time){
   pause(true);t=time
   action.time=t;mixer.update(0);actor.update(0)
+  if(aerial)actor.springBoneManager?.reset()
   $('seek').value=t;$('current').textContent=t.toFixed(2)
  }
  $('seek').oninput=()=>{atPeak=false;if(action)seek(Number($('seek').value))}
- function bind(next,anim){
+ function bind(next,anim,input=source){
   const clip=createVRMAnimationClip(anim,next)
   if(!clip.tracks.length||!(clip.duration>0))throw Error('再生できる動きがありません')
   if(mixer){mixer.stopAllAction();mixer.uncacheRoot(actor.scene)}
@@ -81,6 +124,7 @@ export function preview($){
    scene.remove(actor.scene)
    if(actor!==standard)VRMUtils.deepDispose(actor.scene)
    actor=next;scene.add(actor.scene)
+   springMode=springPreview(actor)
    // Toon shaders can add the rim to the whole face. Keep the extra light
    // for the standard robot only, and match the lab's softer VRM lighting.
    const robotLight=actor===standard
@@ -94,12 +138,19 @@ export function preview($){
    // toward the clearance a kneeling bow may need.
    const head=actor.humanoid.getNormalizedBoneNode('head')
    largeHead=!robotLight&&!!head&&head.getWorldPosition(new T.Vector3()).y/height<.75
+   profile=robotLight?undefined:flipProfile(actor,height)
+   tail=robotLight?0:framingProfile(actor,height)
    view(angle)
   }
   animation=anim
+  source=input
+  fit=fitFlips(actor,profile,clip,input.intent,input.bytes)
+  syncFit()
   mixer=new T.AnimationMixer(actor.scene)
   action=mixer.clipAction(clip).play()
   action.paused=true
+  syncSprings()
+  frameTake()
   $('seek').max=clip.duration
   $('end').textContent=clip.duration.toFixed(2)+' s'
  }
@@ -138,14 +189,16 @@ export function preview($){
   }catch{$('local').textContent='VRMを開けませんでした。単体の .vrm ファイルを選んでください。'}
   finally{$('file').disabled=$('choose').disabled=$('reset').disabled=false}
  }
- $('reset').onclick=()=>{bind(standard,animation);$('avatar').textContent='標準モデル';$('reset').hidden=true;$('local').textContent='標準モデルに戻しました。'}
+ $('reset').onclick=()=>{bind(standard,animation);$('avatar').textContent='標準モデル';$('reset').hidden=true;$('local').textContent='ドラッグで回転 ・ ピンチやホイールで拡大'}
  $('choose').disabled=true
  async function load({bytes,intent,peak}){
   const g=await loader.parseAsync(bytes.buffer,'')
   const anim=g.userData.vrmAnimations?.[0]
   if(!anim)throw Error('VRMAを読み戻せませんでした')
   const compare=atPeak&&motion===intent.motion
-  bind(actor,anim);t=0;peakTime=peak;motion=intent.motion
+  aerial=intent.motion==='routine'&&intent.plan.split('-').some(id=>aerialMoves.includes(id))
+  spinning=aerial&&(/\b(?:flip|airspin)\b/.test(intent.plan)||Object.keys(intent).some(k=>/^spin[1-6]$/.test(k)))
+  bind(actor,anim,{bytes,intent});t=0;peakTime=peak;motion=intent.motion
   if(compare)seek(peakTime)
   else pause(false)
   recline=intent.plan?.includes('lie')
@@ -165,5 +218,8 @@ export function preview($){
   ctx.drawImage(renderer.domElement,0,0)
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('PNG')),'image/png'))
  }
- return {load,seek,peak:()=>{atPeak=true;seek(peakTime)},photo,get largeHead(){return largeHead}}
+ // The file selector, edit queue and scene may change independently.
+ // Only ever export an adjustment made for this exact generation.
+ const fitted=bytes=>useFit()&&fit.source===bytes?fit.bytes:undefined
+ return {load,seek,fitted,peak:()=>{atPeak=true;seek(peakTime)},photo,get largeHead(){return largeHead}}
 }

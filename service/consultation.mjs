@@ -1,3 +1,6 @@
+import {changeEnding} from './air-story.mjs'
+import {changeReaction} from './reaction-language.mjs'
+import {airOptions,airReplies,isAerial} from './air-directives.mjs'
 import {editScenes} from './edit-scenes.mjs'
 import model from './consult.json' with {type:'json'}
 import {classifyPhrase} from './character-model.mjs'
@@ -9,7 +12,7 @@ const jump=/ジャンプ|飛び跳ね|跳び[は跳あ上]|跳ね[るて]|跳躍
 const hands=/手を?[ふ振]|バイバイ|挨拶|やっほ|手振り/
 const walking=/走[りるっ]|駆け|歩[きくい]|足踏み|来[たるて]|やってき|近[づ付]|寄って|小走り|向かって|かけよ|かけ寄|ながらきた/
 const blast=/波動[拳け]|はどうけん|ハドウケン|気功波|衝撃波|波動を|両手から|ビーム|エネルギー|(?<!空)気を|魔法|光線|チャージ|溜め|ためて/
-const forbidden=/禁止|やめて|[す振]るな|せず|らず|ないで|しない|しなく|なしで|不要|翻訳|教えて|画像|調べて|説明|検索|映画|漫画|計算|逆立ち|宙返り|回転|片脚|片足|ロボット|瞬間移動|地団駄|寝転|土下座|踊|しゃが|屈伸|拍手|バク転/
+const forbidden=/禁止|やめて|[す振]るな|せず|らず|ないで|しない|しなく|なしで|不要|翻訳|教えて|画像|調べて|説明|検索|映画|漫画|計算|逆立ち|宙返り|回転|片脚|片足|ロボット|瞬間移動|地団駄|寝転|土下座|踊|しゃが|屈伸|拍手|バク転|キック|蹴り|蹴って/
 const actor=/迎える|出迎|待つ側|待っている|振り返す|振り返して|返事を|受ける/
 const soft=/かわいい|可愛い|軽く|低[めくい]|小さ|控えめ|ちょこん|抑えて|弱く|高すぎ|少しだけ/
 const strong=/強く|高[くいめ]|大き|全力|思い[切っ]|思いきり|勢いよく|豪快|力強|盛大|派手|元気いっぱい/
@@ -52,7 +55,8 @@ function setOptions(s,plan,label,prior){
 }
 
 export function consultation(text,current){
- const s=normalize(text)
+ // Count repetitions in 回 or 度. Leave angles and 二段ジャンプ alone.
+ const s=normalize(text).replace(/(^|[^\d.一二三四五六七八九十])([一二三四五六七八九十1-9])度(?!目|回|[°半])/g,'$1$2回')
  if(!s||text.length>80||blocksMotion(text)||forbidden.test(s)||s.startsWith('合成'))return
  const label=classifyPhrase(model,s)
  const prior=current?.motion==='routine'&&['jump','release','approach'].includes(current.plan)?current:null
@@ -62,7 +66,7 @@ export function consultation(text,current){
  // Combined sequences stay in the existing multi-scene parser.
  const recoil=prior?.plan==='release'&&/反動|のけぞ|吹っ飛|ふっと/.test(s)
  if((segment.test(s)&&!recoil)||leap&&(/手を振|バンザイ|万歳|腕を広げ|手を広げ|お辞儀|おじぎ|うなず|首を|振りながら|両手を上げ|揺れ|揺ら|崩れ|ダンス|走|歩|腕を前|手を前|飛び降/.test(s)||release))return
- if(leap&&/して(?:左|右|両)|てから|したら|して[ぁ-ん一-龥ァ-ン]+/.test(s.replace(/して(?:ほしい|みたい|欲しい|ください|くれる|着地|みて|もらいたい|下さい)/g,'')))return
+ if(leap&&/して(?:左|右|両)|てから|したら|して[ぁ-ん一-龥ァ-ン]+/.test(s.replace(/して(?:ほしい|みたい|欲しい|ください|くれる|着地|みて|もらいたい|下さい|ね$)/g,'')))return
  let plan=greeting?'approach':release?'release':leap?'jump':null
  const edit=/そのまま|変え|だけ|もっと|もう少し|同じ|今の|さっき/.test(s)
  if(prior&&!plan){
@@ -107,6 +111,12 @@ export function explainTake(r){
 }
 export function suggestions(r){
  if(!r)return []
+ if(isAerial(r.plan))return airReplies(r)
+ const tempo=r.rate1==='slow'?'速く':'ゆっくり'
+ if(r.plan==='stagger')return ['反対から',r.size1==='strong'?'小さく':'もっと大きく',tempo]
+ if(r.plan==='bonk')return ['反対の手で',r.size1==='soft'?'深く':'浅く',tempo]
+ if(r.plan==='clap')return [r.beats1==='3'?'2回に':'3回に',r.size1==='strong'?'小さく':'大きく',tempo]
+ if(r.plan==='curtain')return [r.size1==='strong'?'浅く':'深く',tempo]
  if(r.plan==='jump')return [r.size1==='strong'?'低めに':'もっと高く',r.beats1==='1'?'そのまま2回':'一回だけ','着地を柔らかく']
  if(r.plan==='release')return [r.hold1==='long'?'溜めを短く':'溜めを長く','反対側から',r.recoil1==='big'?'反動なし':'反動でのけぞる']
  if(r.plan==='approach')return [r.role1==='reply'?'近づく側に':'迎える側に','反対の手で','もっと親しげに']
@@ -120,14 +130,24 @@ export function suggestions(r){
 export function revise(text,current,resolve){
  const s=normalize(text)
  const routine=current?.motion==='routine'
+ if(routine&&text.length<=80&&!blocksMotion(text)&&!/キャンセル|取り消|やめ|ないで|禁止|しない|変えない|不要/.test(s)){
+  const ending=changeEnding(s,current)
+  if(ending)return ending
+ }
  const invalid={error:'変更は反映していません。場面と変えたい動きを1つ指定してください。',choices:[]}
- if(!s||text.length>80||blocksMotion(text)||/取り消|キャンセル|不要|やめ|しな[いく]|変えない|禁止|せず|らず|ないで|なしで|翻訳|教えて|画像|調べて|説明|検索|映画|漫画|計算|逆立ち|宙返り|回転|片脚|片足|瞬間移動|拍手|バク転/.test(s))return routine?invalid:undefined
+ if(!s||text.length>80||blocksMotion(text)||/取り消|キャンセル|不要|やめ|しな[いく]|変えない|禁止|せず|らず|ないで|なしで|翻訳|教えて|画像|調べて|説明|検索|映画|漫画|計算|逆立ち|片脚|片足|瞬間移動|バク転/.test(s))return routine?invalid:undefined
  if(!routine)return /([1-6一二三四五六])場面目|冒頭|最初|最後/.test(s)?undefined:adjustControls(s,current)
  try{return editScenes(s,current,consultation,adjustControls,resolve)}
  catch{return invalid}
 }
 
 function adjustControls(part,current){
+ const reaction=changeReaction(part,current)
+ if(reaction)return reaction
+ if(isAerial(current.plan)){
+  const change=airOptions(current.plan,part,current)
+  if(change.error||change.changed)return change
+ }
  if(forbidden.test(part)||/お辞儀|会釈|バンザイ|伸び|手を振って|挨拶して|ストレッチ|かめは|連弾/.test(part))return
  const fields=adjustmentFields(current)
  const patch={}

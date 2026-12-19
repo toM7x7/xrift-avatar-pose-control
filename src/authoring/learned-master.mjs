@@ -9,6 +9,7 @@ import {danceStep,makeDance,extraDance} from './master-dance.mjs'
 import {makeGreeting} from './master-greeting.mjs'
 import {makeExercise} from './item-motion.mjs'
 import {learnedNames} from './dynamic-intent.mjs'
+import {trackChannels} from './track-channels.mjs'
 import model from './masters-v1.json' with {type:'json'}
 
 export function makeLearned({motion,pace}){
@@ -30,7 +31,9 @@ export function makeLearned({motion,pace}){
  return clip
 }
 export function predictMaster(id,u){
- const {count,channels}=model.tracks[id]
+ const track=model.tracks[id]
+ const {count}=track
+ const channels=trackChannels(track)
  const v=u*count,k=Math.floor(v),s=v-k
  const w=[(1-s)**3,4-6*s*s+3*s**3,1+3*s+3*s*s-3*s**3,s**3]
  return channels.map(c=>Array.isArray(c)?

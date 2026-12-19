@@ -8,6 +8,7 @@
 // go on) and poses only the spine, clavicles, arms and fingers over them.
 import {Quaternion,Vector3} from 'three'
 import {settle,skinUpdate,solving,worldQuaternionOf} from '../world.mjs'
+import {launchCentre,placeFlight} from './place-flight.mjs'
 import {authoringRig} from './rig.mjs'
 import {solveArm,minClearance} from './arm.mjs'
 import {poseFingers} from './hand.mjs'
@@ -80,6 +81,16 @@ function authoredPose(rig,pose,options={}){
  const body=(v,out=new Vector3())=>out.copy(v).multiplyScalar(k).applyQuaternion(heading).add(origin)
  const bodyDir=v=>v.clone().applyQuaternion(heading)
 
+ // Aerial IK uses a co-moving frame. Measure the launch key once, before
+ // solving all limbs of the requested frame. Keep host inputs unchanged.
+ const headMode=options.headMode??pose.head?.mode??'host'
+ const flight=pose.flight&&!upperOnly&&weight===1&&headMode==='body'&&!preserveHands?pose.flight:null
+ const anchor=flight&&launchCentre(flight.launch,k,()=>{
+  const result=authoredPose(rig,flight.launch,{origin:[0,0,0],headMode:'body'})
+  for(const [bone,h] of host){bone.position.copy(h.p);bone.quaternion.copy(h.q)}
+  return result.com
+ })
+
  // Reset translations of posed bones to the bind layout (host may have moved them).
  for(const bone of posed)if(bone!==b.hips&&rig.restWorld.has(bone.parent))bone.position.copy(rig.restLocal.get(bone).position)
 
@@ -106,7 +117,6 @@ function authoredPose(rig,pose,options={}){
  }
 
  // 4. Head: keep the host's look (desktop camera / VR headset) or an authored gaze.
- const headMode=options.headMode??pose.head?.mode??'host'
  let headWorld
  if(headMode==='host')headWorld=hostHead.q.clone()
  else headWorld=anatomicalToWorld(rig,b.head,heading,rot(pose.head?.rot))
@@ -173,10 +183,26 @@ function authoredPose(rig,pose,options={}){
  for(const [side,sign] of upperOnly?[]:SIDES){
   const f=feet[side],leg=info.legs[side],thigh=b[side+'UpperLeg'],shin=b[side+'LowerLeg'],foot=b[side+'Foot']
   const hip=point(thigh),L1=leg.thighLength*scale,L2=leg.shinLength*scale
+  const swing=pose.flight&&pose.feet?.[side]?.swing
+  const weight=swing?clamp(swing[0],0,1):0
+  if(weight){
+   // In flight there is no planted pivot. Express the target relative
+   // to the hip with the actual femur and shin lengths of this rig.
+   const [,pitch,flex,instep]=swing
+   const lower=pitch-flex
+   const target=hip.clone().addScaledVector(UP,-L1*Math.cos(pitch)-L2*Math.cos(lower))
+    .addScaledVector(f.forward,L1*Math.sin(pitch)+L2*Math.sin(lower))
+   f.ankle.lerp(target,weight)
+   f.heel+=(instep*DEG-lower-f.heel)*weight
+   f.lift=Math.max(0,f.ankle.y-groundY-info.ankleHeight*scale)
+  }
   const dir=f.ankle.clone().sub(hip),dist=dir.length(),dc=clamp(dist,Math.abs(L1-L2)+1e-4,(L1+L2)*(1-1e-4));dir.normalize()
   const along=(L1*L1+dc*dc-L2*L2)/(2*dc),h=Math.sqrt(Math.max(0,L1*L1-along*along))
   // Knee tracks the toes (plus a little outward), never caves inward.
   const hint=f.forward.clone().applyAxisAngle(UP,sign*kneeOut*DEG)
+  // When the leg passes horizontal, projecting a horizontal pole
+  // forward would reverse the bend. Follow the sagittal plane instead.
+  if(weight)hint.lerp(new Vector3().crossVectors(dir,f.lateral).normalize(),weight)
   const o=hint.addScaledVector(dir,-hint.dot(dir));if(o.lengthSq()<1e-10)o.copy(bodyDir(new Vector3(0,0,1)));o.normalize()
   const knee=hip.clone().addScaledVector(dir,along).addScaledVector(o,h),ankle=hip.clone().addScaledVector(dir,dc)
   const thighFrame=frameYZ(knee.clone().sub(hip),o)
@@ -184,12 +210,14 @@ function authoredPose(rig,pose,options={}){
   setWorldRotation(thigh,frameToWorld(rig,thigh,thighFrame,leg.thighRest))
   setWorldRotation(shin,frameToWorld(rig,shin,frameYZ(shinDir,new Vector3().crossVectors(hinge,shinDir)),leg.shinRest))
   setWorldRotation(foot,anatomicalToWorld(rig,foot,f.yawQ,new Quaternion().setFromAxisAngle(new Vector3(1,0,0),f.heel)))
-  if(info.toes[side])setWorldRotation(info.toes[side],anatomicalToWorld(rig,info.toes[side],f.yawQ,new Quaternion()))
+  if(info.toes[side])setWorldRotation(info.toes[side],anatomicalToWorld(rig,info.toes[side],f.yawQ,weight?new Quaternion().setFromAxisAngle(new Vector3(1,0,0),weight*f.heel):new Quaternion()))
   // Ankle angles: shin "up" vector seen in the foot frame.
   const shinUp=knee.clone().sub(ankle).normalize(),footQ=f.yawQ.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(1,0,0),f.heel))
   const fy=new Vector3(0,1,0).applyQuaternion(footQ),fz=new Vector3(0,0,1).applyQuaternion(footQ),fx=new Vector3(1,0,0).applyQuaternion(footQ)
   const kneeFlex=Math.PI-Math.acos(clamp(hip.clone().sub(knee).normalize().dot(ankle.clone().sub(knee).normalize()),-1,1))
-  const valgus=signedAngle(f.forward.clone().setY(0),o.clone().setY(0),UP)*-sign
+  // Above the hip compare the plane of flexion with the foot yaw.
+  const plane=weight?new Vector3().crossVectors(UP,new Vector3().crossVectors(dir,o)):o
+  const valgus=signedAngle(f.forward.clone().setY(0),plane.clone().setY(0),UP)*-sign
   legMetrics[side]={kneeFlexDeg:kneeFlex/DEG,ankleDorsiflexionDeg:Math.atan2(shinUp.dot(fz),shinUp.dot(fy))/DEG,ankleLateralLeanDeg:Math.atan2(shinUp.dot(fx)*sign,shinUp.dot(fy))/DEG,kneeInwardDeg:valgus/DEG,footReachErrorMm:point(foot).distanceTo(f.ankle)*1000,heelLiftDeg:f.heel/DEG,liftMm:f.lift*1000}
  }
 
@@ -251,8 +279,9 @@ function authoredPose(rig,pose,options={}){
   for(const bone of posed){const h=host.get(bone);bone.quaternion.copy(h.q.clone().slerp(bone.quaternion,weight));bone.position.copy(h.p.clone().lerp(bone.position,weight))}
   ;settle(upperOnly?info.torso[0]??b.hips:b.hips,true,true)
  }
- skinUpdate(rig.skeleton)
  const metrics=measureAuthoredPose(rig,info,{scale,k,heading,origin,groundY,feet,colliders:options.colliders===false?[]:buildColliders(rig,info,scale),armMetrics,legMetrics,fingerMetrics,handTargets,hostHead,headMode,pelvisDropM,weight})
+ if(flight)placeFlight(rig,flight,metrics,{k,origin,heading,feet,groundY,anchor})
+ skinUpdate(rig.skeleton)
  metrics.pairShiftMm=pairShiftMm
  return metrics
 }

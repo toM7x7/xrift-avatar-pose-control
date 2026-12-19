@@ -1,3 +1,5 @@
+import {reactionNames,reactionMoves,reactionTiming,sampleReaction} from './reactions.mjs'
+import {aerialMoves,aerialNames,aerialTiming,sampleAerial} from './aerial.mjs'
 import {transitionFrame} from './routine-transition.mjs'
 export {connectScenes} from './routine-transition.mjs'
 import {followTrack,armTrack} from './sprong-flow.mjs'
@@ -7,15 +9,16 @@ import {predictMaster} from './learned-master.mjs'
 import {makeExercise,arm} from './item-motion.mjs'
 
 export const actions={
+ ...aerialNames,...reactionNames,
  approach:'足踏みしながら手を振る',release:'溜めて両手を前に出す',stomp:'地団駄',jump:'飛び跳ねる',collapse:'崩れ落ちる',lie:'寝転がる',dogeza:'土下座',wild:'激しいダンス',
  wave:'手を振る',cheer:'バンザイ',open:'腕を広げる',reach:'手を前に出す',scratch:'頭をかく',
  bow:'お辞儀',nod:'うなずく',tilt:'首をかしげる',turn:'そっぽを向く',proud:'胸を張る',sad:'うなだれる',shock:'のけぞる',dip:'屈伸',sway:'左右に揺れる',dance:'踊る'
 }
-const groups=[['wave','cheer','open','reach','scratch'],['bow','nod','tilt','turn','proud','sad','shock'],['dip','sway','dance',...activeMoves],[...floorMoves,'release','approach']]
+const groups=[['wave','cheer','open','reach','scratch'],['bow','nod','tilt','turn','proud','sad','shock'],['dip','sway','dance',...activeMoves],[...floorMoves,...aerialMoves,...reactionMoves,'release','approach']]
 export function stages(plan){
  if(typeof plan!=='string'||plan.length>80)throw Error('動作の組み合わせを確認してください')
  const rows=plan.split('-').map(x=>x.split('.'))
- const limit=rows.flat().some(x=>floorMoves.includes(x)||activeMoves.includes(x))?6:3
+ const limit=rows.flat().some(x=>floorMoves.includes(x)||activeMoves.includes(x)||aerialMoves.includes(x))?6:3
  if(rows.length>limit)throw Error('通常は3場面、全身動作を含む場合は6場面まで組み合わせられます')
  for(const row of rows){
   const slots=row.map(k=>groups.findIndex(g=>g.includes(k)))
@@ -26,12 +29,38 @@ export function stages(plan){
 }
 const speed=[['slow','ゆっくり'],[null,'標準'],['fast','速く']]
 const power=[['soft','小さく'],[null,'標準'],['strong','大きく']]
+const hoverSpin=[['left2','左2周'],['left1','左1周'],[null,'なし'],['right1','右1周'],['right2','右2周']]
 const hands=[['right','右手'],['left','左手'],['both','両手']]
 export function routineFields({plan}){
  if(plan===undefined)return []
  return stages(plan).flatMap((row,i)=>{
   const field=(name,label,values,defaultValue=null)=>({key:name+(i+1),label,options:values.map(([value,label])=>({value,label})),defaultValue})
   const fields=[field('rate','速さ',speed),field('size',row.includes('jump')?'高さ':row.includes('lie')?'腕の開き':row.includes('collapse')?'脱力':row.includes('dogeza')?'頭下げ':'大きさ',row.includes('dogeza')?[['soft','ゆっくり'],[null,'標準'],['strong','速く']]:power)]
+  if(reactionMoves.includes(row[0])){
+   const id=row[0]
+   fields[1].label={stagger:'よろける幅',bonk:'かがむ深さ',curtain:'お辞儀の深さ',clap:'手の開き幅'}[id]
+   if(id==='clap')fields.push(
+    field('beats','拍手の回数',[['1','1回'],['2','2回'],['3','3回']],'2'),
+    field('meet','手の合わせ方',[['palm','手のひら'],['tips','指先（長袖向け）']],'palm'))
+   if(id==='stagger')fields.push(field('look','最初に傾く側',[['right','右'],['left','左']],'right'))
+   if(id==='bonk')fields.push(field('hand','頭に当てる手',hands.slice(0,2),'right'))
+   return fields
+  }
+  if(aerialMoves.includes(row[0])){
+   const id=row[0]
+   if(['airspin','flip','tuck','airkick'].includes(id))fields[0].label='踏み切りの速さ'
+   fields[1]=field('size','高さ',[['soft','低く'],[null,'標準'],['strong','高く']])
+   if(id==='airspin')fields.push(field('look','回転方向',[['right','右回り'],['left','左回り']],'right'),
+    field('turns','空中の回転数',[['1','1回転'],['2','2回転']],'1'))
+   if(id==='flip')fields.push(field('flip','宙返りの向き',[['front','前へ'],['back','後ろへ']],'front'))
+   if(id==='airkick')fields.push(field('hand','蹴る足',[['right','右足'],['left','左足']],'right'))
+   if(id==='boost')fields.push(field('hand','突き上げる手',hands.slice(0,2),'right'))
+   if(id==='levitate')fields.push(field('hand','浮かす膝',[['right','右膝'],['left','左膝']],'right'),
+    field('hold','浮かぶ時間',[['short','短く'],[null,'標準'],['long','長く']]),field('spin','浮遊中の回転',hoverSpin))
+   if(id==='rebound')fields.push(field('beats','跳ねる回数',[['2','2回'],['3','3回']],'3'))
+   if(id!=='levitate')fields.push(field('landing','着地',[['normal','標準'],['soft','柔らかく']],'normal'))
+   return fields
+  }
   if(row.includes('release')){
    fields[1].label='勢い'
    fields.push(field('hold','溜め',[['short','短く'],[null,'標準'],['long','長く']]),
@@ -65,6 +94,30 @@ export function routineText(intent){
  return validateRoutine(intent).map((row,i)=>{
   const j=i+1,hand=hands.find(([k])=>k===intent['hand'+j])?.[1]??''
   const label=row.map(k=>k==='scratch'&&hand?hand+'で頭をかく':hand&&['wave','reach'].includes(k)?hand+actions[k].slice(1):actions[k])
+  if(aerialMoves.includes(row[0])){
+   const id=row[0]
+   if(id==='airspin')label[0]='空中で'+(intent['look'+j]==='left'?'左':'右')+'に'+(intent['turns'+j]??1)+'回転'
+   if(id==='flip')label[0]=intent['flip'+j]==='back'?'後方宙返り':'前方宙返り'
+   if(id==='levitate')label[0]=(hand?hand[0]+'膝を上げて':'')+
+    ({short:'短く',long:'長く'}[intent['hold'+j]]??'')+'浮遊'+
+    (intent['spin'+j]?'・'+hoverSpin.find(([v])=>v===intent['spin'+j])[1]:'')
+   if(id==='airkick')label[0]=(hand?.[0]??'右')+'足で空中キック'
+   if(id==='boost'&&hand)label[0]=hand+'を上げて二段ジャンプ'
+   if(id==='rebound')label[0]=(intent['beats'+j]??'3')+'回弾む'
+   const pace={slow:'ゆっくり',fast:'速く'}[intent['rate'+j]]
+   const jump=['tuck','airspin','airkick','flip'].includes(id)
+   const details=[{soft:'低め',strong:'高め'}[intent['size'+j]],
+    pace&&jump?'踏み切りは'+pace:pace,intent['landing'+j]==='soft'?'柔らかく着地':''].filter(Boolean)
+   return label[0]+(details.length?'（'+details.join('・')+'）':'')
+  }
+  if(reactionMoves.includes(row[0])){
+   const id=row[0],size=intent['size'+j],look=intent['look'+j]
+   const pace=speed.find(([k])=>k===intent['rate'+j])?.[1]??''
+   if(id==='clap')return pace+({tips:'指先で',palm:'手のひらで'}[intent['meet'+j]]??'')+(size==='strong'?'大きく':size==='soft'?'小さく':'')+(intent['beats'+j]??'2')+'回拍手する'
+   if(id==='curtain')return pace+(size==='strong'?'深く':size==='soft'?'軽く':'')+'一礼する'
+   const which=id==='stagger'&&look?(look==='left'?'左':'右')+'から':hand?hand+'で':''
+   return pace+which+(power.find(([k])=>k===size)?.[1]??'')+label[0]
+  }
   if(row[0]==='approach')label[0]=(intent['role'+j]==='reply'?'迎えて':'足踏みしながら')+(hand||'右手')+'を振る'
   if(row[0]==='release')label[0]=(hand||'右手').slice(0,1)+'で'+({long:'長く',short:'短く'}[intent['hold'+j]]??'')+label[0]+(intent['recoil'+j]==='big'?'・反動でのけぞる':'')
   if(row[0]==='jump')label[0]+=({left:'・左腕',right:'・右腕',down:'・腕を下ろす'}[intent['swing'+j]]??'')+({soft:'・柔らかく着地',stumble:'・着地でよろける',softEnd:'・最後だけ柔らかく着地',stumbleEnd:'・最後だけよろける'}[intent['landing'+j]]??'')
@@ -82,10 +135,16 @@ export function makeRoutine(intent){
  clip.title=routineText(intent)
  clip.idle.routine=rows.map((row,i)=>{
   const j=i+1,start=duration,rate=intent['rate'+j],size=intent['size'+j],beats=Number(intent['beats'+j]??2)
-  const {length:custom,peak,delay}=actingTiming(row,rate,intent['hold'+j])??motionTiming(row,rate,beats)
+  const aerial=aerialTiming(row[0],{rate,size,beats:intent['beats'+j],turns:intent['turns'+j],flip:intent['flip'+j],
+   landing:intent['landing'+j],hand:intent['hand'+j],look:intent['look'+j],hold:intent['hold'+j],spin:intent['spin'+j]})
+  if(aerial){
+   duration+=aerial.length
+   return {row,start,...aerial,beats:aerial.air.segments.length}
+  }
+  const {length:custom,peak,delay}=reactionTiming(row,rate,beats)??actingTiming(row,rate,intent['hold'+j])??motionTiming(row,rate,beats)
   const length=custom??((rate==='fast'?2:rate==='slow'?3.6:2.8)+(beats===3?.6:0))
   duration+=length
-  return {row,start,length,beats,peak,delay,role:intent['role'+j],recoil:intent['recoil'+j],
+  return {row,start,length,beats,peak,delay,meet:intent['meet'+j],role:intent['role'+j],recoil:intent['recoil'+j],
    landing:intent['landing'+j],swing:intent['swing'+j],adjusted:!!(rate||intent['swing'+j]&&intent['swing'+j]!=='both'||intent['landing'+j]&&intent['landing'+j]!=='normal'),look:intent['look'+j]??'right',hand:intent['hand'+j]??'right',power:size==='strong'?1:size==='soft'?.56:.8}
  })
  const kneeling=s=>['collapse','dogeza'].includes(s.row[0])
@@ -114,6 +173,8 @@ function sampleStep(step,base,w,info,u,controls){
  const weight=fade(Math.min(u,1-u)/.36)
  const p=weight*power,a=2*Math.PI*(u-.5),beat=a*beats
  const frame=structuredClone(base)
+ if(reactionMoves.includes(row[0]))return {...sampleReaction(frame,info,step,u),weight:1,phase:'idle',layers:w}
+ if(step.air)return {...sampleAerial(frame,info,step,u*step.length),weight:1,phase:row[0],layers:w}
  const shift=has('sway')||has('dance')?p*Math.cos(beat):0
  const dip=has('dip')||has('dance')?power*Math.sin(Math.PI*u*beats)**2*fade(Math.min(u,1-u)/.12):0
  const bow=has('bow')?p:0

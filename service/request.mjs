@@ -1,3 +1,4 @@
+import {directAir} from './air-director.mjs'
 import {directScene} from './stage-director.mjs'
 import {physicalGesture} from './physical-gesture.mjs'
 import {imagine} from './imagination.mjs'
@@ -44,21 +45,30 @@ export function prioritize(intent,text,suggested=false){
 // A movement mentioned as the subject of a question or file operation
 // is not an instruction to perform it. Keep quoted dialogue in scenes intact.
 function isInformationRequest(value){
- const text=value.replace(/[「『][^」』]*[」』]/g,'引用')
- return /(?:語|文|英訳|日本語)に(?:直|訳)|訳して|何の(?:略|こと)|略称|何という意味|(?:とは|って何)[?。]*$|例文|類義語|同義語|保存.*ボタン|読み込み.*(?:なぜ|どうして)|どうやって|どこにある|なぜ[?。]*$/.test(text)||/(?:どんな|どういう)(?:意味|違い)|(?:違い|意味|理由)(?:が|を)?知りたい|どう(?:すれ|作れ|書け|やれ)ば(?:いい|良い|よい)/.test(text)||
+ // A hypothetical performance can itself be a question. Preserve
+ // explicit help, factual and language questions handled below.
+ const text=value.replace(/[「『[^」』]*[」』]/g,'引用').replace(
+  /((?:役|気分|つもり|中身|なりき|自分|私|僕|俺|ぼく|わたし).{0,22}(?:だったら|なら|としたら|になったら))どうやって(?=.{1,16}かな[?。]*$)/,'$1')
+ return /(?:という|って)?(?:言葉|動き|単語)の解説|(?:箇条書き|図解|翻訳|説明文|記事(?:を|に)して)|(?:は|と|って)?どう違(?:い|う|って)|(?:って|は|が)どう(?:いう(?:仕組み|構造)|なって|なっ(?:た|てい))|(?:選び|使い|調べ|作り|読み|書き|遊び|使い)方(?:を|について)?(?:説明|解説|教え|知り|調べ)|(?:語|文|英訳|日本語)に(?:直|訳)|訳して|何の(?:略|こと)|略称|何という意味|(?:とは|って何)[?。]*$|例文|類義語|同義語|保存.*ボタン|読み込み.*(?:なぜ|どうして)|どうやって|どこにある|なぜ[?。]*$/.test(text)||/(?:どんな|どういう)(?:意味|違い)|(?:違い|意味|理由)(?:が|を)?知りたい|どう(?:すれ|作れ|書け|やれ)ば(?:いい|良い|よい)/.test(text)||
   /(?:どう|なんて|何と|なんと)(?:読[むみ]|発音|書[くき])/.test(text)||/(?:仕方|やり方|方法|手順|意味|由来|読み方|読み仮名|読みがな|発音|表記|英語|和訳|使い方|コツ)(?:を|が|は|って|について)?(?:[^。!?]{0,14}(?:教えて|知りたい|解説|説明|調べ|書[いく]|表示)|[?。!]*$)/.test(text)||
   /(?:ファイル(?:名)?|拡張子|リンク|URL|データ|コード|歌詞|曲名|料金|価格|日時|日程|公開日|発売日|人数|件数|回数)(?:を|の|は|って|が|について).{0,16}(?:教えて|知りたい|調べ|一覧|保存|表示|出力|変更|確認|数え|いくら|いつ|何|どこ|どれ|[?]$)/i.test(text)||
   /(?:人|回数|個数|数)を数えて[。!]*$|(?:に|へ)(?:訳して|翻訳して)[。!]*$/.test(text)
 }
 
+// Preserve canonical names in an imported link, including pace.
+const titles=new Set([...Object.values(learnedNames),...Object.values(dynamicNames),...Object.values(socialNames)])
 export function readRequest(text,current,learner){
  const value=text.normalize('NFKC').trim()
- if(/逆立ち|倒立|宙返り|バク転/.test(value))
-  return {error:'回転や逆さになる動作にはまだ対応していません。'}
+ if(/逆立ち|倒立|バク転/.test(value))
+  return {error:'手を床について身体を支える技にはまだ対応していません。'}
  if(/^(?:VRMA|モーション)(?:を)?(?:作って|ください)$/i.test(value))
   return {error:'どんな様子にしますか？　「照れ隠し」「得意げ」など気分を一言足してみてください。',choices:[]}
  if(isInformationRequest(value)||/(?:壁紙|設定|背景色|パスワード)(?:を|の).*(?:変更|変え|設定|忘れ|リセット)/.test(value)||/翻訳|(?:意味|訳|読み方|読み仮名|方法)を.*教えて|英語訳|何ですか|レシピ|天気予報|を検索|を調べて|(?:写真|画像|動画)を(?:作|保存|撮)/.test(value))
   return {error:'動きを作る画面です。表したい気持ちや場面を入力してください。',choices:[]}
+ if(value.length<=80&&learner?.lookup(value)!=='reject'&&!titles.has(value.replace(/^(?:ゆっくり|速く)/,''))){
+  const aerial=directAir(value)
+  if(aerial)return aerial
+ }
  const result=readLiteral(text,current,learner)
  const draft=imagine(value,result,learner)??result
  return directScene(value,draft,learner)??draft

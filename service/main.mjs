@@ -1,6 +1,11 @@
 import {eligible,localProvider,consultModels} from './local-votes.mjs'
 import {progressPanel} from './progress-panel.mjs'
 import {resolveBeat} from './imagination.mjs'
+import {endingReply} from './air-story.mjs'
+import {reactionNames} from '../src/authoring/reactions.mjs'
+import {airExamples,endingExamples} from './air-examples.mjs'
+import {aerialNames} from '../src/authoring/aerial.mjs'
+import {hasAerial} from './air-directives.mjs'
 import {explainTake,suggestions,revise} from './consultation.mjs'
 import {criticBrief} from './critic-brief.mjs'
 import labels from '../src/authoring/learned-labels.json' with {type:'json'}
@@ -36,6 +41,14 @@ const previous=[]
 let generated=null,draft=null,busy=false,show,dirty=true
 let composing=false,submitted=null,queued=null
 
+function firstView(title,detail='',waiting=false){
+ const card=$('startup')
+ if(!card)return
+ card.classList.toggle('stopped',!waiting)
+ card.classList.toggle('preparing',waiting)
+ $('start-title').textContent=title
+ $('start-info').textContent=detail
+}
 function status(text,error=false){
  $('status').classList.toggle('error',error)
  $('status').textContent=text
@@ -104,7 +117,12 @@ function controls(){
  $('compare-cut').disabled=busy||dirty
  $('save').disabled=busy||dirty||!generated
  $('photo').disabled=$('peak').disabled=!show||$('save').disabled
- for(const b of $('samples').children)b.setAttribute('aria-pressed',b.dataset.motion===draft?.intent?.motion)
+ const selectedExample=examples.has(prompt.value)
+ for(const b of $('samples').children){
+  const active=b.dataset.example?b.dataset.example===prompt.value&&draft?.intent?.motion==='routine':
+   b.dataset.motion===draft?.intent?.motion&&!selectedExample
+  b.setAttribute('aria-pressed',active)
+ }
  $('body-editor').disabled=busy||composing
  for(const b of document.querySelectorAll('#takes button,#readings button,#options button,#options input,#samples button'))b.disabled=busy||composing
 }
@@ -224,7 +242,7 @@ function adjust(){
  const {intent,source,error}=draft
  editor.update(intent)
  const suggested=source==='suggestion'
- const title={jump:'ジャンプ',approach:'手振りと挨拶',release:'溜めて放つ'}[intent?.plan]
+ const title={...aerialNames,...reactionNames,jump:'ジャンプ',approach:'手振りと挨拶',release:'溜めて放つ'}[intent?.plan]
  $('name').textContent=intent?.motion==='compose'?'動きの組み合わせ':intent?(title??names[intent.motion])+'の調整':'動きの調整'
  $('source').hidden=!intent||!dirty
  $('source').textContent=suggested?'AIの候補':'入力中'
@@ -360,8 +378,13 @@ function renderConsult(){
  const prompts=suggestions(intent)
  if(intent.plan?.includes('-')){
   const beats=intent.plan.split('-')
-  const canAdd=beats.length<3||beats.length<6&&beats.some(r=>/jump|stomp|collapse|wild|dogeza|lie/.test(r))
+  const canAdd=beats.length<3||beats.length<6&&(hasAerial(intent.plan)||beats.some(r=>/jump|stomp|collapse|wild|dogeza|lie/.test(r)))
   prompts.splice(1,1,beats.at(-1).includes('scratch')?'最後はお辞儀に':'最後は照れ隠しに',canAdd?'最初に驚きを追加':'最後を削除')
+ }
+ const alternative=endingReply(intent)
+ if(alternative&&hasAerial(intent.plan)){
+  if(intent.plan.includes('-'))prompts[1]=alternative
+  else prompts.push(alternative)
  }
  for(const text of prompts){
   const b=document.createElement('button')
@@ -391,7 +414,7 @@ $('consult').onsubmit=e=>{
   feedback('別の動きに切り替える場合は、上の入力欄に書いてください。今の動きは残しています。')
   return
  }
- draft={...reply,seed:generated.seed,text:change,parent:generated.text,editing:true,note:reply.note??describe(reply.intent)}
+ draft={...reply,seed:reply.directed?-1:generated.seed,text:change,parent:generated.text,editing:true,note:reply.note??describe(reply.intent)}
  generate()
 }
 function showResult(){
@@ -417,6 +440,7 @@ async function generate(undo=false){
  let requestDraft=submitted=draft
  const seed=canAnimate(draft.intent)?draft.seed??-1:0
  busy=dirty=true;controls()
+ firstView(draft.example?'見本を準備しています':'動きを組み立てています','',true)
  if(!draft.example)gauge.update(5,'指示と演技の流れを確認しています')
  status('動きを作り、3体格で検査しています…')
  const last=generated?.intent
@@ -451,6 +475,8 @@ async function generate(undo=false){
   if(draft===requestDraft&&!requestDraft.example)gauge.update(96,'プレビューを準備しています')
   if(show){
    try{await show.load(result)}catch{disablePreview()}
+   $('startup')?.remove()
+   document.querySelector('.playback').inert=false
   }
   if(undo)previous.pop()
   else if(last&&(generated.seed!==seed||describe(last)!==request||generated.text!==(requestDraft.parent??requestDraft.text))){
@@ -486,6 +512,7 @@ async function generate(undo=false){
    return
   }else adjust()
   const message=(seed>0?'アレンジに失敗しました。':'')+e.message+'。'+(last?'前の動きは保持しています。':'')
+  firstView('動きを作れませんでした','入力を変えて、もう一度お試しください。')
   status(message,true)
   feedback(message)
  }finally{
@@ -516,12 +543,26 @@ for(const [motion,name] of Object.entries({
  b.type='button';b.textContent=name;b.onclick=()=>loadText(text)
  $('samples').append(b)
 }
+const examples=new Set()
+for(const [group,rows] of [['air',airExamples],['ending',endingExamples]])for(const [label,text] of rows){
+ const b=document.createElement('button')
+ b.type='button'
+ b.dataset.example=text
+ b.dataset.group=group
+ b.textContent=label
+ b.title=text
+ b.setAttribute('aria-description',text)
+ b.onclick=()=>loadText(text)
+ $('samples').append(b)
+ examples.add(text)
+}
 const featured=new Set(['R09','R01','R33','R40','A24','A41','A51','A61','A63','A71','R52','R56','routine','compose','wave','bow','dance','dogeza'])
 function filterSamples(){
  const group=$('sample-filter').value
  for(const button of $('samples').children){
   const id=button.dataset.motion
-  button.hidden=group==='featured'?!featured.has(id):group==='base'?Object.hasOwn(learnedNames,id):!id.startsWith(group)
+  button.hidden=button.dataset.group?button.dataset.group!==group:
+   group==='featured'?!featured.has(id):group==='base'?Object.hasOwn(learnedNames,id):!id.startsWith(group)
  }
 }
 $('sample-filter').onchange=filterSamples
@@ -572,7 +613,8 @@ function download(blob,filename){
 }
 $('save').onclick=()=>{
  if(!generated||busy||dirty)return
- download(new Blob([generated.bytes],{type:'model/gltf-binary'}),'motion-'+generated.id+'.vrma')
+ const fitted=show?.fitted(generated.bytes)
+ download(new Blob([fitted??generated.bytes],{type:'model/gltf-binary'}),'motion-'+generated.id+(fitted?'-fit':'')+'.vrma')
 }
 $('peak').onclick=()=>show?.peak()
 $('photo').onclick=async()=>{
@@ -617,6 +659,8 @@ function loadLink(){
 }
 function disablePreview(){
  show=null
+ $('body-fit').hidden=true
+ $('fit-badge').hidden=true
  for(const b of document.querySelectorAll('.left button,.left input'))b.disabled=true
  document.querySelector('.stage').style.display='none'
  $('local').textContent='3D表示は利用できません。日本語での生成とVRMAのダウンロードはできます。'
@@ -624,5 +668,11 @@ function disablePreview(){
 try{show=preview($)}catch{disablePreview()}
 window.addEventListener('hashchange',loadLink)
 // Do not erase text entered before the module and 3D dependencies loaded.
-if(prompt.value)edit()
-else await loadLink()
+$('form').dispatchEvent(new Event('engine-ready'))
+firstView('ここで動きを確認できます','「モーションを生成」を押すと再生します')
+const earlySubmission=$('form').hasAttribute('data-first-tap')
+$('form').removeAttribute('data-first-tap')
+if(prompt.value){
+ edit()
+ if(earlySubmission)$('form').requestSubmit()
+}else await loadLink()

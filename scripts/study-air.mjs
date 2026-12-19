@@ -1,0 +1,58 @@
+// Keep the evaluation inputs on this computer, outside the training packet.
+// node scripts/study-air.mjs [--baseline=artifacts/base-...] air-dev ...
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
+import {pathToFileURL} from 'node:url'
+import {resolve} from 'node:path'
+import {readRequest} from '../service/request.mjs'
+import {directAir,rankAir} from '../service/air-director.mjs'
+import {hasReaction} from '../service/reaction-language.mjs'
+import {hasAerial} from '../service/air-directives.mjs'
+import {validateRoutine} from '../src/authoring/routine.mjs'
+import families from './air-stories.json' with {type:'json'}
+import definitions from './air-definitions.json' with {type:'json'}
+import responseExamples from './reaction-anchors.json' with {type:'json'}
+import reactions from './reaction-stories.json' with {type:'json'}
+import scenes from './ending-definitions.json' with {type:'json'}
+import outcomes from './ending-stories.json' with {type:'json'}
+import anchors from './stage-anchors.json' with {type:'json'}
+
+const args=process.argv.slice(2)
+const baseline=args.find(s=>s.startsWith('--baseline='))?.slice(11)
+const old=baseline?(await import(pathToFileURL(resolve(baseline,'service/request.mjs')))).readRequest:null
+const parts=args.filter(s=>!s.startsWith('--'))
+if(!parts.length)parts.push('air-dev')
+const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\s。、,?!]/g,'')
+const train=new Set([...[...families,...outcomes,...reactions].flatMap(row=>row.slice(1)),...Object.values(scenes).flat(),...Object.values(responseExamples).flat(),...Object.values(definitions).flat(),...Object.values(anchors).flat()].map(norm))
+const seen=new Set()
+function meets(r,plan,controls){
+ if(plan==='!response')return !hasReaction(r?.intent?.plan)
+ if(plan==='!')return !hasAerial(r?.intent?.plan)
+ if(!r?.intent||r.intent.plan!==plan)return false
+ validateRoutine(r.intent)
+ return Object.entries(controls).every(([k,v])=>r.intent[k]===v)
+}
+mkdirSync('artifacts/air',{recursive:true})
+for(const part of parts){
+ const cases=JSON.parse(readFileSync('scripts/'+part+'.json','utf8'))
+ const totals={}
+ const results=cases.map(([group,text,want,controls={}],i)=>{
+  const key=norm(text)
+  if(train.has(key)||seen.has(key))throw Error('overlap: '+text)
+  seen.add(key)
+  const prev=old?.(text)
+  const raw=directAir(text,{literalOnly:true})
+  const current=readRequest(text)
+  const correct=meets(current,want,controls)
+  const metric={all:1,old:old?+meets(prev,want,controls):0,literal:+meets(raw,want,controls),first:+correct,
+    any:+(correct||!!current.takes?.some(r=>meets(r,want,controls)))}
+  for(const k of [group,want==='!'?'non-air':want==='!response'?'non-response':'motion']){
+   const t=totals[k]??={}
+   for(const [m,v] of Object.entries(metric))t[m]=(t[m]??0)+v
+  }
+  if(!correct||args.includes('--verbose'))console.log(i,text,'expected',want,'got',JSON.stringify(current.intent??current.error))
+  return {group,text,want,controls,...metric,previous:prev?.intent,applied:current.intent,
+          takes:current.takes?.map(t=>t.intent),scores:rankAir(text)}
+ })
+ console.log(part,totals)
+ writeFileSync('artifacts/air/'+part+'-report.json',JSON.stringify(results,null,2)+'\n')
+}

@@ -165,7 +165,7 @@ test('unknown names and extra, incompatible or out-of-range controls return erro
   ['motion_adjust',{draft:{motion:'compose'},changes:{leftArm:'wrong'}}],
   ['motion_adjust',{draft:{motion:'compose'},changes:{style:'wrong'}}],
   ['motion_preview',{motion:'wave',style:'robot'}],
-  ['motion_suggest',{text:'歩きながら手を振って'}],['motion_suggest',{text:'バンザイはしないで'}],
+  ['motion_suggest',{text:'片足で歩きながら宙返り'}],['motion_suggest',{text:'バンザイはしないで'}],
   ['motion_adjust',{draft:{motion:'bow'},changes:{width:'wide'}}],
   ['motion_preview',{motion:'walk',count:3}],['motion_preview',{motion:'bounce',count:100}],
   ['motion_preview',{motion:'crouch',url:'invalid'}],['motion_preview',{motion:'bounce',count:1,rhythm:'even'}],
@@ -189,6 +189,30 @@ test('routine scenes share browser controls and a reusable link',async()=>{
  const preview=await read('motion_preview',result.draft)
  assert.equal(decodeDraft(new URL(preview.preview).hash),describe(result.draft))
 })
+
+test('an approaching wave already supported on the web is accepted over stdio',async()=>{
+ const {draft}=await read('motion_suggest',{text:'歩きながら手を振って'})
+ assert.deepEqual(draft,{motion:'routine',plan:'approach'})
+})
+test('aerial sequences survive suggestion, dynamic options, preview and targeted edits',async()=>{
+ const {draft}=await read('motion_suggest',{text:'会釈→左に空中で一回転→後ろ宙→お辞儀'})
+ assert.equal(draft.plan,'bow-airspin-flip-bow')
+ assert.equal(draft.look2,'left')
+ assert.equal(draft.flip3,'back')
+ const {fields}=await read('motion_options',draft)
+ assert.deepEqual(fields,adjustmentFields(draft))
+ assert.ok(fields.some(f=>f.key==='turns2'))
+ const revised=await read('motion_adjust',{draft,changes:{turns2:'2',landing3:'soft'}})
+ assert.deepEqual(revised.draft,{...draft,turns2:'2',landing3:'soft'})
+ const {preview}=await read('motion_preview',revised.draft)
+ assert.equal(decodeDraft(new URL(preview).hash),describe(revised.draft))
+ for(const changes of [{turns3:'2'},{landing3:'stumble'},{turns2:'4'},{hand2:'both'}]){
+  assert.equal((await call('motion_adjust',{draft,changes})).isError,true)
+ }
+ const last={motion:'routine',plan:'tilt-proud-dance-levitate-boost-airspin',hold4:'long',hand5:'left',turns6:'2'}
+ assert.deepEqual((await read('motion_options',last)).fields,adjustmentFields(last))
+})
+
 test('learned step dance and its pace use the same link in MCP and browser',async()=>{
  const {draft}=await read('motion_suggest',{text:'左右にステップを踏んでダンスしたい'})
  assert.equal(draft.motion,'A71')

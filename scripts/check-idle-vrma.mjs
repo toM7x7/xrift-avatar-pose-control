@@ -70,6 +70,20 @@ for(let i=0;i<=N;i++){
 log(`round trip (three-vrm-animation vs solver): worst ${worst.toFixed(3)} mm at ${worstAt}`)
 log(`clip duration ${A.clip.duration.toFixed(3)} s, ${A.clip.tracks.length} tracks`)
 
+// For a mixed routine read the support schedule from the source score.
+// Ankle motion during a heel lift is intentional. Compare toe contacts,
+// and for each flight compare the landing back to its own takeoff mark.
+const routine=clipSpec.idle.routine
+const steps=Math.ceil(D*Math.max(60,fps)-1e-8)
+const contacts=routine&&Array.from({length:steps+1},(_,i)=>{
+ const t=D*i/steps
+ const step=routine.find(s=>t<s.start+s.length)??routine.at(-1)
+ const f=sampleIdle(clipSpec,info,t%D)
+ const flying=step.air?.segments.some(s=>t-step.start>s.start+1e-7&&t-step.start<s.end-1e-7)
+ return ['left','right'].map(side=>flying?'air':(f.feet?.[side]?.lift??0)>.0005?'step':'plant')
+})
+const flights=routine?.reduce((sum,s)=>sum+(s.air?.segments.length??0),0)??0
+
 // 2. Loop closes, feet planted, soles on the ground, at several sizes.
 const SHAPES={'small 0.75':.75,'standard':1,'tall 1.3':1.3,'long legs':{legs:1.15,arms:.95,torso:.9,head:1},'chibi':{legs:.55,arms:.6,torso:.75,head:1.4},'long arms':{legs:1,arms:1.15,torso:1,head:1}}
 for(const [label,shape] of Object.entries(SHAPES)){
@@ -80,13 +94,23 @@ for(const [label,shape] of Object.entries(SHAPES)){
  // An ankle moves when the heel lifts. Measure the planted ball instead, adding
  // the same fixed world speed for every retargeted body (not scaled per avatar).
  const planted=[null,null]
- const steps=Math.ceil(D*Math.max(60,fps))
+ const previous=[null,null],landings=[]
  for(let i=0;i<=steps;i++){
   const t=D*i/steps
   B.at(i===steps?B.clip.duration:t)
   const fp=sole()
   soles.push(...fp.map(p=>p.y))
-  if(oneLeg){
+  if(contacts){
+   for(const [j,name] of ['leftToes','rightToes'].entries()){
+    const phase=contacts[i][j]
+    if(phase!=='plant'){previous[j]=null;continue}
+    const toe=B.P(name)
+    const delta=from=>Math.hypot(toe.x-from.x,toe.z-from.z)*1000
+    if(previous[j])slide.push(delta(previous[j]))
+    if(contacts[i-1]?.[j]==='air'&&planted[j])landings.push(delta(planted[j]))
+    planted[j]=previous[j]=toe
+   }
+  }else if(oneLeg){
    // These takes have a single supporting leg and a timed right foot lift.
    // Measure the left throughout. For the side lunge, the right has an
    // additional stationary plant. Always verify the return to its origin.
@@ -117,7 +141,9 @@ for(const [label,shape] of Object.entries(SHAPES)){
   }
  }
  const restAnkle=.07*(typeof shape==='number'?shape:shape.legs)
- report.shapes[label]={seamMm:seam,driftMm:Math.max(...slide)}
+ if(landings.length!==2*flights)throw Error('missing takeoff or landing sample')
+ report.shapes[label]={seamMm:seam,driftMm:Math.max(...slide),...(flights?{flights,landingMm:Math.max(...landings)}:{})}
+ if(flights)log(label+' landing drift '+Math.max(...landings).toFixed(3)+' mm')
  B.f.dispose()
  log(`${label.padEnd(10)}: seam ${seam.toFixed(3)} mm, ankle height ${(Math.min(...soles)*1000).toFixed(1)}..${(Math.max(...soles)*1000).toFixed(1)} mm (rest ${(restAnkle*1000).toFixed(1)}), ${gait?'stance drift at fixed speed':'feet drift max'} ${Math.max(...slide).toFixed(2)} mm`)
 }
@@ -127,6 +153,6 @@ report.worstMm=worst
 report.worstAt=worstAt
 report.speedMps=gait?.speed??0
 report.ok=Number.isFinite(worst)&&worst<.5&&Math.abs(A.clip.duration-D)<1e-5&&
- Object.values(report.shapes).every(s=>s.seamMm<.01&&Number.isFinite(s.driftMm))&&report.shapes.standard.driftMm<2
+ Object.values(report.shapes).every(s=>s.seamMm<.01&&Number.isFinite(s.driftMm))&&report.shapes.standard.driftMm<2&&(!flights||report.shapes.standard.landingMm<2)
 if(json)console.log(JSON.stringify(report))
 if(!report.ok)process.exitCode=1

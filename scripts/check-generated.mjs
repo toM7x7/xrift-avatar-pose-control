@@ -1,0 +1,76 @@
+// Re-read each scenario after changing the director. Do not reuse numeric
+// reports if the motion generator, reviewer, baking or playback has changed.
+import {readFileSync as read,readdirSync} from 'node:fs'
+import assert from 'node:assert/strict'
+import {readRequest} from '../service/request.mjs'
+import {hasAerial} from '../service/air-directives.mjs'
+import {hasReaction} from '../service/reaction-language.mjs'
+import {validateRoutine} from '../src/authoring/routine.mjs'
+const key=r=>JSON.stringify(Object.entries(r).sort(([a],[b])=>a.localeCompare(b,'en')))
+const args=process.argv.slice(2)
+const names=args.filter(s=>s.startsWith('air-'))
+const reports=args.filter(s=>s.startsWith('--out=')).map(s=>s.slice(6))
+assert.ok(names.length&&reports.length)
+const records=new Map()
+for(const folder of reports){
+ assert.match(folder,/^[a-z0-9-]+$/i)
+ const path='artifacts/air/'+folder+'/'
+ for(const file of readdirSync(path).filter(x=>/^[0-9]+\.json$/.test(x))){
+  for(const row of JSON.parse(read(path+file,'utf8'))){
+   assert.deepEqual(row.issues,[],key(row.intent))
+   const id=key(row.intent)
+   if(records.has(id))assert.equal(records.get(id).digest,row.digest,id)
+   records.set(id,row)
+  }
+ }
+}
+const main=new Set(),all=new Set(),moves=new Set(),missing=[]
+let positives=0,alternatives=0,distinct=0,airNeg=0,reactNeg=0,triples=0,stories=0,storyControls=0
+for(const name of names){
+ assert.match(name,/^air-[a-z0-9-]+$/)
+ for(const [i,[group,text,want,opts={}]] of JSON.parse(read('scripts/'+name+'.json','utf8')).entries()){
+  const id=name+' '+i
+  const {intent,takes=[]}=readRequest(text)
+  const variants=[...new Map([intent,...takes.map(t=>t.intent)].filter(Boolean).map(r=>[key(r),r])).values()]
+  if(want==='!'||want==='!response'){
+   if(want==='!')airNeg++
+   else reactNeg++
+   for(const r of variants)assert.ok(!(want==='!'?hasAerial:hasReaction)(r.plan),id+' unexpected alternative '+r.plan)
+   continue
+  }
+  positives++
+  assert.equal(intent?.plan,want,id)
+  for(const [k,v] of Object.entries(opts))assert.equal(intent[k],v,id+' '+k)
+  main.add(key(intent))
+  alternatives+=variants.length-1
+  const plans=new Set(variants.map(r=>r.plan))
+  if(plans.size>=3)distinct++
+  if(variants.length>=3)triples++
+  if(group==='結末'){
+   stories++
+   const prefix=intent.plan.split('-')
+   const end=prefix.findLastIndex(id=>hasAerial(id)||id==='jump')
+   if(end>=0&&plans.size>=3&&variants.every(v=>v.plan.split('-').slice(0,end+1).join('-')===prefix.slice(0,end+1).join('-')&&
+    Object.entries(intent).filter(([k])=>Number(k.at(-1))<=end+1).every(([k,x])=>v[k]===x)))storyControls++
+  }
+  for(const row of variants){
+   validateRoutine(row)
+   moves.add(row.plan)
+   const k=key(row)
+   if(!records.has(k))missing.push([id,k])
+   all.add(k)
+  }
+ }
+}
+console.log({positives,alternatives,main:main.size,recipes:all.size,moves:moves.size,distinct,triples,airNeg,reactNeg,stories,storyControls})
+if(missing.length)console.log('Unreviewed',missing.length,missing.slice(0,3))
+assert.equal(missing.length,0)
+const rows=[...all].map(k=>records.get(k))
+for(const k of ['slide','speed','floor','maxStep','seam','minHands','minHead','seconds']){
+ assert.ok(rows.every(r=>Number.isFinite(r[k])),k)
+ const highest=!k.startsWith('min')
+ const values=rows.map(r=>r[k])
+ const value=(highest?Math.max:Math.min)(...values)
+ console.log(k,value,key(rows[values.indexOf(value)].intent))
+}
+console.log({frames:rows.reduce((n,r)=>n+r.frames,0),uniqueVRMA:new Set(rows.map(r=>r.digest)).size,duration:rows.reduce((n,r)=>n+r.seconds,0),aerial:rows.filter(r=>r.jumps.length).length,arranged:rows.filter(r=>r.seed>=0).length})

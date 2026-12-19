@@ -1,0 +1,57 @@
+[
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "airkick"
+    },
+    "digest": "f6d5bd0f2e087006748419acbc088017837a00dac43ce8d6fcb174e94c806ee1"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "airkick",
+      "hand1": "left"
+    },
+    "digest": "06447935ff89ed4df92fdddc4583bd84879c63e6a37710f28943280a7c538b4f"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "airkick",
+      "rate1": "fast",
+      "size1": "soft"
+    },
+    "digest": "36349ad57061eaba006733ea6831c0a4b8faddf6b7634c7c3924c978fb91612f"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "airkick",
+      "hand1": "left",
+      "rate1": "slow",
+      "size1": "strong",
+      "landing1": "soft"
+    },
+    "digest": "c4b2f15022e587065f61f2ec57b5943cb0a6fbd97e13ba05f6f33f40d482ab57"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "airkick",
+      "rate1": "fast",
+      "size1": "strong"
+    },
+    "digest": "8fdd872622ab2fd28ecd31b55d5c46d0c26d3fed80034e31efb822a143f3f1c9"
+  },
+  {
+    "intent": {
+      "motion": "routine",
+      "plan": "airkick",
+      "hand1": "left",
+      "rate1": "slow",
+      "size1": "soft",
+      "landing1": "soft"
+    },
+    "digest": "39b125aed3a2ea92adc66ef8d0bddd560a3ef40fc9f4182a2aa8a843d5568689"
+  }
+]

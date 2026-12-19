@@ -70,7 +70,7 @@ test('payoff follows setup, and the actor reacts to an audience',()=>{
 test('proposals do not erase opt-outs, direct instructions or unsupported details',()=>{
  const blocked={lookup:()=> 'reject'}
  assert.ok(!readRequest('高鳴る期待のポーズ',undefined,blocked).intent)
- for(const s of ['逆立ち','明日の天気を調べて','うれしいの英語訳を教えて','手を振ってから宙返り','かわいいジャンプはしないで','嬉しそうに片足でジャンプ']){
+ for(const s of ['逆立ち','明日の天気を調べて','うれしいの英語訳を教えて','手を振ってから手をついて宙返り','かわいいジャンプはしないで','嬉しそうに片足でジャンプ']){
   assert.ok(!readRequest(s).intent,s)
  }
  assert.equal(readRequest('ジャンプ').intent.beats1,'1')

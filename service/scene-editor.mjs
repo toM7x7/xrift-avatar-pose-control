@@ -1,16 +1,24 @@
-import {actions,validateRoutine} from '../src/authoring/routine.mjs'
+import {actions,validateRoutine,routineFields} from '../src/authoring/routine.mjs'
+import {aerialMoves} from '../src/authoring/aerial.mjs'
+import {reactionMoves} from '../src/authoring/reactions.mjs'
 
-export const palette=['stomp','jump','collapse','lie','dogeza','wild','wave','bow','cheer','turn']
+const groups=[
+ ['基本',['stomp','jump','collapse','lie','dogeza','wild','wave','bow','cheer','turn']],
+ ['空中',aerialMoves],
+ ['反応',reactionMoves]
+]
+export const palette=groups.flatMap(([,ids])=>ids)
 export function arrange(intent,indices){
  const source=intent?.motion==='routine'?validateRoutine(intent):[]
+ const fields=source.length?routineFields(intent):[]
  const next={motion:'routine'}
  if(!indices.length||indices.length>6)throw Error('場面は1〜6個にしてください。')
  next.plan=indices.map((id,j)=>{
   if(typeof id==='string'&&palette.includes(id))return id
   if(!Number.isInteger(id)||!source[id])throw Error('場面を確認してください。')
-  for(const field of ['rate','size','beats','hand','look','role','hold','recoil','landing','swing']){
-   const value=intent[field+(id+1)]
-   if(value)next[field+(j+1)]=value
+  // Keep the same per-scene schema as the text editor and the URL.
+  for(const {key} of fields)if(key.endsWith(String(id+1))&&Object.hasOwn(intent,key)){
+   next[key.slice(0,-1)+(j+1)]=intent[key]
   }
   return source[id].join('.')
  }).join('-')
@@ -19,7 +27,7 @@ export function arrange(intent,indices){
 }
 export function sceneEditor(root,apply){
  const buttons=document.createElement('div')
- buttons.className='body-palette'
+ buttons.className='body-groups'
  let current,order=[]
  const run=indices=>{
   try{apply(arrange(current,indices));message.textContent=''}
@@ -33,7 +41,17 @@ export function sceneEditor(root,apply){
  const message=document.createElement('small')
  message.role='status'
  root.append(buttons,message)
- const choices=palette.map(k=>button(buttons,actions[k],()=>run([...order,k])))
+ const choices=groups.flatMap(([name,ids])=>{
+  const section=document.createElement('div')
+  section.className='body-palette'
+  section.setAttribute('role','group')
+  section.setAttribute('aria-label',name)
+  const label=document.createElement('strong')
+  label.textContent=name
+  section.append(label)
+  buttons.append(section)
+  return ids.map(k=>button(section,actions[k],()=>run([...order,k])))
+ })
  return {
   update(intent){
    current=intent

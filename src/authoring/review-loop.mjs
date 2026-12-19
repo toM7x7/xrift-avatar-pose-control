@@ -20,7 +20,7 @@ export function reviewLoop(clip,log=null,observeStandard=null){
   const rig=prepareRig(inspectHumanoidRigs(scene)[0]),info=authoringRig(rig),state={}
   // Move the host in +Z. Frame positions are in body metres, so scale the reference speed too.
   const speed=clip.idle.gait?gaitParams(clip).speed*scale:0
-  const contact=clip.idle.dogeza?dogezaContact(rig):clip.idle.routine?.some(s=>floorMoves.includes(s.row[0]))?sceneContact(rig,scale):null
+  const contact=clip.idle.dogeza?dogezaContact(rig):clip.idle.routine?.some(s=>s.air||floorMoves.includes(s.row[0]))?sceneContact(rig,scale):null
   const solve=t=>{
    const frame=sampleIdle(clip,info,t)
    const result=applyAuthoredPose(rig,frame,{headMode:'body',state,...(speed?{origin:[0,0,speed*t]}:{})})

@@ -13,7 +13,13 @@ const usage='npm run pose -- standing | crouch | bounce | text <prompt>   (machi
 let intent
 if(target==='text'){
  try{
-  intent=parseMotion(extra.join(' '))
+  const text=extra.join(' ')
+  const {readRequest}=await import('../service/request.mjs')
+  const {hasReaction}=await import('../service/reaction-language.mjs')
+  const {hasAerial}=await import('../service/air-directives.mjs')
+  const candidate=readRequest(text)
+  // Preserve the CLI's strict parser for existing ground actions.
+  intent=hasAerial(candidate.intent?.plan)||hasReaction(candidate.intent?.plan)?candidate.intent:parseMotion(text)
   const clip=makeMotion(intent)
   clip.id='ttm-'+clip.id
   mkdirSync('artifacts',{recursive:true})
@@ -55,7 +61,8 @@ function measure(id){
  }
  const drift=Object.fromEntries(Object.entries(check.shapes).filter(([,s])=>s.driftMm>=2).map(([k,s])=>[k,+s.driftMm.toFixed(1)]))
  const status=!check.ok||issues.some(v=>v.status==='fail')?'fail':issues.length||Object.keys(drift).length?'warn':'pass'
- return {id,status,file,roundTripMm:+check.worstMm.toFixed(4),...(!check.ok?{maxSeamMm:Math.max(...Object.values(check.shapes).map(s=>s.seamMm)),standardDriftMm:check.shapes.standard.driftMm,duration:check.duration}:{}),
+ return {id,status,file,roundTripMm:+check.worstMm.toFixed(4),
+  ...(check.shapes.standard.flights?{plantedMm:check.shapes.standard.driftMm,landingMm:check.shapes.standard.landingMm}:{}),...(!check.ok?{maxSeamMm:Math.max(...Object.values(check.shapes).map(s=>s.seamMm)),standardDriftMm:check.shapes.standard.driftMm,duration:check.duration}:{}),
   scaledScores:Object.values(bodies).map(b=>b.score),
   ...(check.speedMps?{fixedSpeedMps:check.speedMps,driftOverLimitMm:drift}:{}),...(issues.length?{issues}:{}),detail,review}
 }
@@ -67,6 +74,7 @@ else for(const r of results){
  console.log(r.status.toUpperCase(),r.id,r.error??('→ '+resolve(r.file)))
  if(r.error)continue
  console.log('  読み戻し '+r.roundTripMm+' mm ｜ 自作骨格 0.75 / 1 / 1.3 倍 '+r.scaledScores.join(' ・ '))
+ if(r.landingMm!=null)console.log('  接地中のずれ',r.plantedMm.toFixed(3),'mm ｜ 着地位置のずれ',r.landingMm.toFixed(3),'mm')
  if(r.fixedSpeedMps)console.log('  体格に比例した速度で採点。固定 '+r.fixedSpeedMps+' m/s での接地ずれ（2 mm以上）',r.driftOverLimitMm)
  if(r.maxSeamMm!=null)console.log('  継ぎ目 mm',r.maxSeamMm,'標準のずれ mm',r.standardDriftMm,'長さ s',r.duration)
  if(r.issues)console.log(r.issues)

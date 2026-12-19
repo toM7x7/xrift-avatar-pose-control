@@ -1,0 +1,99 @@
+// Rehearse first choices and alternative plans. Deduplicate recipes (not
+// prompts) and save numeric outcomes only. Independent runs may use --part=1/3.
+import {readFileSync as read,writeFileSync as write,mkdirSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import assert from 'node:assert/strict'
+import {readRequest} from '../service/request.mjs'
+import {perform} from '../src/authoring/perform.mjs'
+import {bakeVrma} from '../src/authoring/bake-vrma.mjs'
+import {readAir} from './aerial-metrics.mjs'
+import {encodeDraft,decodeDraft,describe} from '../service/draft.mjs'
+
+const args=process.argv.slice(2)
+const [part,total]=(args.find(a=>a.startsWith('--part='))?.slice(7)??'1/1').split('/').map(Number)
+assert.ok(Number.isInteger(part)&&Number.isInteger(total)&&part>=1&&part<=total)
+const dst=args.find(a=>a.startsWith('--out='))?.slice(6)??'generated'
+assert.match(dst,/^[a-z0-9-]+$/i)
+const out='artifacts/air/'+dst
+mkdirSync(out,{recursive:true})
+const queue=new Map()
+const code=entry=>JSON.stringify(Object.entries(entry).sort(([a],[b])=>a.localeCompare(b,'en')))
+const sets=args.filter(a=>!a.startsWith('--'))
+assert.ok(sets.length)
+let prompts=0,alternatives=0,distinct=0
+for(const name of sets){
+ assert.match(name,/^air-[a-z0-9-]+$/)
+ const rows=JSON.parse(read('scripts/'+name+'.json','utf8'))
+ for(const [i,[group,text,want]] of rows.entries()){
+  if(want.startsWith('!'))continue
+  const {intent,takes=[]}=readRequest(text)
+  if(!intent||intent.motion!=='routine')throw Error('no routine '+name+' '+i)
+  prompts++
+  const seen=new Set(),plans=new Set()
+  for(const [j,row] of [intent,...takes.map(r=>r.intent)].entries()){
+   const key=code(row)
+   if(seen.has(key))continue
+   plans.add(row.plan)
+   seen.add(key)
+   if(j)alternatives++
+   if(!queue.has(key))queue.set(key,{intent:row,uses:[]})
+   queue.get(key).uses.push([name,i,j])
+  }
+  if(plans.size>=3)distinct++
+ }
+}
+const entries=[...queue.values()]
+let primary=entries.filter(r=>r.uses.some(u=>!u[2])).length
+console.log({prompts,alternatives,distinct,primary,recipes:entries.length,part,total})
+const jobs=entries.filter((_,i)=>i%total===part-1)
+let complete=0
+async function inspect({intent,uses}){
+ const issues=[]
+ const result={intent,uses,issues}
+ try{
+  assert.equal(decodeDraft(encodeDraft(intent)),describe(intent))
+  const {clip,bodies,arrangement,failed,intent:applied}=perform(intent)
+  assert.ok(!failed)
+  assert.deepEqual(applied,intent)
+  for(const b of bodies)for(const v of b.verdicts)if(['fail','warn'].includes(v.status))issues.push(v)
+  const bytes=bakeVrma(clip)
+  const digest=createHash('sha256').update(bytes).digest('hex')
+  const {frames,traits}=await readAir(bytes)
+  const {maxStep,seam,minHead,minHands,yaw,pitch}=traits
+  const slide=Math.max(...bodies.map(b=>b.maxSlide))
+  const speed=Math.max(...bodies.map(b=>b.maxSpeed.value))
+  const floor=Math.max(...bodies.map(b=>b.floor?.sceneFloorPenetrationMm??0))
+  let turns=0,rolls=0
+  const jumps=[]
+  for(const [idx,step] of clip.idle.routine.entries()){
+   if(!step.air)continue
+   const {air,start,row}=step
+   if(row[0]==='airspin'||air.spin)turns+=air.turns*air.direction
+   if(row[0]==='flip')rolls+=air.flip
+   const peaks=[]
+   for(const {start:a,end:b} of air.segments){
+    const lo=Math.round(60*(start+a)),hi=Math.round(60*(start+b))
+    const peak=Math.max(...frames.slice(lo,hi+1).map(f=>f.clearance))
+    if(!(peak>.06))issues.push({scene:idx+1,height:peak})
+    if(peaks.length&&peak>=peaks.at(-1)-.015)issues.push({scene:idx+1,damping:peak})
+    peaks.push(peak)
+   }
+   jumps.push(peaks)
+  }
+  if(Math.abs(yaw-360*turns)>.1||Math.abs(pitch-360*rolls)>.1)issues.push({turns,rolls,yaw,pitch})
+  if(seam>1e-6||maxStep>1400/60+.001||minHead<.08||minHands<.08)issues.push({seam,maxStep,minHead,minHands})
+  Object.assign(result,{digest,frames:frames.length,seconds:clip.idle.duration,seed:arrangement?.seed,slide,speed,floor,seam,maxStep,minHead,minHands,yaw,pitch,jumps})
+ }catch(e){issues.push(e.message.slice(0,240))}
+ return result
+}
+const rows=[]
+for(const job of jobs){
+ const row=await inspect(job)
+ rows.push(row)
+ if(row.issues.length)console.log('REVIEW',JSON.stringify(row.intent),JSON.stringify(row.issues[0]).slice(0,250))
+ if(++complete%10===0||complete===jobs.length){
+  write(out+'/'+part+'.json',JSON.stringify(rows)+'\n')
+  console.log(part,complete,jobs.length)
+ }
+}
+if(rows.some(row=>row.issues.length))process.exitCode=1

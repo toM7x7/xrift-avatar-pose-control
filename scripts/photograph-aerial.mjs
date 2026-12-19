@@ -1,0 +1,98 @@
+// Reproduce the contact sheets against a local build. Requires a local VRM
+// you have permission to photograph. Save only to ignored artifacts/.
+import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
+import {resolve} from 'node:path'
+import {chromium} from 'playwright'
+import {preview} from 'vite'
+import {referenceTakes,edgeTakes,hoverTakes,kickTakes,airShots} from './aerial-gallery.mjs'
+import {clapTakes,clapShots} from './clap-gallery.mjs'
+import {endingTakes,endShots} from './ending-gallery.mjs'
+
+const [which,tag]=process.argv.slice(2)
+assert.match(tag??'',/^[a-z0-9_-]+$/i)
+assert.ok(process.env.AIR_VRM,'Point AIR_VRM at a permitted avatar')
+// Reuse the same phase and camera presets across body types. Every
+// reference here has been photographed and audited on the human model.
+const rows=which==='rig'?[
+  ...[...referenceTakes,hoverTakes[1],kickTakes[0]].map(airShots),
+  ...clapTakes.filter(r=>r.beats1==='2').map(clapShots)
+ ]:which==='endings'?endingTakes.map(r=>endShots(r.intent)):
+ ['reactions','clap'].includes(which)?JSON.parse(readFileSync('artifacts/air/'+which+'.json','utf8')):
+ ({standard:referenceTakes,edges:edgeTakes,kick:kickTakes,hover:hoverTakes})[which]?.map(airShots)
+assert.ok(rows?.length,'Choose standard, edges, kick, hover, endings, reactions, clap or rig')
+const out=resolve('artifacts/director-photos',tag)
+mkdirSync(out,{recursive:true})
+const server=await preview({configFile:false,publicDir:false,build:{outDir:'artifacts/motion-note'},preview:{host:'127.0.0.1',port:0}})
+let browser
+const pad=n=>String(n+1).padStart(2,'0')
+const manifest=[],errors=[]
+try{
+ const url=server.resolvedUrls.local[0]
+ browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--ignore-gpu-blocklist','--enable-gpu','--disable-background-networking']})
+ const page=await browser.newPage({viewport:{width:1200,height:808},deviceScaleFactor:which==='rig'?1:1.5,serviceWorkers:'block',acceptDownloads:true})
+ const q=id=>page.locator('#'+id)
+ await page.context().route('**/*',route=>{
+  const req=route.request(),u=req.url()
+  if(u.startsWith('blob:')||u.startsWith('data:')||u.startsWith(url)&&req.method()==='GET')return route.continue()
+  errors.push('Unexpected request')
+  return route.abort()
+ })
+ page.on('pageerror',e=>errors.push(e.message))
+ page.on('websocket',()=>errors.push('WebSocket'))
+ const ready=()=>q('save:enabled').waitFor({timeout:120000})
+ const download=async(id,file)=>{
+  const [d]=await Promise.all([page.waitForEvent('download'),q(id).click()])
+  await d.saveAs(out+'/'+file)
+ }
+ await page.addInitScript(()=>{
+  window.renders=[]
+  window.Worker=class extends Worker {
+   constructor(...args){
+    super(...args)
+    this.addEventListener('message',({data})=>{
+     if(data?.bytes||data?.error)window.renders.push({plan:data.intent?.plan,error:data.error})
+    })
+   }
+  }
+ })
+ await page.goto(url)
+ await ready()
+ await q('file').setInputFiles(resolve(process.env.AIR_VRM))
+ await q('reset').waitFor()
+ for(const [i,{intent,title,seconds,phases}] of rows.entries()){
+  const id=pad(i)
+  const n=await page.evaluate(()=>window.renders.length)
+  await page.goto(url+'#'+new URLSearchParams({v:'1',...intent}))
+  await page.waitForFunction(count=>window.renders.length>count,n,{timeout:120000})
+  const job=await page.evaluate(()=>window.renders.at(-1))
+  assert.equal(job.error,undefined)
+  assert.equal(job.plan,intent.plan)
+  await ready()
+  assert.deepEqual(errors,[])
+  await q('generation').waitFor({state:'hidden'})
+  assert.ok(await q('reset').isVisible())
+  await download('save',id+'.vrma')
+  const digest=createHash('sha256').update(readFileSync(out+'/'+id+'.vrma')).digest('hex')
+  const times=seconds.map((time,n)=>({time,name:phases[n]}))
+  for(const [j,{time}] of times.entries()){
+   await q('seek').evaluate((el,t)=>{el.value=t;el.dispatchEvent(new Event('input',{bubbles:true}))},time)
+   assert.ok(Math.abs(Number(await q('current').textContent())-time)<.015)
+   for(const angle of [0,35,90]){
+    const v=page.locator('[data-angle="'+angle+'"]')
+    await v.click()
+    assert.equal(await v.getAttribute('aria-pressed'),'true')
+    await page.evaluate(async()=>{for(let n=0;n<4;n++)await new Promise(requestAnimationFrame)})
+    await download('photo',id+'-'+pad(j)+'-'+angle+'.png')
+   }
+  }
+  assert.deepEqual(errors,[])
+  manifest.push({intent,title,times,digest})
+  writeFileSync(out+'/manifest.json',JSON.stringify(manifest,null,2)+'\n')
+  console.log(id,intent.plan,digest.slice(0,10))
+ }
+}finally{
+ await browser?.close()
+ await server.close()
+}

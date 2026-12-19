@@ -1,0 +1,267 @@
+// Build the web app first. A private test avatar is allowed only against
+// the loopback preview. Live tests use the supplied robot and self-written text.
+import assert from 'node:assert/strict'
+import {mkdirSync,readFileSync} from 'node:fs'
+import {chromium} from 'playwright'
+import {preview} from 'vite'
+import {checkClap} from './clap-gallery.mjs'
+import {readAir,checkAir} from './aerial-metrics.mjs'
+import {readRequest} from '../service/request.mjs'
+import {routineFields} from '../src/authoring/routine.mjs'
+
+const server=process.argv[2]?null:await preview({configFile:false,build:{outDir:'artifacts/motion-note'},preview:{host:'127.0.0.1',port:0}})
+const url=process.argv[2]??server.resolvedUrls.local[0]
+const origin=new URL(url).origin
+const dir='artifacts/air/ui-'+(server?'local':'live')
+mkdirSync(dir,{recursive:true})
+let browser
+try{
+ browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--ignore-gpu-blocklist','--enable-gpu']})
+ for(const width of (process.env.AIR_WIDTHS?.split(',').map(Number)??[390,1360])){
+  const mobile=width<800
+  const page=await browser.newPage({viewport:{width,height:840},isMobile:mobile,hasTouch:mobile,acceptDownloads:true,serviceWorkers:'block'})
+  const context=page.context()
+  const errors=[],screens=[],requests=[],reads=[],timeout=90000
+  page.setDefaultTimeout(35000)
+  const q=id=>page.locator('#'+id)
+  const click=b=>mobile?b.tap():b.click()
+  const press=id=>click(q(id))
+  const shot=async tag=>{
+   await page.screenshot({path:dir+'/'+width+'-'+tag+'.png',animations:'disabled'})
+   screens.push(tag)
+  }
+  const hash=()=>Object.fromEntries(new URLSearchParams(new URL(page.url()).hash.slice(1)))
+  const match=async want=>{
+   await page.waitForFunction(values=>{
+    const now=new URLSearchParams(location.hash.slice(1))
+    return Object.entries(values).every(([k,v])=>now.get(k)===v)&&!document.getElementById('save').disabled
+   },want,{timeout})
+   // A new hash is not required for clearing one control. Wait for the
+   // busy state to finish before touching a following lookup.
+   await q('save:enabled').waitFor({timeout})
+   assert.ok(!await q('feedback').isVisible(),await q('feedback').textContent())
+   assert.deepEqual(errors,[])
+   const {v,...intent}=hash()
+   assert.equal(v,'1')
+   if(intent.motion==='routine'){
+    const keys=await page.locator('#options .setting').evaluateAll(list=>list.map(n=>n.dataset.key))
+    assert.deepEqual(keys.sort(),routineFields(intent).map(f=>f.key).sort())
+   }
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow')
+   const overflow=await page.locator('#options button:visible,#consult button:visible,#takes button:visible,#starter button:visible,#views button:visible').evaluateAll(
+    buttons=>buttons.filter(b=>b.scrollWidth>b.clientWidth+1).map(b=>b.textContent))
+   assert.deepEqual(overflow,[])
+   reads.push(intent.plan??intent.motion)
+  }
+  const generate=async(text,want)=>{
+   await q('prompt').fill(text)
+   await q('generate:enabled').waitFor()
+   await press('generate')
+   await match(want)
+  }
+  const consult=async(text,want)=>{
+   await q('follow').fill(text)
+   await press('consult button[type=submit]')
+   await match(want)
+  }
+  const download=async id=>{
+   const [file]=await Promise.all([page.waitForEvent('download',{timeout}),press(id)])
+   const path=dir+'/'+width+'-'+file.suggestedFilename()
+   await file.saveAs(path)
+   return readFileSync(path)
+  }
+  page.on('pageerror',e=>errors.push(e.message))
+  page.on('websocket',()=>errors.push('WebSocket'))
+  await context.route('**/*',route=>{
+   const r=route.request(),u=new URL(r.url())
+   if(!/^https?:$/.test(u.protocol))return route.continue()
+   requests.push(u.pathname)
+   if(u.origin!==origin||r.method()!=='GET'||/\/plan$|\.(gguf|wasm)$/.test(u.pathname)){
+    errors.push(r.method()+' '+u.origin+u.pathname)
+    return route.abort()
+   }
+   return route.continue()
+  })
+  try{
+   await page.goto(url,{waitUntil:'domcontentloaded',timeout})
+   await q('save:enabled').waitFor({timeout})
+   await page.evaluate(()=>{
+    const node=document.querySelector('[role="progressbar"]')
+    window.gauge=[]
+    new MutationObserver(()=>window.gauge.push(+node.getAttribute('aria-valuenow')))
+     .observe(node,{attributes:true,attributeFilter:['aria-valuenow']})
+   })
+   if(mobile){
+    const box=await q('generate').boundingBox()
+    assert.ok(box.y+box.height<=page.viewportSize().height,'first generation control is off-screen')
+   }
+   await shot('start')
+   await generate('空中で左に一回転',{plan:'airspin',turns1:'1',look1:'left'})
+   await press('peak')
+   assert.equal(await q('play').getAttribute('aria-label'),'再生')
+   await press('views [data-angle="90"]')
+   await shot('peak')
+   await consult('二回転に',{turns1:'2',look1:'left'})
+   const {v,...intent}=hash()
+   const binary=await download('save')
+   checkAir(await readAir(binary),intent)
+   const address=page.url()
+   await press('undo')
+   await match({turns1:'1',look1:'left'})
+   await click(page.locator('[data-key="landing1"] button').filter({hasText:'柔らかく'}))
+   await match({turns1:'1',landing1:'soft'})
+   await q('generation').waitFor({state:'hidden'})
+   await shot('controls')
+   await page.goto(address)
+   await match({turns1:'2',look1:'left'})
+   await press('play')
+   await q('seek').focus()
+   await page.keyboard.press('ArrowLeft')
+   await press('peak')
+   const png=await download('photo')
+   assert.equal(png.toString('hex',0,8),'89504e470d0a1a0a')
+   if(server&&process.env.AIR_VRM){
+    await q('file').setInputFiles(process.env.AIR_VRM)
+    await q('reset').waitFor({timeout})
+    await q('spring-mode').waitFor()
+    await press('peak')
+    assert.equal(await q('steady').isChecked(),true)
+    await q('generation').waitFor({state:'hidden'})
+    await shot('vrm')
+    await press('steady')
+    assert.equal(await q('steady').isChecked(),false)
+    await press('steady')
+    assert.deepEqual(await download('save'),binary,'secondary motion changed exported file')
+    await press('reset')
+    assert.equal(await q('spring-mode').isVisible(),false)
+   }
+   const phrase='無人の駅で僕のとこだけ引力がお休みの日'
+   await generate(phrase,{plan:'levitate'})
+   const takes=readRequest(phrase).takes
+   assert.equal(await q('takes button').count(),3)
+   await q('generation').waitFor({state:'hidden'})
+   await shot('variants')
+   await click(q('takes button').nth(1))
+   await match({plan:takes[1].intent.plan})
+   await press('undo')
+   await match({plan:'levitate'})
+   await consult('長めに',{plan:'levitate',hold1:'long'})
+   await generate('右膝で左に二周しながら長めに浮遊',{plan:'levitate',hand1:'right',spin1:'left2',hold1:'long'})
+   await consult('逆回りに',{plan:'levitate',hand1:'right',spin1:'right2',hold1:'long'})
+   const {v:ignore,...hover}=hash()
+   checkAir(await readAir(await download('save')),hover)
+   await page.locator('[data-key="spin1"]').scrollIntoViewIfNeeded()
+   await q('generation').waitFor({state:'hidden'})
+   await shot('hover')
+   await consult('回転なし',{plan:'levitate',hand1:'right',hold1:'long'})
+   assert.equal(hash().spin1,undefined)
+   await generate('おはよう→二段ジャンプ→土下座',{plan:'wave-boost-dogeza'})
+   await consult('真ん中は左手で',{plan:'wave-boost-dogeza',hand2:'left'})
+   await consult('最後を前宙に変更',{plan:'wave-boost-flip',hand2:'left',flip3:'front'})
+   await consult('3場面目を後ろ向きに',{plan:'wave-boost-flip',hand2:'left',flip3:'back'})
+   await q('generation').waitFor({state:'hidden'})
+   await shot('three')
+   await generate('ジャンプ',{plan:'jump',beats1:'1'})
+   await generate('おはよう',{motion:'R09'})
+   await generate('三回バウンド',{plan:'rebound',beats1:'3'})
+   await generate('空中で二回転した後、腰を抜かす',{plan:'airspin-collapse',turns1:'2'})
+   await generate('着ぐるみで視界が歪んで左右にフラつく',{plan:'stagger'})
+   await generate('ロフトの天板で頭を打ったので左手を添える',{plan:'bonk',hand1:'left'})
+   await generate('独唱が終わりステージの中央で礼をする',{plan:'curtain'})
+   await generate('大正解の相手に拍手で祝福を送って',{plan:'clap'})
+   await generate('左によろける',{plan:'stagger',look1:'left'})
+   await consult('反対から',{plan:'stagger',look1:'right'})
+   await generate('左手で頭を押さえて',{plan:'bonk',hand1:'left'})
+   await consult('反対の手で',{plan:'bonk',hand1:'right'})
+   await generate('深くお辞儀',{motion:'bow',depth:'low'})
+   await generate('舞台で深々と一礼',{plan:'curtain',size1:'strong'})
+   await consult('浅く',{plan:'curtain',size1:'soft'})
+   const stunt='二段ジャンプしたら天井に頭をぶつけた'
+   await generate(stunt,{plan:'boost-shock-bonk'})
+   assert.equal(await q('takes button').count(),3)
+   await q('generation').waitFor({state:'hidden'})
+   await q('proposals').scrollIntoViewIfNeeded()
+   await shot('punchline')
+   await click(q('takes button').nth(1))
+   await match({plan:'boost-shock-collapse'})
+   await press('undo')
+   await match({plan:'boost-shock-bonk'})
+   await consult('最後を左手で',{plan:'boost-shock-bonk',hand3:'left'})
+   await generate('手を振ってから空中で左に二回転したら目が回った',{plan:'wave-airspin-stagger-collapse',turns2:'2',look2:'left'})
+   await consult('2場面目をもっと高く',{size2:'strong',turns2:'2',look2:'left'})
+   await consult('回転はそのままで、オチは拍手喝采',{plan:'wave-airspin-wave-curtain',size2:'strong',turns2:'2',look2:'left'})
+   assert.equal(await q('takes button').count(),3)
+   const story=await readAir(await download('save'))
+   assert.ok(Math.abs(story.traits.yaw-720)<.1&&story.traits.seam<1e-6)
+   await q('generation').waitFor({state:'hidden'})
+   await q('takes').scrollIntoViewIfNeeded()
+   await shot('new-ending')
+   await press('undo')
+   await match({plan:'wave-airspin-stagger-collapse',size2:'strong',turns2:'2',look2:'left'})
+   await generate('左足で空中キック',{plan:'airkick',hand1:'left'})
+   await consult('反対の足で',{plan:'airkick',hand1:'right'})
+   const {v:kickVersion,...kick}=hash()
+   checkAir(await readAir(await download('save')),kick)
+   await press('peak')
+   await q('generation').waitFor({state:'hidden'})
+   await shot('kick')
+   await generate('二回拍手',{plan:'clap',beats1:'2'})
+   await consult('長袖向けに',{plan:'clap',beats1:'2',meet1:'tips'})
+   await consult('3回に',{plan:'clap',beats1:'3',meet1:'tips'})
+   const {v:handsVersion,...hands}=hash()
+   checkClap(await readAir(await download('save')),hands)
+   await q('generation').waitFor({state:'hidden'})
+   await page.locator('[data-key="meet1"]').scrollIntoViewIfNeeded()
+   await shot('clap')
+   await generate('左足で空中キックを決めて自画自賛',{plan:'airkick-clap-proud',hand1:'left',beats2:'2',meet2:'tips'})
+   assert.equal(await q('takes button').count(),3)
+   await q('generation').waitFor({state:'hidden'})
+   await q('proposals').scrollIntoViewIfNeeded()
+   await shot('self')
+   await consult('オチは拍手喝采',{plan:'airkick-wave-curtain',hand1:'left'})
+   assert.equal(hash().meet2,undefined)
+   await consult('オチは自分で拍手',{plan:'airkick-clap',hand1:'left'})
+   await consult('最後は指先で',{plan:'airkick-clap',hand1:'left',meet2:'tips'})
+   const examples=async(group,n,title)=>{
+    if(!await q('more-samples').evaluate(el=>el.open))await press('more-samples summary')
+    await q('sample-filter').selectOption(group)
+    const visible=page.locator('#samples button:visible')
+    assert.equal(await visible.count(),n)
+    await q('sample-filter').scrollIntoViewIfNeeded()
+    await shot(group+'-samples')
+    await click(visible.filter({hasText:title}))
+   }
+   await examples('ending',12,'自画自賛')
+   await match({plan:'airkick-clap-proud',meet2:'tips'})
+   await examples('air',12,'浮遊しながら回る')
+   await match({plan:'levitate',hand1:'left',spin1:'right2'})
+   if(!await q('body-tools').evaluate(el=>el.open))await press('body-tools summary')
+   await q('body-tools').scrollIntoViewIfNeeded()
+   await shot('palette')
+   await click(page.locator('#body-editor button').filter({hasText:'拍手する'}))
+   await match({plan:'levitate-clap',hand1:'left',spin1:'right2'})
+   await click(page.locator('[data-key="meet2"] button').filter({hasText:'指先'}))
+   await match({plan:'levitate-clap',hand1:'left',spin1:'right2',meet2:'tips'})
+   await click(page.locator('#options .step-title button').filter({hasText:'前へ'}).first())
+   await match({plan:'clap-levitate',meet1:'tips',hand2:'left',spin2:'right2'})
+   const moved=await readAir(await download('save'))
+   assert.ok(Math.abs(moved.traits.yaw+720)<.1&&moved.traits.seam<1e-6,'rotation after reordering '+moved.traits.yaw)
+   await press('undo')
+   await match({plan:'levitate-clap',hand1:'left',spin1:'right2',meet2:'tips'})
+   await generate('ロケット花火になって空へ上がる感じ',{plan:'star'})
+   await click(q('takes button').nth(2))
+   await match({plan:'boost'})
+   const progress=await page.evaluate(()=>[...new Set(window.gauge)])
+   assert.ok(progress.some(n=>n>5&&n<96)&&progress.some(n=>n>=96),JSON.stringify(progress))
+   console.log(width,'ok',reads.join(' / '),'bytes',binary.length,'photo',png.length,'progress',progress,'resources',new Set(requests).size)
+  }catch(e){
+   console.error(width,reads,hash(),errors.slice(-4),screens)
+   console.error('state',await q('status').innerText(),await q('feedback').textContent(),await q('name').textContent())
+   await shot('problem')
+   throw e
+  }finally{await context.close()}
+ }
+}finally{
+ await browser?.close()
+ await server?.close()
+}

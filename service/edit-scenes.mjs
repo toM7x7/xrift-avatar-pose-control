@@ -1,3 +1,5 @@
+import {reactionIntent} from './reaction-language.mjs'
+import {namedAerial,airOptions} from './air-directives.mjs'
 import {actions,routineFields,routineText,validateRoutine} from '../src/authoring/routine.mjs'
 import {beatFor} from '../planner/story.mjs'
 import {parseScore} from '../planner/score.mjs'
@@ -10,6 +12,9 @@ const remove=/^(?:外[すし]|省[くい]|抜[くい]|消[すし]|削除|カッ�
 const replace=/(?:に|へ)(?:して|する|したい|変え[てる]|替え[てる]|変更(?:して|する)?|差し替え(?:て|る)?|置き換え[てる])?$/
 const error=(message='どの場面をどう変えるか教えてください。例「最後だけゆっくり」「最初にお辞儀を追加」')=>({error:message,choices:[]})
 const aliases=[
+ ['clap',/^(?:拍手|手拍子|手を(?:叩|たた)く)$/],['airkick',/^(?:飛び蹴り|跳び蹴り|空中蹴り|ジャンプキック)$/],
+ ['airspin',/^(?:スピン|回転|スピンジャンプ|回転ジャンプ)$/],['flip',/^(?:前宙|後ろ宙|バク宙|バック宙)$/],
+ ['boost',/^(?:2段ジャンプ|ダブルジャンプ)$/],['levitate',/^ホバリング$/],['rebound',/^バウンド$/],
  ['wave',/^(?:手振り|バイバイ|手を[振ふ](?:る|って))$/],
  ['bow',/^(?:おじぎ|一礼|会釈|ぺこり)$/],['cheer',/^(?:万歳|ばんざい)$/],
  ['nod',/^(?:うなずいて|頷く|頷いて)$/],['turn',/^そっぽを向いて$/],
@@ -22,12 +27,16 @@ const action=s=>Object.keys(actions).find(id=>actions[id]===s)??aliases.find(([,
 // Keep only a validated, single row from a proposal. No follow-up can
 // insert a second beat implicitly or write settings into another scene.
 function oneScene(s,consult,resolve){
+ const reaction=reactionIntent(s)
+ if(reaction)return reaction
  const side=s.match(/^(左|右|両)の?(?:手|腕)(?:で|を)(?:バイバイ|[振ふ](?:る|って))$/)
  if(side)return {motion:'routine',plan:'wave',hand1:({左:'left',右:'right',両:'both'})[side[1]]}
+ if(/→|てから|その後|それから|続いて/.test(s))return
+ const aerial=namedAerial(s)
+ if(aerial)return airOptions(aerial,s).intent
  const id=action(s)
  if(id)return {motion:'routine',plan:id,...(id==='jump'?{beats1:'1'}:{})}
  if(/^(?:驚き|びっくり|照れ隠し|照れ)$/.test(s))return parseScore(beatFor(/照れ/.test(s)?'shy':'shock').score)
- if(/→|てから|その後|それから|続いて/.test(s))return
  const direct=readRoutine(s)??consult(s)
  const parsed=direct??resolve?.(s)
  const result=parsed?.intent??parsed
@@ -133,7 +142,7 @@ export function editScenes(text,current,consult,adjust,resolve){
  const insert=!!placement||add.test(s)||s.startsWith('に')&&at!==null
  const subject=s.replace(placement?.[0]??/^に/,'').replace(add,'').replace(replace,'')
  const controls=/^(?:の|だけ|もう少し|少し|ちょっと|もっと)*(?:[左右両]の?(?:手|腕)|反対の手|低め|高め|早め|遅め|得意げ|自慢げ|誇らしげ|ドヤ顔|ゆっくり|ゆったり|控えめ|元気|遠慮がち|[0-9一二三]+回|(?:最後の)?着地|(?:顔|腕|手|テンポ|速さ|高さ|溜め|反動|向き|間|余韻|大きさ)[はを])/
- const setting=controls.test(subject)&&!action(subject)&&!/振|ダンス|ジャンプ|お辞儀|おじぎ|バイバイ/.test(subject)
+ const setting=/^(?:長袖向け|手のひら|掌|指先)(?:で|に|$)|^(?:反対|逆|左|右)(?:回り|向き)|^(?:後ろ|前)向き|^(?:長|短)め|^(?:反対の)?(?:膝|ひざ)/.test(subject)||controls.test(subject)&&!action(subject)&&!/振|ダンス|ジャンプ|お辞儀|おじぎ|バイバイ/.test(subject)
  const emphasis=s.replace(/^の/,'').match(/^(?:もっと|もう少し|もうちょっと|より|さらに)(.+?)(?:な感じに|な感じで|っぽく|の雰囲気で|に(?:して)?|で)?$/)?.[1]
  const mood=emphasis??(mark&&text.includes(mark[0]+'だけ')?s.match(/^(.+(?:げ|そう|気味))に(?:して)?$/)?.[1]:undefined)
  const changing=at!==null&&replace.test(s)&&!insert&&!setting&&!mood

@@ -25,6 +25,9 @@ main{align-items:stretch;display:grid;grid-template-columns:minmax(0,1fr) minmax
 #views{bottom:14px;left:50%;transform:translateX(-50%);width:min(302px,94%)}
 .photo-row{display:flex;justify-content:center;gap:12px;margin:2px 14px 10px}
 .photo-row button{display:flex;align-items:center;gap:6px;color:#2446a4;background:#edf2ff;font-size:13px;padding:8px 12px}
+#spring-mode:not([hidden]){display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:#284789;min-height:38px;cursor:pointer}
+#steady{width:17px;height:17px;accent-color:var(--blue)}
+#spring-mode span{font-size:12px;color:var(--muted)}
 #local{text-align:center}
 .group{display:flex;background:#f0f3f8;border-radius:11px;padding:4px;gap:3px}
 .group button{flex:1;font-size:13px;padding:6px;white-space:nowrap;color:var(--muted)}
@@ -64,7 +67,9 @@ textarea{display:block;margin:16px 0 12px;border:1px solid #cbd3e2;border-radius
 #review-tip:not(:empty){color:var(--muted);font-size:12px;line-height:1.6;margin:10px 0 0}
 .primary{background:var(--blue);color:white;border-radius:12px;width:100%;font-size:15px;display:flex;align-items:center;justify-content:center;gap:9px;min-height:47px}
 .primary:enabled:hover{background:#2146ca;color:white}
-#generate{margin:15px 0 17px}
+#generate{margin:12px 0}
+#more-samples{margin-bottom:14px}
+#form #feedback{margin-top:6px}
 .quick:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .quick button{border:1px solid #c8d6f3;color:#264dba;background:white;font-size:13px;font-weight:550;padding:6px 10px;border-radius:18px}
 #consult{margin:10px 0 16px;border-radius:13px;background:#eef4ff;padding:12px}
@@ -107,6 +112,22 @@ h2{font-size:17px}
 #local-choice:not([hidden]){display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px;color:#2d4673;min-height:32px}
 #local-choice input{width:17px;height:17px;accent-color:#305cf4;flex-shrink:0}
 #jury-note{font-size:13px;color:var(--muted);margin:6px 0}
+/* Reserve exactly the preview area before the local engine is ready. */
+#startup{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:6px;color:#203967}
+#startup svg{height:clamp(57px,38%,110px);max-width:78%;margin-bottom:6px;color:#365ef1}
+#startup.preparing{bottom:42px}
+#startup strong{font-size:15px}
+#startup small{font-size:12px;color:#435878;max-width:92%}
+#startup~.overlay,#startup~#views{visibility:hidden}
+.playback[inert]{opacity:.52}
+#form[data-first-tap] #generate{opacity:1;background:#2449b3;cursor:wait}
+#form[data-first-tap] #generate>span:last-child{display:none}
+@keyframes jump-beat{0%,55%,100%{opacity:.45}20%{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ #startup:not(.stopped) .figure{animation:jump-beat 1.6s ease infinite}
+ #startup .figure:nth-of-type(2){animation-delay:.2s}
+ #startup .figure:nth-of-type(3){animation-delay:.4s}
+}
 #generation:not([hidden])~#views{visibility:hidden}
 #generation{position:absolute;z-index:1;bottom:10px;left:50%;transform:translateX(-50%);width:min(370px,94%);border:1px solid #ffffffdb;border-radius:16px;background:#122653ed;box-shadow:0 8px 30px #102b5529;color:white;padding:13px 15px;pointer-events:none}
 #generation>div:first-child{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600}
@@ -133,6 +154,11 @@ h2{font-size:17px}
 [hidden]{display:none!important}
 #status{margin:auto 0 14px;line-height:1.7}
 .error,#status.error{color:#a43018}
+#body-fit{margin:0 0 12px;padding:9px 13px 13px;background:#f1f5ff;border:1px solid #cfddff;border-radius:14px}
+#body-fit label{display:flex;gap:8px;align-items:center;min-height:40px;font-size:14px;font-weight:650;color:#18345f;cursor:pointer}
+#body-fit input{width:18px;height:18px;accent-color:#2856dc;flex-shrink:0}
+#fit-info{font-size:13px;line-height:1.6;color:#415474;margin:0}
+#fit-badge{font-size:12px;padding:2px 7px;background:#eef3ff;color:#163f9e;border-radius:8px}
 #save{background:#172238}
 dialog{border:none;border-radius:20px;max-width:min(460px,92%);padding:26px;color:inherit}
 dialog p{margin:16px 0}
@@ -162,6 +188,19 @@ dialog::backdrop{background:#15233e66}
  .overlay{top:7px}
  #views{bottom:5px}
 }
+/* Keep the first prompt and its action together on short portrait screens. */
+@media(max-width:760px) and (max-height:760px) and (orientation:portrait){
+ .bar{height:48px}
+ main{margin-top:8px;gap:8px}
+ .right{padding:12px 14px}
+ #prompt{margin:8px 0;min-height:60px;padding:8px 11px;line-height:1.35}
+ #generate{margin:8px 0}
+ .transport{padding:6px 11px}
+ .photo-row{margin:0 10px 6px}
+ #local{font-size:10px;padding:0 9px 6px}
+ .playback{margin-bottom:0}
+ .stage{min-height:0;height:clamp(200px,calc(100svh - 361px),var(--preview,270px));flex:none}
+}
 .step-title{margin:1em 0 .4em;padding-top:.75em;border-top:1px solid #cbd9eb;color:#234583;font-size:15px}
 
 #local-info{font-size:12px;line-height:1.6;color:#50596a}
@@ -180,8 +219,16 @@ dialog::backdrop{background:#15233e66}
 #body-editor{margin:8px 0;border:0;padding:0;min-width:0}
 #body-editor legend{font-size:13px;margin-bottom:6px}
 #body-editor small{display:block;color:#536484;margin:.5rem 0}
-.body-palette{display:flex;flex-wrap:wrap;gap:5px}
+.body-palette{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.body-palette strong{width:100%;font-size:12px;color:#425376}
+#samples [data-group]{line-height:1.45;min-height:42px;overflow-wrap:anywhere}
 .body-palette button,.step-title button:not(.text-button){color:#353685;border:1px solid #cfd8ea;border-radius:10px;background:#f4f6ff;padding:7px 10px;font-size:13px}
 .step-title button:not(.text-button){margin-left:.3rem}
 @media(max-width:520px){#options .setting[data-key^=size],#options .setting[data-key^=beats]{font-size:13px}
-#options .step-title button{min-height:36px}}
+#options .step-title button{min-height:36px}
+#options .setting:where([data-key^=turns],[data-key^=rate],[data-key^=flip],[data-key^=hold],[data-key^=hand],[data-key^=spin]){font-size:13px}
+#options .setting:not([data-key^=spin],[data-key^=meet]) .group:not(.slider):not(:has(button:nth-child(4))){width:68%}
+#options .setting:is([data-key^=spin],[data-key^=meet]){align-items:flex-start;flex-direction:column}
+#options .setting:is([data-key^=spin],[data-key^=meet]) .group{width:100%}}
+.setting[data-key^=spin] .group{flex-wrap:wrap}
+.setting[data-key^=spin] .group button{min-width:50px}
