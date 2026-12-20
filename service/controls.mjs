@@ -47,6 +47,17 @@ export function applyChanges(intent,changes){
  // neighbouring scene. A leg span is not a height.
  const switched=new Set()
  if(intent.motion==='routine')intent.plan.split('-').forEach((id,i)=>{
+  if(['receive','shot','spike','dunk','comet'].includes(id)){
+   const k='recoil'+(i+1)
+   if(Object.hasOwn(changes,k)&&changes[k]!==intent[k]){
+    switched.add(String(i+1))
+    if(changes[k]===null)delete next[k]
+    else next[k]=changes[k]
+    // A hand used on the forehead and a dodge direction are independent.
+    delete next['look'+(i+1)]
+   }
+   return
+  }
   if(id!=='invert')return
   const j=i+1,role='role'+j
   // A hover may carry its own leg shape. Set both selectors first,

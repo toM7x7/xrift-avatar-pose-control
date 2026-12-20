@@ -278,6 +278,19 @@ function authoredPose(rig,pose,options={}){
     if(orientation)q.slerp(face.multiply(new Quaternion(...orientation).normalize()),u)
    }
    target={wrist:at.clone().sub(pt.clone().multiplyScalar(scale).applyQuaternion(q)),hand:q,point:at}
+   if(t.reachArc){
+    // A free swing aims in a direction as the elbow extends. Approach
+    // full reach smoothly. Keep exact targets for contact with objects.
+    const shoulder=point(b[side+'UpperArm']),limb=info.limbs[side]
+    const length=(limb.upperLength+limb.foreLength)*scale
+    const aim=target.wrist.clone().sub(shoulder),u=aim.length()/length
+    if(u>.83){
+     const extent=.83+.152*Math.tanh((u-.83)/.152)
+     const shift=aim.multiplyScalar(t.reachArc*(extent/u-1))
+     target.wrist.add(shift)
+     target.point.add(shift)
+    }
+   }
   }
   if(target)handTargets[side]=target
  }

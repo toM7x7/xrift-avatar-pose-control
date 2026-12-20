@@ -342,9 +342,9 @@ def fit_captions(families, negatives, trajectories, definitions, flags, joint=Fa
                         heads=heads, pool=pool, detectors=selected)
 
 def train(packet, joint=False, pool=False):
-    poses, errors = (None, {}) if packet.get('task') in {'endings', 'reactions', 'signals', 'mime', 'contact', 'character', 'jet', 'sky', 'cast', 'hero', 'waltz', 'music', 'balance', 'invert'} else fit_poses(packet['poses'])
+    poses, errors = (None, {}) if packet.get('task') in {'endings', 'reactions', 'signals', 'mime', 'contact', 'character', 'jet', 'sky', 'cast', 'hero', 'waltz', 'music', 'balance', 'invert', 'court'} else fit_poses(packet['poses'])
     text, tuning = fit_captions(packet['families'], packet['negatives'], packet['trajectories'], packet['definitions'], packet['features'], joint,
-                                pool, blend_detectors=packet.get('task') in {'hero', 'waltz', 'music', 'balance', 'invert'})
+                                pool, blend_detectors=packet.get('task') in {'hero', 'waltz', 'music', 'balance', 'invert', 'court'})
     data = dict(poses=poses, text=text, errors=errors, tuning=tuning)
     path = Path('air-export.json')
     path.write_text(json.dumps(data, separators=(',', ':'), ensure_ascii=False), encoding='utf8')

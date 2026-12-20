@@ -1,5 +1,6 @@
 // An aerial event owns all four limbs. The performer changes shape in a
 // non-rotating frame. The solver then places the whole body on its flight path.
+import {courtPose,guideBall} from './court.mjs'
 import {impactArc,bumpTiming,impactLayer,releaseGrip} from './bump.mjs'
 import {isJet,jetDuration,jetPeak,jetPose} from './jet.mjs'
 import {onStage,isHover,isSkyBeat,skyStart,clapMarks} from './sky-basis.mjs'
@@ -249,7 +250,7 @@ export function sampleAerial(frame,info,step,time,controls){
  const {segments}=air
  // Rescaling time after adding another scene may shift the take-off
  // or touchdown key by a few ulps. Sample the same side of each seam.
- if(isJet(id)||onStage(id)){
+ if(air.court||isJet(id)||onStage(id)){
   const {start,end}=segments[0]
   if(Math.abs(time-start)<1e-10)time=start
   if(Math.abs(time-end)<1e-10)time=end
@@ -263,19 +264,22 @@ export function sampleAerial(frame,info,step,time,controls){
  if(seg&&u>1e-8&&u<1-1e-8){
   let cache=takeoffs.get(info)
   if(!cache)takeoffs.set(info,cache=new Map())
-  if(!cache.has(id))cache.set(id,sampleAerial(structuredClone(frame),info,step,seg.start))
+  const key=air.court?seg:id
+  if(!cache.has(key))cache.set(key,sampleAerial(structuredClone(frame),info,step,seg.start))
   // A hovering turn accelerates as the body rises. Its duration is
   // controlled by the hang time, independent of the knee being lifted.
-  const rotating=id==='airspin'||id==='spinkick'||isHover(id)&&air.spin
-  const turnPhase=id==='spinkick'?u+.07*Math.sin(u*Math.PI)**2:u
-  const yaw=rotating?360*air.direction*air.turns*orbit(turnPhase,air.turns===1?.31:.22):0
+  const rotating=id==='airspin'||id==='spinkick'||(isHover(id)||air.court)&&air.spin
+  // Finish the spin before releasing at a stationary target. At the
+  // same fraction of the jump a slow full-flight turn would face away.
+  const turnPhase=id==='dunk'?Math.min(1,u/.536):id==='comet'?Math.min(1,u/.609):id==='spinkick'?u+.07*Math.sin(u*Math.PI)**2:u
+  const yaw=rotating?360*air.direction*air.turns*orbit(turnPhase,id==='dunk'?.18:air.turns===1?.31:.22):0
   const pitch=id==='flip'?360*air.flip*orbit(u,.33):0
   const tau=.032
   const dt=Math.min(tau,Math.min(u,1-u)*seg.duration)
   // Resolve exact midpoints identically even if reducing absolute time
   // modulo a longer loop introduced a sub-picosecond rounding error.
   stretch=extensionSpeed(id,seg,u<.5-1e-10)*dt*(1-dt/(2*tau))
-  const flight={rise:path(id,u,seg),yaw,pitch,launch:cache.get(id)}
+  const flight={rise:path(id,u,seg),yaw,pitch,launch:cache.get(key)}
   // A raised arm shifts the centre of mass relative to the soles.
   // Measure both contact keys for each body. A shared take-off key
   // cannot describe an asymmetrical touchdown after a surprise.
@@ -283,21 +287,21 @@ export function sampleAerial(frame,info,step,time,controls){
    // A powered descent can actively line up the toe contacts, including
    // through the last frames of a hovering turn.
    flight.align=ramp(time,seg.end-.242*air.scale,seg.end-.088*air.scale)
-  }else if(air.impact&&time>seg.hit){
+  }else if(air.court||air.impact&&time>seg.hit){
    let keys=arrivals.get(info)
    if(!keys)arrivals.set(info,keys=new WeakMap())
    if(!keys.has(seg))keys.set(seg,sampleAerial(structuredClone(frame),info,step,seg.end))
    flight.arrival=keys.get(seg)
-   flight.toward=ramp(time,seg.hit,seg.end)
+   flight.toward=air.court?ease(u):ramp(time,seg.hit,seg.end)
   }
   frame.flight=flight
  }
  const jet=seg&&isJet(id)?jetPose(step,u):null
  if(jet&&frame.flight)Object.assign(frame.flight,jet.path)
- const local=jet?jet.sample:seg?onStage(id)?skyPose(step,u):localPose(step,index,u):null
+ const local=air.court?courtPose(step,time,seg,u,seg?null:ground(id,time,prev,next,air)):jet?jet.sample:seg?onStage(id)?skyPose(step,u):localPose(step,index,u):null
  const impact=air.impact&&impactLayer(step,time)
  for(const [side,d] of [['left',1],['right',-1]]){
-  const original=seg?local(d):ground(id,time,prev,next,air)
+  const original=local?local(d):ground(id,time,prev,next,air)
   const a=impact?impact(original,d):original
   frame.pelvis={offset:a.pelvis??[0,-.029+stretch,-.002],rot:a.hip??[0,(id==='flip'||id==='tuck'?.43:.22)*a.trunk[1],0]}
   frame.torso.rot=a.trunk
@@ -324,6 +328,7 @@ export function sampleAerial(frame,info,step,time,controls){
    frame.fingers[side].thumb.curl+=Math.max(0,grip)*56
   }else if(a.impact)arm(frame,info,side,d,...a.hand,a.impact.shrug)
   else arm(frame,info,side,d,...a.hand)
+  if(a.marks)guideBall(frame,info,side,d,a.marks,a.feedback)
   if(a.clap)clapInAir(frame,info,side,d,a.clap)
   if(a.gesture)shapeHands(frame,side,d,air.signal,a.gesture)
   if(seg&&(id==='tuck'||id==='flip')){

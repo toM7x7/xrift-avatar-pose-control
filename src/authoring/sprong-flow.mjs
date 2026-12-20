@@ -23,18 +23,22 @@ export function followTrack(step,frame,u,weight){
  return {sample,w,tilt:clamp(frame.torso.rot[2],-8,8)}
 }
 
-export function armTrack(style,row,active,d,angle,plane,flex){
+export function armTrack(style,row,active,d,angle,plane,flex,overhead=false){
  const i=d===1?5:8
  const target=style.sample
  const explicit=row.some(id=>['wave','scratch','reach','open','cheer'].includes(id))
  const locked=active&&row.some(id=>['wave','scratch','reach'].includes(id))
- const blend=style.w*(locked?.09:explicit?.29:.65)
+ // A flinch with folded elbows sends both sets of fingertips
+ // inwards. Preserve the blocking of the hands and let the learned
+ // response lead with the chest, eyes and a small change in arm height.
+ const flinch=row.includes('shock')&&!explicit&&!overhead
+ const blend=style.w*(locked?.09:flinch?.1:explicit?.29:.65)
  const maxDelta=locked?24:explicit?56:95
  // Bent elbows projected in front of the chest can turn pride into
  // surprise. Keep the elbows out and the hands below the sternum.
  const proud=row.includes('proud')&&!explicit
- const reach=proud?Math.min(12,target[i+1]):target[i+1]
- const bend=proud?Math.min(59,target[i+2]):target[i+2]
+ const reach=flinch?Math.min(24,target[i+1]):proud?Math.min(12,target[i+1]):target[i+1]
+ const bend=flinch?Math.min(92,target[i+2]):proud?Math.min(59,target[i+2]):target[i+2]
  // Follow the lateral transfer with opposite shoulder heights. This
  // keeps a wide, sustained opening from reading as a rigid T pose.
  const lift=row.includes('sway')&&!locked?d*style.tilt*1.85:0

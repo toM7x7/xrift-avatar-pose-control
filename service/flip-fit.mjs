@@ -2,6 +2,7 @@
 // head radius suggests. Fit only a predicted floor crossing during an inversion.
 // Keep the original generation immutable and all adjustments local.
 import {AnimationMixer,Matrix4,Vector3} from 'three'
+import {courtEnvelope} from './court-fit.mjs'
 import {denseVrmaCopy} from './dense-vrma.mjs'
 import {makeRoutine} from '../src/authoring/routine.mjs'
 
@@ -18,10 +19,10 @@ export function flipProfile(vrm,height){
  const cap=height-point(head).y
  if(!(cap>0&&cap<height*.65))return
  // Estimate a centre above the neck. The reference point travels with
- // the head, including during a somersault. No vertex data are retained.
+ // the head, including during a somersault. Only support samples are kept for hand clearance.
  const center=head.worldToLocal(point(head).add(new Vector3(0,.37*cap,0)))
  const sign=vrm.meta?.metaVersion==='0'?-1:1
- return {head,hips,center,cap,height,rest,sign}
+ return {head,hips,center,cap,height,rest,sign,court:courtEnvelope(vrm,head,cap)}
 }
 
 const ramp=u=>{

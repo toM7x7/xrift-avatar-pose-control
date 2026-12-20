@@ -1,7 +1,10 @@
+import {flinchTail} from '../src/authoring/through-flinch.mjs'
 // Retarget a stationary contact after VRMA has rescaled the hips. The
 // main solver only needs normalized bones. The three point landing
 // also measures support surfaces on the local avatar, in memory.
 import {AnimationMixer,LoopOnce,Quaternion,Vector3} from 'three'
+import {courtMoves} from '../src/authoring/court.mjs'
+import {fitCourt} from './court-fit.mjs'
 import {mimeMoves} from '../src/authoring/mime.mjs'
 import {makeRoutine} from '../src/authoring/routine.mjs'
 import {denseVrmaCopy} from './dense-vrma.mjs'
@@ -127,8 +130,9 @@ function align(pair,step,mixer,action,balance){
  return {part,peak,changes}
 }
 
-function fitContacts(vrm,profile,clip,intent,bytes){
- const has=id=>id==='gravity'||id==='invert'||id==='violin'||id==='hero'||id==='kneel'||isSkyBeat(id)||profile&&id==='dogeza'||mimeMoves.includes(id)||['knock','comfort','refuse','worry'].includes(id)
+function fitContacts(vrm,profile,clip,intent,bytes,afterBow=false){
+ const gesture=id=>profile?.court&&['wave','scratch','cheer','jump'].includes(id.split('.')[0])
+ const has=id=>gesture(id)||id==='gravity'||id==='invert'||id==='violin'||id==='hero'||id==='kneel'||isSkyBeat(id)||profile&&(id==='dogeza'||profile.court&&courtMoves.includes(id))||mimeMoves.includes(id)||['knock','comfort','refuse','worry'].includes(id)
  if(intent?.motion!=='routine')return
  const hasTap=profile&&(intent.plan.split('-').includes('bonk')||
   Object.entries(intent).some(([k,v])=>k.startsWith('impact')&&v!=='avoid'))
@@ -144,15 +148,18 @@ function fitContacts(vrm,profile,clip,intent,bytes){
  const parts=new Set(),tracks=new Map()
  const sign=vrm.meta?.metaVersion==='0'?-1:1
  try{
-  for(const step of idle.routine){
+  for(const [index,step] of idle.routine.entries()){
    const incident=hasTap&&temple(step)
-   if(!incident&&!has(step.row[0]))continue
-   const jobs=step.gravity||step.invert?['invert']:step.row[0]==='violin'?['violin']:step.hero?['hero']:isSkyBeat(step.row[0])?['applause']:step.row[0]==='dogeza'?['kneel']:incident?[incident]:['feet',...characterTemples(step)]
+   const flinch=profile?.court&&step.flinch
+   if(afterBow?step.row[0]!=='dogeza':!flinch&&!incident&&!has(step.row[0]))continue
+   const tail=flinch?flinchTail(idle.routine[index+1].length):0
+   const jobs=afterBow||flinch||step.air?.court||step.incoming||gesture(step.row[0])?['court']:step.gravity||step.invert?['invert']:step.row[0]==='violin'?['violin']:step.hero?['hero']:isSkyBeat(step.row[0])?['applause']:step.row[0]==='dogeza'?['kneel']:incident?[incident]:['feet',...characterTemples(step)]
    if(step.row[0]==='wall')jobs.push('wall')
    for(const target of jobs){
     const part=typeof target==='string'?target:'temple'
-    const pair=part==='invert'||part==='violin'||part==='temple'||part==='hero'?null:['left','right'].map(s=>chain(vrm,clip,s,part==='kneel'||part==='applause'?'wall':part))
-    let alignment=part==='invert'?fitInvert(vrm,clip,step,mixer,action,match,chain,idle.routine):
+    const pair=part==='invert'||part==='violin'||part==='temple'||part==='hero'?null:['left','right'].map(s=>chain(vrm,clip,s,['court','kneel','applause'].includes(part)?'wall':part))
+    let alignment=part==='court'?fitCourt(profile,pair,step,mixer,action,tail):
+     part==='invert'?fitInvert(vrm,clip,step,mixer,action,match,chain,idle.routine):
      part==='violin'?fitMusic(vrm,clip,step,mixer,action,match,chain):
      part==='hero'?fitHero(vrm,clip,step,mixer,action,match,chain):
      part==='applause'?fitApplause(pair,step,mixer,action,match,vrm):part==='kneel'?fitKneel(profile,pair,step,mixer,action,match,vrm):part==='temple'?
@@ -194,20 +201,29 @@ function fitContacts(vrm,profile,clip,intent,bytes){
  }}
 }
 
+// Apply corrections to the last exported channels. Keep the input
+// immutable and unwind in reverse so that even a shared joint is restored.
 export function fitBody(vrm,profile,clip,intent,bytes){
- const flip=fitFlips(vrm,profile,clip,intent,bytes)
- // Both fitters may update the hips in different sections of a clip.
- // Start the second pass on the first pass's bytes and restore in reverse.
- let contacts
- if(flip)flip.apply(true)
- try{contacts=fitContacts(vrm,profile,clip,intent,flip?.bytes??bytes)}
- finally{flip?.apply(false)}
- if(!contacts)return flip
- const parts=contacts.parts
- if(flip)for(const kind of flip.parts??['flip'])parts.add(kind)
- return {source:bytes,bytes:contacts.bytes,parts,apply(active){
-  if(active)flip?.apply(true)
-  contacts.apply(active)
-  if(!active)flip?.apply(false)
- }}
+ let fit=fitFlips(vrm,profile,clip,intent,bytes)
+ function layer(fn){
+  const base=fit
+  let next
+  base?.apply(true)
+  try{next=fn(base?.bytes??bytes)}
+  finally{base?.apply(false)}
+  if(!next)return
+  const parts=new Set(next.parts)
+  if(base)for(const kind of base.parts??['flip'])parts.add(kind)
+  fit={source:bytes,bytes:next.bytes,parts,apply(active){
+   if(active)base?.apply(true)
+   next.apply(active)
+   if(!active)base?.apply(false)
+  }}
+ }
+ layer(source=>fitContacts(vrm,profile,clip,intent,source))
+ // In a deep bow the adapted spine and the palms move together. Measure
+ // arm clearance after that change on short-legged, large-headed avatars.
+ if(profile?.court&&intent?.motion==='routine'&&intent.plan.split('-').includes('dogeza'))
+  layer(source=>fitContacts(vrm,profile,clip,intent,source,true))
+ return fit
 }

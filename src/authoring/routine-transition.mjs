@@ -51,7 +51,15 @@ export function transitionFrame(steps,base,w,info,sample){
   // Interpolate shoulder and elbow controls before wrist IK, so the
   // hands travel around the chest rather than cutting through it.
   for(const [side,d] of [['left',1],['right',-1]]){
-   arm(f,info,side,d,...mix(from[side],to[side],ease(x-lead)))
+   const t=ease(x-lead)
+   arm(f,info,side,d,...mix(from[side],to[side],t))
+   // The new temple brush has a distinct grip. Keeping the outgoing
+   // fingers for the whole blend snaps them shut on the next frame.
+   for(const [name,finger] of Object.entries(f.fingers[side])){
+    const other=g.fingers[side][name]
+    for(const channel of ['curl','spread'])
+     finger[channel]+=t*(other[channel]-finger[channel])
+   }
   }
   return {...f,weight:1,phase:'idle',layers:w}
  }

@@ -10,7 +10,8 @@ import {directBalance} from './balance-director.mjs'
 import {selfClap} from './reaction-language.mjs'
 
 const publicCue=/(?:会[場館]|劇場|もぬけ|自画自賛|人違い|別人|見間違|無人|無観客|席|拍手|声援|歓声|歓呼|手を[叩た]|視線|目が合|目撃|気まず|[一1]位|勝者|栄冠|新記録|記録[更達]|見られ|視聴者|聞き手|聴衆|観客|誰も|[一1]人も|優勝|金メダル|喝采|見つめ|アンコール|配信|放送|中継|赤面|恥ずかし|みんな|ブラボー)/
-const act=/(?:逆立ち|倒立|さかだち|ハンドスタンド|とうりつ|ジャンプ|[跳飛][び躍んぶ]|回転|スピン|宙|空中|ダッシュ|キック|蹴り|[飛滑]行|滑空|浮遊|ホバ|バウンド|指揮|バイオリン|ヴァイオリン|フィドル|もつれ|取り直|立ち直|[堪こ]らえ|傾[くいき]|おっと|よろ|転[び倒]|[気空]を[か掻]|耐え|持ち直|立て直|踏みとど|踏ん張|[急制]動|急停止|ブレーキ|逆噴射|ふら|ぐら|こけ|滑っ|転ば)/
+import {courtMoves} from '../src/authoring/court.mjs'
+const act=/(?:ダンク|スパイク|シュート|バスケ|アタック|メテオ|光[球玉]|隕石|キャッチ|ドッジ|ボール|逆立ち|倒立|さかだち|ハンドスタンド|とうりつ|ジャンプ|[跳飛][び躍んぶ]|回転|スピン|宙|空中|ダッシュ|キック|蹴り|[飛滑]行|滑空|浮遊|ホバ|バウンド|指揮|バイオリン|ヴァイオリン|フィドル|もつれ|取り直|立ち直|[堪こ]らえ|傾[くいき]|おっと|よろ|転[び倒]|[気空]を[か掻]|耐え|持ち直|立て直|踏みとど|踏ん張|[急制]動|急停止|ブレーキ|逆噴射|ふら|ぐら|こけ|滑っ|転ば)/
 const neg=/(?:しないで|いらない|無し|省[くき]|見ないで|変え[ずな]|禁止|やめ|なかったことに|起きないよう|かもしれ|可能性|なったらいい|たらいい|てほしいけど|ほしいな|嘘の|があるか|できるか|どうすれば|を教え|って何)/
 const self=/(?:自分(?:自身)?(?:で|に|を|の.{0,5}に).{0,12}(?:拍手|手を[た叩])|(?:自画自賛|我ながら))/
 const witnessed=/(?:拍手|歓声|喝采|声援|見て|会場|劇場|観客|アンコール|目撃|放送|見られ|恥ずかし|赤面|誰も|人違い|別人|誤解|優勝|大会|[客観]席|スタンド|手を[叩た])/
@@ -22,7 +23,12 @@ const fullStop=/^[、,。・→⇒!！]+|[、,。・→⇒!！]+$/g
 
 export function afterAct(text,resolve){
  // The opening wish is distinct from the action that follows.
- const s=text.replace(/\s+(?=(?:まさか|ところが|意外|結局|なんと|観客|会場|客席|みんな|誰も|優勝|拍手|[一1]位))/g,'、').replace(/\s+/g,'').replace(/^(?:(?:観客|客席|会場|みんな|友人|お客さん)(?:から)?の)?(?:[大小]きな|万雷の|盛大な)?(?:拍手|声援|歓声|喝采|大喝采|大歓声)(?:を|が)?(?:期待し|想像し|夢見|求め|浴びたく|もらいたく|聞きたく)て[、,]?(?=.{1,34}(?:のに|ところが|はずが|思ったら|けど|けれど|実際は))/,'')
+ // A returned sound belongs to the audience. Do not interpret it
+ // as the object itself bouncing back, or make the actor applaud.
+ const s=text.replace(/を見た(?=(?:会場|客席|観客|みんな|観衆|スタンド)(?:から|が|は))/g,'を披露したら')
+  .replace(/(拍手|声援|喝采|歓声)(?:が|も)(?:返って|返っ|かえって|戻って)[くき来た][るた]?/g,'$1が起こった')
+  .replace(/(?:客席|会場|スタンド|観客席)(?:のほう)?を(?:見た|見回した|見渡した)ら(?=.{0,6}(?:無人|空っぽ|空席|がらん|誰も|客が|観客が))/g,'、会場は')
+  .replace(/\s+(?=(?:まさか|ところが|意外|結局|なんと|観客|会場|客席|みんな|誰も|優勝|拍手|[一1]位))/g,'、').replace(/\s+/g,'').replace(/^(?:(?:観客|客席|会場|みんな|友人|お客さん)(?:から)?の)?(?:[大小]きな|万雷の|盛大な)?(?:拍手|声援|歓声|喝采|大喝采|大歓声)(?:を|が)?(?:期待し|想像し|夢見|求め|浴びたく|もらいたく|聞きたく)て[、,]?(?=.{1,34}(?:のに|ところが|はずが|思ったら|けど|けれど|実際は))/,'')
  if(!act.test(s)||!publicCue.test(s)||neg.test(s)||observer.test(s)||blocksMotion(s))return
  // A failed attempt to elicit applause is a physical part of
  // simultaneous clapping and airborne kicks, with its own timing.
@@ -30,7 +36,7 @@ export function afterAct(text,resolve){
  // Try the last complete action first. Only a prefix with a known
  // performance can be expanded, and it must not swallow a reaction.
  const points=consequences(s)
- for(const m of s.matchAll(/(?:[決き]めて|キメて)(?=(?:まさか|なんと|優勝|初優勝|[一1]位|金メダル|客席|拍手|歓声))|(?:の|した|った)(?:あと|後)(?:で|は|に)?(?=(?:自分|自画自賛|歓声|観客|拍手|誰も))|[、。→⇒,.!？?！・…]+|(?<=[ただ])(?:ので|から(?=自分|仲間|家族|みんな|お客|友達))|(?<=[るた])と(?=(?:自分|観客|拍手|声援|大歓|歓声|会場|誰も|みんな|先生|お客|優勝|仲間))|(?:ところ|瞬間|姿|とこ)を(?=.{0,18}(?:撮影|目撃|見られ|見つか|録画|配信))|(?:を|が)(?=うっかり.{0,9}(?:収録|放送|撮影|配信|中継))|(?<=直し|戻し|整え|直っ|堪え|戻っ)て(?=.{0,9}(?:客席|スタンド|観客|仲間|視聴者|会場))|(?:した|った|た|だ)(?:直後|瞬間|ら)(?:に|は)?/g)){
+ for(const m of s.matchAll(/(?:[決き]めて|キメて|が[決き]まり|を成功させ)(?=(?:まさか|なんと|優勝|初優勝|[一1]位|金メダル|客席|観客|スタンド|拍手|歓声))|(?:の|した|った)(?:あと|後)(?:で|は|に)?(?=(?:自分|自画自賛|歓声|観客|拍手|誰も))|[、。→⇒,.!？?！・…]+|(?<=[ただ])(?:ので|から(?=自分|仲間|家族|みんな|お客|友達))|(?<=[るた])と(?=(?:自分|観客|拍手|声援|大歓|歓声|会場|誰も|みんな|先生|お客|優勝|仲間))|(?:ところ|瞬間|姿|とこ)を(?=.{0,18}(?:撮影|目撃|見られ|見つか|録画|配信))|(?:を|が)(?=うっかり.{0,9}(?:収録|放送|撮影|配信|中継))|(?<=直し|戻し|整え|直っ|堪え|戻っ)て(?=.{0,9}(?:客席|スタンド|観客|仲間|視聴者|会場))|(?:した|った|た|だ)(?:直後|瞬間|ら)(?:に|は)?/g)){
   points.push([s.slice(0,m.index),s.slice(m.index+m[0].length)])
  }
  const checked=new Set()
@@ -60,7 +66,7 @@ export function afterAct(text,resolve){
   if(setup.plan==='levitate'&&!setup.signal1&&/(?:[手腕]を[振ふ]|バイバイ|挨拶|手を上げ|手を広げ)/.test(prefix))continue
   const steps=setup.plan.split('-')
   const recovery=steps.at(-1)==='balance'
-  if(!recovery&&(steps.length!==1||!['jump','conduct','violin','invert','gravity'].includes(setup.plan)&&!isAerial(setup.plan)))continue
+  if(!recovery&&(steps.length!==1||!['jump','conduct','violin','invert','gravity',...courtMoves].includes(setup.plan)&&!isAerial(setup.plan)))continue
   if(!recovery&&/(?:踏みとど|腕を回[しす]|耐え|急停止|逆噴射|おっと|こらえ|立て直|よろ|持ち直|急制動|ブレーキ)/.test(s))continue
   if(recovery&&/(?:おっと|こらえ|立て直|よろ|持ち直|踏みとど|反動|腕を回|ブレーキ|急制動|転倒)/.test(event))continue
   const result=playEnding(setup,reading.key,fixed?.id??last)

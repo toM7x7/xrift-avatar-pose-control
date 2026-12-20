@@ -230,7 +230,7 @@ dialog::backdrop{background:#15233e66}
 @media(max-width:520px){#options .setting[data-key^=size],#options .setting[data-key^=beats]{font-size:13px}
 #options .step-title button{min-height:36px}
 #options .setting:where([data-key^=turns],[data-key^=rate],[data-key^=flip],[data-key^=hold],[data-key^=hand],[data-key^=spin]){font-size:13px}
-#options .setting:not([data-key^=spin],[data-key^=meet],[data-key^=role],[data-key^=impact]) .group:not(.slider):not(:has(button:nth-child(4))){width:68%}
+#options .setting:not([data-key^=spin],[data-key^=meet],[data-key^=role],[data-key^=impact],[data-key^=recoil]) .group:not(.slider):not(:has(button:nth-child(4))){width:68%}
 #options .setting:is([data-key^=spin],[data-key^=meet]){align-items:flex-start;flex-direction:column}
 #options .setting:is([data-key^=spin],[data-key^=meet]) .group{width:100%}}
 .setting[data-key^=spin] .group{flex-wrap:wrap}
@@ -260,3 +260,13 @@ dialog::backdrop{background:#15233e66}
  grid-template-columns:repeat(2,minmax(0,1fr))
 }
 #options .setting[data-key^=signal] .group:has(button:nth-child(4):last-child) button{min-height:44px}
+
+/* Keep all outcomes readable even at 320px. The response to an incoming
+   ball has three options, a throw has four including the unbroken finish. */
+#options .setting.ball-control{flex-wrap:wrap}
+#options .setting.ball-control .group{flex-grow:1}
+#options .setting.ball-control .group button{min-height:44px;line-height:1.4}
+#options .setting[data-key^=recoil]{flex-direction:column;align-items:stretch}
+#options .setting[data-key^=recoil] .group{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#options .setting[data-key^=recoil] button{white-space:normal;text-wrap:balance}
+#options .setting[data-key^=recoil] button:last-child:nth-child(odd){grid-column:1/-1}

@@ -1,3 +1,5 @@
+import {flinchTiming,throughFlinch,guardArm} from './through-flinch.mjs'
+import {courtNames,courtMoves,courtFields,courtTitle,courtTiming,receiveTiming,sampleReceive} from './court.mjs'
 import {gravityTitle,gravityTiming,gravityFields,sampleGravity} from './gravity.mjs'
 import {invertTitle,invertTiming,invertFields,sampleInvert} from './invert.mjs'
 import {balanceRoles,balanceTitle,balanceTiming,connectBalance,sampleBalance} from './balance.mjs'
@@ -22,16 +24,16 @@ import {predictMaster} from './learned-master.mjs'
 import {makeExercise,arm} from './item-motion.mjs'
 
 export const actions={
- gravity:'無重力の逆立ち',invert:'逆立ち',balance:'踏みとどまる',violin:'バイオリン',conduct:'指揮',hero:'片膝で着地',kneel:'片膝をつく',...aerialNames,...reactionNames,...mimeNames,...characterNames,
+ gravity:'無重力の逆立ち',invert:'逆立ち',balance:'踏みとどまる',violin:'バイオリン',conduct:'指揮',hero:'片膝で着地',kneel:'片膝をつく',...courtNames,...aerialNames,...reactionNames,...mimeNames,...characterNames,
  approach:'足踏みしながら手を振る',release:'溜めて両手を前に出す',stomp:'地団駄',jump:'飛び跳ねる',collapse:'崩れ落ちる',lie:'寝転がる',dogeza:'土下座',wild:'激しいダンス',
  wave:'手を振る',cheer:'バンザイ',open:'腕を広げる',reach:'手を前に出す',scratch:'頭をかく',
  bow:'お辞儀',nod:'うなずく',tilt:'首をかしげる',turn:'そっぽを向く',proud:'胸を張る',sad:'うなだれる',shock:'のけぞる',dip:'屈伸',sway:'左右に揺れる',dance:'踊る'
 }
-const groups=[['wave','cheer','open','reach','scratch'],['bow','nod','tilt','turn','proud','sad','shock'],['dip','sway','dance',...activeMoves],['gravity','invert','balance',...musicMoves,'hero','kneel',...floorMoves,...aerialMoves,...reactionMoves,...mimeMoves,...characterMoves,'release','approach']]
+const groups=[['wave','cheer','open','reach','scratch'],['bow','nod','tilt','turn','proud','sad','shock'],['dip','sway','dance',...activeMoves],['gravity','invert','balance',...musicMoves,'hero','kneel',...floorMoves,...courtMoves,...aerialMoves,...reactionMoves,...mimeMoves,...characterMoves,'release','approach']]
 export function stages(plan){
  if(typeof plan!=='string'||plan.length>80)throw Error('動作の組み合わせを確認してください')
  const rows=plan.split('-').map(x=>x.split('.'))
- const limit=rows.flat().some(x=>musicMoves.includes(x)||x==='gravity'||x==='invert'||x==='balance'||x==='hero'||x==='kneel'||x==='dance'||floorMoves.includes(x)||activeMoves.includes(x)||aerialMoves.includes(x)||mimeMoves.includes(x)||characterMoves.includes(x))?6:3
+ const limit=rows.flat().some(x=>musicMoves.includes(x)||x==='gravity'||x==='invert'||x==='balance'||x==='hero'||x==='kneel'||x==='dance'||floorMoves.includes(x)||activeMoves.includes(x)||courtMoves.includes(x)||aerialMoves.includes(x)||mimeMoves.includes(x)||characterMoves.includes(x))?6:3
  if(rows.length>limit)throw Error('通常は3場面、全身動作を含む場合は6場面まで組み合わせられます')
  for(const row of rows){
   const slots=row.map(k=>groups.findIndex(g=>g.includes(k)))
@@ -63,6 +65,7 @@ export function routineFields(intent){
   }
   const fields=[field('rate','速さ',speed),field('size',row.includes('jump')?'高さ':row.includes('lie')?'腕の開き':row.includes('collapse')?'脱力':row.includes('dogeza')?'頭下げ':'大きさ',row.includes('dogeza')?[['soft','ゆっくり'],[null,'標準'],['strong','速く']]:power)]
   if(row[0]==='proud'&&row.length===1)fields.push(field('role','腕の構え',[[null,'自然に開く'],['akimbo','腰に寄せる']]))
+  if(courtMoves.includes(row[0]))return courtFields(field,row[0],speed,intent,i+1)
   if(row[0]==='gravity')return gravityFields(field,speed,hoverSpin)
   if(row[0]==='invert')return invertFields(field,speed,power,hoverSpin,intent['role'+(i+1)],intent['signal'+(i+1)])
   if(row[0]==='balance')return [
@@ -179,6 +182,7 @@ export function routineText(intent){
    const pace=intent['rate'+j]==='fast'?'軽快に':intent['rate'+j]==='slow'?'ゆっくり':''
    return part+'踏み出し、'+span+pace+'ワルツを'+(6*Number(intent['beats'+j]??1))+'歩'
   }
+  if(courtMoves.includes(row[0]))return courtTitle(intent,j,row[0])
   if(row[0]==='gravity')return gravityTitle(intent,j)
   if(row[0]==='invert')return invertTitle(intent,j)
   if(row[0]==='balance')return balanceTitle(intent,j)
@@ -286,7 +290,12 @@ export function makeRoutine(intent){
    return step
   }
   const impact=impactHand(intent,rows,i)
-  const aerial=aerialTiming(row[0],{rate,size,beats:intent['beats'+j],turns:intent['turns'+j],flip:intent['flip'+j],
+  if(row[0]==='receive'){
+   const timing=receiveTiming(intent,j)
+   duration+=timing.length
+   return {row,start,...timing}
+  }
+  const aerial=courtTiming(row[0],intent,j)??aerialTiming(row[0],{rate,size,beats:intent['beats'+j],turns:intent['turns'+j],flip:intent['flip'+j],
    landing:intent['landing'+j],hand:intent['hand'+j],look:intent['look'+j],hold:intent['hold'+j],spin:intent['spin'+j],signal:intent['signal'+j],recoil:intent['recoil'+j],impact,meet:intent['meet'+j]})
   if(aerial){
    duration+=aerial.length
@@ -295,11 +304,17 @@ export function makeRoutine(intent){
    return step
   }
   const {length:custom,peak,delay}=characterTiming(row[0],rate,beats)??mimeTiming(row[0],rate,beats)??reactionTiming(row,rate,beats)??actingTiming(row,rate,intent['hold'+j])??motionTiming(row,rate,beats)
-  const length=custom??((rate==='fast'?2:rate==='slow'?3.6:2.8)+(beats===3?.6:0))
+  const normal=custom??((rate==='fast'?2:rate==='slow'?3.6:2.8)+(beats===3?.6:0))
+  const flinch=flinchTiming(rows[i-1]?.[0]==='receive'||intent['recoil'+i],row,rows[i+1],normal)
+  const side=intent['look'+i]??intent['hand'+i]
+  const length=flinch?.length??normal
   duration+=length
   const teacher=(mimeMoves.includes(row[0])||characterMoves.includes(row[0])||impact)&&typeof __AIR_TEACHERS__!=='undefined'&&__AIR_TEACHERS__
-  const step={row,start,length,beats,peak,delay,...(teacher&&{teacher:true}),meet:intent['meet'+j],role:intent['role'+j],recoil:intent['recoil'+j],
+  const step={row,start,length,beats,peak,delay,...flinch&&{flinch:side==='left'?1:-1,peak:flinch.peak},...(teacher&&{teacher:true}),meet:intent['meet'+j],role:intent['role'+j],recoil:intent['recoil'+j],
    landing:intent['landing'+j],swing:intent['swing'+j],adjusted:!!(impact||rate||intent['swing'+j]&&intent['swing'+j]!=='both'||intent['landing'+j]&&intent['landing'+j]!=='normal'),look:intent['look'+j]??'right',hand:intent['hand'+j]??'right',power:size==='strong'?1:size==='soft'?.56:.8}
+  // An overhead bump has an authored, closer guard to set up the
+  // following pat. A ball coming from the front needs a wider guard.
+  if(row[0]==='shock'&&rows[i+1]?.[0]==='bonk')step.overhead=true
   if(impact){
    step.bump=jumpBump(step,impact)
    step.peak=step.bump.air.segments[0].hit/length
@@ -329,6 +344,12 @@ export function sampleRoutine(steps,base,w,info){
  const joined=transitionFrame(steps,base,w,info,sampleStep)
  if(joined)return joined
  let step=steps.find(s=>w.time<s.start+s.length)??steps.at(-1)
+ const pos=steps.indexOf(step)
+ const flinch=step.flinch?pos:steps[pos+1]?.flinch?pos+1:steps[pos-1]?.flinch?pos-1:-1
+ if(flinch>0){
+  const frame=throughFlinch(steps,flinch,base,w,info,sampleStep)
+  if(frame)return frame
+ }
  if(step.applause||step.afterJump){
   const i=steps.indexOf(step)-(step.afterJump?1:0)
   return sampleApplause(steps[i],steps[i+1],base,w,info,sampleStep)
@@ -352,6 +373,7 @@ function sampleStep(step,base,w,info,u,controls){
  if(step.balance)return sampleBalance(step,base,w,info,u,sampleStep)
  if(step.music)return {...sampleMusic(frame,info,step,u),weight:1,phase:'idle',layers:w}
  if(step.waltz)return {...sampleWaltz(frame,info,step,u*step.length),weight:1,phase:'idle',layers:w}
+ if(step.incoming)return {...sampleReceive(frame,info,step,u),weight:1,phase:'receive',layers:w}
  if(step.hero)return {...sampleHero(frame,info,step,u*step.length),weight:1,phase:'hero',layers:w}
  if(characterMoves.includes(row[0]))return {...sampleCharacter(frame,info,step,u),weight:1,phase:row[0],layers:w}
  if(mimeMoves.includes(row[0]))return {...sampleMime(frame,info,step,u),weight:1,phase:'idle',layers:w}
@@ -405,10 +427,21 @@ function sampleStep(step,base,w,info,u,controls){
    flex+=weight*(86+7*power*Math.sin(3*a))
    roll=weight*25
   }else if(has('scratch')&&active){
-   angle+=weight*88
-   plane+=weight*21
-   flex+=weight*111+p*4*Math.cos(4*a)
-   roll=-weight*18
+   // Brush the temple with the fingertips. Counter the elbow bend
+   // at the shoulder so the stroke follows the hair instead of the skull.
+   const brush=Math.cos(6*a)
+   const stroke=p*2.25*brush
+   angle+=weight*66-1.6*stroke
+   plane-=weight*10
+   flex+=weight*105+stroke
+   roll=-weight*70-p*brush
+   frame.head.rot[1]+=weight*10
+   frame.head.rot[0]-=d*weight*2
+   frame.head.rot[2]-=d*weight*3
+   for(const [k,curl] of Object.entries({thumb:24,index:71+brush*13,middle:71+brush*10,ring:109,little:131})){
+    const finger=frame.fingers[s][k]
+    finger.curl+=weight*(curl-finger.curl)
+   }
   }else if(has('cheer'))angle+=weight*(92+50*power)
   else if(has('open')&&has('proud')){
    angle+=weight*(24+33*power+6*d)
@@ -420,13 +453,15 @@ function sampleStep(step,base,w,info,u,controls){
    plane+=weight*60
    flex+=weight*10
   }else if(has('shock')&&!row.some(k=>groups[0].includes(k))){
-   angle+=46*p;plane+=22*p;flex+=88*p
+   if(step.overhead){angle+=46*p;plane+=22*p;flex+=88*p}
+   else{angle+=50*p;plane+=17*p;flex+=70*p}
   }else if(has('proud')&&!row.some(k=>groups[0].includes(k))){
    angle+=21*p;flex+=32*p
   }else if(has('dance'))angle+=p*26+12*d*shift
   if(has('wild'))flex+=19*p
-  if(style)[angle,plane,flex]=armTrack(style,row,active,d,angle,plane,flex)
-  const up=active&&(has('wave')||has('scratch'))?weight:0
+  if(style)[angle,plane,flex]=armTrack(style,row,active,d,angle,plane,flex,step.overhead)
+  let up=active&&(has('wave')||has('scratch'))?weight:0,shrug=0
+  if(step.flinch)[angle,plane,flex,roll,up,shrug]=guardArm(step,d,u,angle,plane,flex)
   let fold
   if(akimbo){
    const [spread,back,crook,x,y,z,twist]=[57+7*power,-7,94+5*power,-.49,-.9,.89,17]
@@ -437,7 +472,7 @@ function sampleStep(step,base,w,info,u,controls){
    fold=[x,y,z,weight]
   }
   if(controls)controls[s]=[angle,plane,flex,roll,1.5,0,up]
-  else arm(frame,info,s,d,angle,plane,flex,roll,1.5,0,up,0,fold)
+  else arm(frame,info,s,d,angle,plane,flex,roll,1.5,0,up,shrug,fold)
  }
  if(controls)return frame
  if(floorMoves.includes(row[0]))return {...fittedWrists(floorPose(frame,info,step,u),step,u),weight:1,phase:row[0],layers:w}

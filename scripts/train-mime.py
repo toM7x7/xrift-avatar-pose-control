@@ -19,8 +19,8 @@ def checksum(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def spline(spans):
-    phases = np.linspace(0, spans, 481)
+def spline(spans, samples=481):
+    phases = np.linspace(0, spans, samples)
     basis = BSpline(np.arange(-3, spans+4), np.eye(spans+3), 3)
     free = null_space(np.vstack((basis([0, spans]), basis([0, spans], nu=1))))
     x = basis(phases)
@@ -58,6 +58,16 @@ def channels(packet):
         blend = [j+i for j in (9, 23) for i in (9, 11, 13)]
         scale = np.full(dim, 100)
         scale[positions] = 25000
+    elif packet.get('kind') == 'comeback':
+        assert set(packet['poses']) == {'face', 'evade', 'catch'}
+        dim, positions, blend = 26, [6, 7, 8, 14, 15, 16, 22, 23, 24], [13, 21, 25]
+        scale = np.full(dim, 100)
+        scale[positions] = 24000
+    elif packet.get('kind') == 'court':
+        assert set(packet['poses']) == {'shot', 'dunk', 'twin', 'comet', 'spike'}
+        dim, positions, blend = 22, [6, 7, 8, 14, 15, 16], [13, 21]
+        scale = np.full(dim, 100)
+        scale[positions] = 24000
     elif packet.get('kind') == 'gravity':
         assert set(packet['poses']) == {'flail', 'sail', 'freeze'}
         dim, positions, blend = 14, [3], [1]
@@ -130,11 +140,18 @@ def train(raw, filename):
     curves, selection, cache = {}, {}, {}
     for name, poses in packet['poses'].items():
         y = np.asarray(poses)
-        assert y.shape == (481, len(scale)) and abs(y[[0, -1]]).max() == 0
-        for spans in (24, 32, 40, 48, 60, 72, 80, 96, 108, 120, 144, 160, 180, 200, 222):
-            if spans not in cache:
-                cache[spans] = spline(spans)
-            x, proj = cache[spans]
+        samples = len(y)
+        assert samples in (481, 961) and y.shape == (samples, len(scale)) and abs(y[[0, -1]]).max() == 0
+        # Double the observation density only for high-curvature actions.
+        # Preserve the disjoint odd phases and the original error limits.
+        trials = (24, 32, 40, 48, 60, 72, 80, 96, 108, 120, 144, 160, 180, 200, 222)
+        if samples == 961:
+            trials += (240, 252, 264, 288, 300, 320, 360, 400, 432)
+        for spans in trials:
+            key = spans, samples
+            if key not in cache:
+                cache[key] = spline(*key)
+            x, proj = cache[key]
             curve = encode(proj @ y[::2], scale)
             err = abs(x @ (decode(curve) / scale) - y)
             def maxima(values):
@@ -161,7 +178,7 @@ def main():
     parser.add_argument('--result', type=Path)
     parser.add_argument('--out', type=Path)
     parser.add_argument('--fit', type=Path)
-    parser.add_argument('--layer', choices=['mime', 'bump', 'character', 'jet', 'sky', 'hero', 'waltz', 'music', 'balance', 'invert', 'gravity'], default='mime')
+    parser.add_argument('--layer', choices=['mime', 'bump', 'character', 'jet', 'sky', 'hero', 'waltz', 'music', 'balance', 'invert', 'gravity', 'court', 'comeback'], default='mime')
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[1]
     data = repo / 'artifacts' / 'air'
@@ -213,7 +230,7 @@ train(raw, 'air-export.json')
             raise ValueError('Teachers changed')
         model = dict(input=checksum(raw), curves=result['curves'])
         for name, curve in model['curves'].items():
-            x, _ = spline(curve['width'] - 3)
+            x, _ = spline(curve['width'] - 3, len(poses[name]))
             scale = groups[-1]
             error = abs(x @ (decode(curve) / scale) - np.array(poses[name]))
             if not np.all(errors(error, *groups) < [.36, .22, .002]):

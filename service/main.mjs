@@ -1,3 +1,5 @@
+import {courtMoves} from '../src/authoring/court.mjs'
+import {courtGuide} from './court-controls.mjs'
 import {invertGuide} from './invert-controls.mjs'
 import {balanceGuide} from './balance-controls.mjs'
 import {musicGuide} from './music-controls.mjs'
@@ -8,7 +10,7 @@ import {endingReply} from './air-story.mjs'
 import {reactionNames} from '../src/authoring/reactions.mjs'
 import {characterExamples} from './character-examples.mjs'
 import {mimeExamples} from './mime-examples.mjs'
-import {stageExamples,musicExamples,balanceExamples,invertExamples} from './stage-examples.mjs'
+import {stageExamples,musicExamples,balanceExamples,invertExamples,courtExamples} from './stage-examples.mjs'
 import {airExamples,endingExamples} from './air-examples.mjs'
 import {aerialNames} from '../src/authoring/aerial.mjs'
 import {hasAerial} from './air-directives.mjs'
@@ -265,7 +267,7 @@ function adjust(){
  $('options').replaceChildren()
  $('review-tip').textContent=duet?
   '保存するのは1人分です。2人で踊るには、前進役と後退役で速さ・歩幅・回数を合わせ、向かい合って同時に再生してください。体型によって手が合う距離は変わります。':
-  intent?invertGuide(intent)??balanceGuide(intent)??musicGuide(intent)??tips[intent.motion]:''
+  intent?courtGuide(intent)??invertGuide(intent)??balanceGuide(intent)??musicGuide(intent)??tips[intent.motion]:''
  if(!intent)return
  if(intent.motion==='wave'||intent.motion==='present'){
   const side=intent.side==='left'?'左':'右'
@@ -308,6 +310,7 @@ function adjust(){
   const line=document.createElement('div'),group=document.createElement('div')
   line.className='setting'+(mentioned?' mentioned':'')
   line.dataset.key=key
+  if(index&&courtMoves.includes(intent.plan.split('-')[index-1]))line.classList.add('ball-control')
   line.textContent=label
   group.className='group';group.role='group';group.setAttribute('aria-label',label)
   const change=value=>{
@@ -412,7 +415,7 @@ function renderConsult(){
  replies.replaceChildren()
  const intent=generated.intent
  const prompts=suggestions(intent)
- const recovery=intent.plan?.split('-').some(id=>id==='balance'||id==='invert'||id==='gravity')
+ const recovery=intent.plan?.split('-').some(id=>courtMoves.includes(id)||id==='balance'||id==='invert'||id==='gravity')
  if(!recovery&&intent.plan?.includes('-')){
   const beats=intent.plan.split('-')
   const canAdd=beats.length<3||beats.length<6&&(hasAerial(intent.plan)||beats.some(r=>/jump|stomp|collapse|wild|dogeza|lie/.test(r)))
@@ -582,7 +585,7 @@ for(const [motion,name] of Object.entries({
  $('samples').append(b)
 }
 const examples=new Set()
-for(const [group,rows] of [['stage',stageExamples],['music',musicExamples],['balance',balanceExamples],['invert',invertExamples],['air',airExamples],['mime',mimeExamples],['character',characterExamples],['ending',endingExamples]])for(const [label,text,pick] of rows){
+for(const [group,rows] of [['stage',stageExamples],['music',musicExamples],['balance',balanceExamples],['invert',invertExamples],['court',courtExamples],['air',airExamples],['mime',mimeExamples],['character',characterExamples],['ending',endingExamples]])for(const [label,text,pick] of rows){
  const b=document.createElement('button')
  b.type='button'
  if(pick)b.dataset.pick='1'

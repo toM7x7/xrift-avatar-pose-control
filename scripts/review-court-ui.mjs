@@ -1,0 +1,185 @@
+import {courtMeasures,checkCourt} from './court-metrics.mjs'
+import {comebackMeasures,checkComeback} from './comeback-metrics.mjs'
+import assert from 'node:assert/strict'
+import {courtExamples} from '../service/stage-examples.mjs'
+import {makeRoutine,routineText} from '../src/authoring/routine.mjs'
+import {readAir} from './aerial-metrics.mjs'
+
+// Exercise the request, visible controls, alternatives, edits and the
+// actual VRMA saved by the page. Recheck all physical events in each file.
+export async function reviewCourtUI({page,q,press,click,shot,generate,match,consult,hash,download,localAvatar,timeout}){
+ const choose=async(key,label,text)=>{
+  await q('generation').waitFor({state:'hidden'})
+  const box=page.locator('[data-key="'+key+'"]')
+  assert.equal(await box.count(),1)
+  await box.scrollIntoViewIfNeeded()
+  assert.ok((await box.innerText()).includes(label))
+  assert.deepEqual(await box.locator('button').evaluateAll(list=>list.filter(b=>{
+   const {width,height}=b.getBoundingClientRect()
+   return width<42||height<42
+  }).map(b=>b.textContent)),[],'small touch target '+key)
+  const button=box.locator('button').filter({hasText:text})
+  const {width,height}=await button.boundingBox()
+  assert.ok(width>=32&&height>=32)
+  await click(button)
+ }
+ async function save(){
+  await q('generation').waitFor({state:'hidden'})
+  await q('save:enabled').waitFor()
+  const {v,...intent}=hash()
+  const stages=makeRoutine(intent).idle.routine
+  assert.equal(await q('hint').textContent(),routineText(intent),'summary must follow the displayed take')
+  const split=await page.locator('#options .ball-control').evaluateAll(rows=>rows.flatMap(el=>{
+   const label=el.firstChild
+   const range=document.createRange()
+   range.selectNodeContents(label)
+   const lines=new Set([...range.getClientRects()].map(b=>Math.round(b.y)))
+   return lines.size>1?[label.textContent]:[]
+  }))
+  assert.deepEqual(split,[],'wrap the controls before breaking a short label')
+  const fields=await page.locator('#options').evaluate(el=>{
+   let scene
+   return [...el.children].flatMap(row=>{
+    if(row.matches('.step-title'))scene=Number(row.dataset.scene)
+    return row.dataset.key?[[scene,row.dataset.key]]:[]
+   })
+  })
+  assert.equal(await page.locator('#options .step-title').count(),stages.length)
+  for(const [index,key] of fields){
+   assert.equal(index,Number(key.match(/\d+$/)[0]),'misplaced control '+key)
+  }
+  const {frames,traits}=await readAir(await download('save'),{gestures:true,balance:true,music:true})
+  assert.deepEqual(hash(),{v,...intent})
+  assert.ok(traits.seam<1e-6&&traits.maxStep<1400/60+.001)
+  assert.ok(stages.some(s=>s.air?.court||s.incoming))
+  for(const s of stages){
+   if(s.air?.court)checkCourt(s,courtMeasures(frames,s))
+   if(s.incoming||s.air?.court&&s.air.recoil)checkComeback(s,comebackMeasures(frames,s))
+  }
+  assert.match(await q('review-tip').textContent(),/小道具/)
+  saves++
+ }
+ let saves=0
+ async function peak(tag){
+  await q('generation').waitFor({state:'hidden'})
+  await press('peak')
+  assert.equal(await q('play').getAttribute('aria-label'),'再生')
+  await q('options').scrollIntoViewIfNeeded()
+  await shot('court-'+tag)
+ }
+ if(!await q('more-samples').evaluate(el=>el.open))await press('more-samples summary')
+ await q('sample-filter').selectOption('featured')
+ const list=page.locator('#samples button:visible')
+ const picks=await list.allTextContents()
+ for(const [label,,featured] of courtExamples)assert.equal(picks.includes(label),!!featured)
+ await q('sample-filter').selectOption('court')
+ assert.deepEqual(await list.allTextContents(),courtExamples.map(([label])=>label))
+ await q('sample-filter').scrollIntoViewIfNeeded()
+ await shot('court-samples')
+ await click(list.filter({hasText:/^ジャンプシュート$/}))
+ await match({plan:'shot',recoil1:null})
+ await peak('shot')
+ await save()
+ await choose('hand1','打つ手','左手')
+ await match({plan:'shot',hand1:'left'})
+ await choose('recoil1','放ったあと','おでこに直撃')
+ await match({plan:'shot',hand1:'left',recoil1:'face'})
+ await save()
+ await choose('look1','額を押さえる手','右')
+ await match({plan:'shot',hand1:'left',recoil1:'face',look1:'right'})
+ await save()
+ await consult('戻った球をよける',{plan:'shot',hand1:'left',recoil1:'evade',look1:null})
+ await choose('look1','よける方向','右')
+ await match({plan:'shot',hand1:'left',recoil1:'evade',look1:'right'})
+ await peak('opposite')
+ await save()
+ await consult('戻った球は左によけて',{plan:'shot',hand1:'left',recoil1:'evade',look1:'left'})
+ await save()
+ await consult('戻った球をキャッチ',{plan:'shot',hand1:'left',recoil1:'catch',look1:null})
+ assert.equal(await page.locator('[data-key="look1"]').count(),0)
+ await save()
+ await consult('跳ね返りなし',{plan:'shot',hand1:'left',recoil1:null})
+ await press('undo')
+ await match({plan:'shot',hand1:'left',recoil1:'catch'})
+ await save()
+ await generate('シュートしたらまさか自分に跳ね返ってきた',{plan:'shot',recoil1:'face'})
+ assert.equal(await q('takes button').count(),3)
+ await peak('choices')
+ await save()
+ await click(q('takes button').nth(1))
+ await match({plan:'shot',recoil1:'evade'})
+ await save()
+ await click(q('takes button').nth(2))
+ await match({plan:'shot',recoil1:'catch'})
+ await save()
+ await generate('トスを上げてもらい左手でスパイク',{plan:'spike',hand1:'left'})
+ await consult('反対の手で',{plan:'spike',hand1:null})
+ await choose('landing1','着地','柔らかく')
+ await match({plan:'spike',landing1:'soft'})
+ await peak('spike')
+ await save()
+ await generate('両手でダンク',{plan:'dunk',hand1:'both'})
+ await choose('spin1','空中の回転','左1周')
+ await match({plan:'dunk',hand1:'both',spin1:'left1'})
+ await consult('もっと高く',{plan:'dunk',hand1:'both',spin1:'left1',size1:'strong'})
+ await save()
+ await peak('dunk')
+ await consult('最後に一礼を追加',{plan:'dunk-bow',hand1:'both',spin1:'left1',size1:'strong'})
+ await save()
+ await consult('1場面目を回転なし',{plan:'dunk-bow',spin1:null,hand1:'both',size1:'strong'})
+ await save()
+ await generate('手を振る→両手でダンク→一礼',{plan:'wave-dunk-bow',hand2:'both'})
+ await consult('2場面目を左手で右に一回転',{plan:'wave-dunk-bow',hand2:'left',spin2:'right1'})
+ await save()
+ await peak('mix')
+ await generate('空中で長く浮いて巨大な光の玉を投げ下ろす',{plan:'comet',hold1:'long'})
+ await choose('hold1','宙にいる時間','短く')
+ await match({plan:'comet',hold1:'short'})
+ await choose('rate1','踏み切りの速さ','速く')
+ await match({rate1:'fast'})
+ await save()
+ await peak('meteor')
+ await consult('オチは誰も見ていなかった',{plan:'comet-turn-sad',hold1:'short',rate1:'fast'})
+ await save()
+ await generate('飛んできたボールを胸でキャッチ',{plan:'receive',recoil1:null})
+ await save()
+ await choose('recoil1','飛んできた球','おでこに直撃')
+ await match({plan:'receive',recoil1:'face'})
+ await choose('look1','額を押さえる手','左')
+ await match({plan:'receive',recoil1:'face',look1:'left'})
+ await save()
+ await peak('face')
+ await choose('recoil1','飛んできた球','しゃがんでよける')
+ await match({plan:'receive',recoil1:'evade',look1:null})
+ await save()
+ await choose('look1','よける方向','左')
+ await match({plan:'receive',recoil1:'evade',look1:'left'})
+ await save()
+ await peak('duck')
+ await consult('両手でキャッチ',{plan:'receive',recoil1:null,look1:null})
+ await save()
+ await generate('放ったメテオが跳ね返っておでこに直撃',{plan:'comet',recoil1:'face'})
+ await save()
+ if(localAvatar){
+  await q('file').setInputFiles(localAvatar)
+  await q('reset:enabled').waitFor({timeout})
+  await q('body-fit').waitFor({timeout})
+  await q('fit-flip').setChecked(true)
+  assert.match(await q('fit-name').textContent(),/腕の軌道/)
+  assert.ok(await q('fit-badge').isVisible())
+  await peak('avatar')
+  const fitted=await download('save')
+  await q('fit-flip').setChecked(false)
+  assert.ok(!await q('fit-badge').isVisible())
+  const standard=await download('save')
+  assert.ok(!standard.equals(fitted))
+  await save()
+  await q('fit-flip').setChecked(true)
+  assert.ok(fitted.equals(await download('save')))
+  await press('reset')
+ }
+ await generate('ジャンプ',{plan:'jump'})
+ assert.equal(await page.locator('[data-key="recoil1"]').count(),0)
+ assert.doesNotMatch(await q('review-tip').textContent(),/小道具/)
+ return saves
+}

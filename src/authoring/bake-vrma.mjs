@@ -39,9 +39,17 @@ export function bakeVrma(clip,log=null){
 
  const fps=clip.idle.fps??30,D=clip.idle.duration,N=Math.round(D*fps)
  const options={origin:[0,0,0],heading:0,headMode:'body',state:{}}
- function solveAt(t){restoreBones(rest);rig.skeleton.update();const frame=sampleIdle(clip,info,t);const result=applyAuthoredPose(rig,frame,options);root.updateMatrixWorld(true);return {frame,result}}
+ function solveAt(t,source=clip){restoreBones(rest);rig.skeleton.update();const frame=sampleIdle(source,info,t);const result=applyAuthoredPose(rig,frame,options);root.updateMatrixWorld(true);return {frame,result}}
  // Warm the solver's continuity state over one loop so the recorded loop starts where it ends.
- for(let i=0;i<N;i++)solveAt(i/fps)
+ // A rebound can be edited independently after launch. The prior
+ // arm swivel at the loop seam must not leak that later decision into
+ // the initial aim. Use the same warm-up as the unedited take. Only
+ // the recorded pass uses the new side. Never mutate the input.
+ const changesSide=s=>s.air?.court&&s.air.replySide&&s.air.replySide!==s.air.side
+ const seq=clip.idle.routine
+ const warm=seq?.some(changesSide)?{...clip,idle:{...clip.idle,
+  routine:seq.map(s=>changesSide(s)?{...s,air:{...s.air,replySide:s.air.side}}:s)}}:clip
+ for(let i=0;i<N;i++)solveAt(i/fps,warm)
  const samples=[]
  for(let i=0;i<=N;i++){
   if(i===N&&(clip.idle.gait||clip.idle.repeatFirstFrame)){
