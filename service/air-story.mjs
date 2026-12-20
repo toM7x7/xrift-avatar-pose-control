@@ -1,4 +1,5 @@
 import model from './air-ending-model.json' with {type:'json'}
+import {closingPose} from './closing-pose.mjs'
 import {timing,patHand} from './contact-director.mjs'
 import {likelyEvents} from './scene-links.mjs'
 import {separateFinish} from './story-finishes.mjs'
@@ -33,7 +34,7 @@ export function consequences(s){
   // "ホバリングで技を出したら…" describes one setup. A split at
   // the particle で would drop the entire gesture before the consequence.
   if(m[0]==='で'&&/(?:ホバリング|浮遊|滞空)$/.test(prefix)&&
-     /(?:手|腕|撃|振|放|挨拶|魔法|もが|あたふた|慌).{0,15}(?:たら|のに|着地|と思ったら|はずが)/.test(after))continue
+     /(?:手|腕|撃|振|放|挨拶|魔法|もが|あたふた|慌|注目|視線|関心).{0,15}(?:たら|のに|着地|と思ったら|はずが)/.test(after))continue
   // A second impulse still takes place in the air. "届かなかった"
   // is a reason to push off again, not an empty audience.
   if(/(?:ジャンプ|跳ん|飛ん|上昇)/.test(prefix)&&
@@ -71,7 +72,44 @@ export function consequences(s){
  }
  return inputs
 }
+// A predicate about the room describes the reaction of the audience.
+// Don't transfer the shaking of a hall to the performer's balance.
+const ovation=/(?:拍手|喝采|大歓声|歓声|声援|万雷|歓呼|スタ(?:ンディング)?オベ|どよめき|アンコール|ブラボー)/
+const auditorium=/(?:席|会場|会館|劇場|競技場|客席|舞台|ドーム|ステージ|スタジアム|スタンド|ホール|アリーナ|会場中|体育館|フロア)(?:中|全体|ごと)?(?:[がをもは]|まで)?(?:大きく|上下に|歓声で|拍手で|声援で|ブラボーで|大歓声で|喝采で)?(?:揺[るれら]|震[えわせ]|沸[くい]|どよめ|割れ|爆発|燃え|吹[きっ]飛)/
+function publicReaction(s){
+ return ovation.test(s)&&auditorium.test(s)&&
+  !/(?:無し|ない|なかっ|ならない|凍|静|[僕私俺]の|目が|酔|視界|[私俺僕]が|肩[がを]|膝[がを]|手[がを]|[かも]しれな|だったら|の予定|夢[をでだ]|空[席っ]|無人|誰[もの]|転[んぶ倒]|気分|聞こえ[なず]|足元|地震|みたいに|見え)/.test(s)
+}
+
+// Once a punch line is explicit, remove the discarded premise before
+// scoring. "What if" and a promised future reaction are not facts.
+function actually(s){
+ const reveal=/(?:と思っていたら|と思ってたら|と思ったら|と見せかけて|と思ったのに|というのは夢で|つもりが|はずが|実際には|ところが|なのに|だが|のに)[、,。]?(?=.{2})/g
+ const final=s.split(reveal).at(-1)
+ if(final!==s&&/(?:空席|無人|誰(?:も|の姿)|[一1]人も|優勝|大会|見られ|恥ずかし|撮られ|目撃|真っ赤|[見人]違|別人|収録|放送|終わって|いなかった)/.test(final))s=final
+ if(/(?:客席|観客席|スタジアム|劇場|会場|ホール|観客|アリーナ|客[席や]|スタンド)[にはがもで]*?(?:がらんどう|ガランドウ|がらんと|すっからかん|人がいな[いか]|人っ子一人いな)|(?:誰の姿も|人影[すさもが]|誰[もひ]|物音[すも]|人っ子ひとり|誰一人).{0,6}(?:ない|なかっ|見えず)|(?:[一1]人も|誰も).{0,7}(?:手を[た叩]|拍手).{0,7}(?:ない|なかった|くれず)/.test(s)&&!/(?:わけ|はず|じゃ)が?ない|じゃなくて|どころか|いないのに|聞こえないほど|できないほど|拍手喝采/.test(s))return '会場は無人で静まり返った'
+ if(/(?:別人だった|人違いだった|見間違いだった|知らない人だった)/.test(s)&&!/(?:じゃなく|わけじゃ|ことはない)/.test(s))return '人違いに気づいて恥ずかしい'
+ return s
+}
+export function readOutcome(s){return classify(s)}
+
+// Affirmative short clauses can be well separated from every rival
+// reading but close to the rejection threshold. Require both the fitted
+// winner and independent evidence of who changed state.
+function confirmed(top,ranked,s){
+ if(top.score<.60||ranked.some(r=>r.key!=='ground'&&r.key!==top.key&&top.score-r.score<.21))return false
+ if(/(?:やめ|ずに|せず|ない|なかっ|じゃなく|はず|なし|[不無]明|取り消|不要|かどう|わから|分から|下さい|したい|ほしい|欲しい|カット|無し|抜き|外し|かも|仮に|教えて|出来ず|お預け|ではなく|わけが|フリ|ふり)/.test(s))return false
+ switch(top.key){
+  case 'acclaim':return /(?:歓声|大声援|拍手|喝采|喜びの声|どよめき|歓呼).{0,12}(?:湧|わ[いく]|響|あが|上が|[起沸][きこいく]|浴び|降[るっり]|嵐|轟|押し寄せ|包[むま]|鳴り)|(?:スタ(?:ンディング)?オベ|拍手喝采|万雷の拍手)/.test(s)
+  case 'empty':return /(?:無人|空席|がらがら|ガラガラ|がらん|空っぽ|もぬけ|閑散|誰もい[なず]|[誰だ]れ一人|物音ひとつ|人気がな|すっからかん|客[席がは].{0,5}ゼロ)/.test(s)
+  case 'shy':return /(?:人違い|見間違|別人|知らない人|勘違い|照れ|赤面|視線[をが]|気まず|目が合|見られ[てた]|目撃され|恥[ずを])/.test(s)
+  case 'win':return /(?:一等[賞を]|[一1]位|優勝|勝利|勝[っち]|栄冠|制覇|勝者|記録[達を更新]|金[賞メ]|初制覇|グランプリ)/.test(s)
+  default:return false
+ }
+}
+
 function classify(text,onLanding=false){
+ text=actually(text)
  // The ending classifier sees what actually happened, not the user's
  // framing, the wording of an edit or a consequence they ruled out.
  text=text.replace(/(した|った|れた|[いけ]た)(?:自分|私|僕|人|とき|時|場面|様子|姿)(?:を|の)(?:表現|再現|演じ|見せ|作[っりる]|お願い)(?:し[てた]?い?|たい|て|ます|ください)*$/,'$1')
@@ -99,12 +137,14 @@ function classify(text,onLanding=false){
  const heard=situation.replace(/^((?:お客(?:さん|様)?|観客(?:席)?|客席|会場|客|ファン|みなさん|皆さん|みんな|仲間|周り|友だち|友達|友人|先輩|後輩|先生|家族|同僚|子ども|子供)(?:たち)?から)の?((?:大きな|大|盛大な)?(?:拍手|歓声|喝采|手拍子|声援))$/,'$1$2が起こった')
  // A show which has already ended has no live spectators. Merely
  // being on camera still belongs to the model's "noticed" reading.
- const offline=/(?:放送|配信|中継|収録|撮影|録画)(?:が|は|を).{0,10}(?:終了|終わ[っり]|終え|切れ|止まっ)/.test(heard)&&
+ const offline=/(?:放送|配信|中継|収録|撮影|録画)(?:が|は|を).{0,10}(?:終了|終わ[っり]|終え|切れ|切って|切った|止まっ)/.test(heard)&&
   !/(?:前|直前|まで|そう|ずに|ない|なかっ|見られ|見て[たい])/.test(heard)
  const absent=/(?:観客|聴衆|観衆|楽団員|参加者|お客(?:さん)?|見物人|視聴者|コメント|リアクション|拍手|歓声|声援|喝采|反応|返事)(?:数|の音)?(?:が|は|すら|も|さえ)?(?:まるで|まったく|全く|一度も|一切|[一1]つも|ひとつも|[一1][個件人]も)?(?:[無な]かっ|[無な]い|いな[いか]|来な[いか]|流れな|起[きこ]ら?な|上がらな|ゼロ|(?<![0-9])0[人名件]|[無な]し|聞こえな|届かな)/
  const silent=absent.test(heard)&&
   !/(?:わけ|はず|こと|訳)が?ない|もらう前|起きない(?:よう|で)|聞こえないほど|じゃない|ではない/.test(heard)
- const ranked=rankOutcome(offline||silent?'誰も見ていなかった':spinningRoom?situation+' 目が回る':landed?situation+' 転んだ':alarm?situation+' 怖くて足がすくむ':heard)
+ const applauded=/^(?:観客からの?|会場からの?)?(?:大きな|盛大な|万雷の)?拍手(?:を浴び(?:た|る|て)|された|されました|(?:を|して)もら(?:った|えた|いました))$/.test(heard)
+ const own=/^(?:自画自賛|(?:頑張った|がんばった)?自分(?:自身)?に)(?:で|として)?(?:盛大な|思い切り|大きな)?拍手(?:を[贈送]りたい|を?したい|を?する|を?して)$/.test(heard)
+ const ranked=rankOutcome(own?'自分で自分をほめて拍手':offline||silent?'誰も見ていなかった':applauded||publicReaction(heard)?'観客から大歓声と拍手を浴びた':spinningRoom?situation+' 目が回る':landed?situation+' 転んだ':alarm?situation+' 怖くて足がすくむ':heard)
  const other=ranked.find(r=>r.key==='ground').score
  const top=ranked.find(r=>r.key!=='ground')
  // A named speaker resolves a high-quality but borderline reading.
@@ -119,7 +159,7 @@ function classify(text,onLanding=false){
  const noticed=top.key==='shy'&&top.score>=.66&&top.score-other>.16&&
   /赤面|目が合|笑われ|からかわれ|失笑|照れ|恥ずかし|我に返|素に戻/.test(text)&&
   !/(?:ない|なかった|ずに|演技|のふり|ふりを|教えて|したい)/.test(text)
- if(top.score<.19||other-(model.margin??0)*top.score>model.threshold+(crowd||noticed?.18:0))return
+ if(top.score<.19||other-(model.margin??0)*top.score>model.threshold+(crowd||noticed||confirmed(top,ranked,heard)?.18:0))return
  return top
 }
 export function finishStory(text,setupFor){
@@ -182,7 +222,7 @@ export function finishStory(text,setupFor){
 function endingSetup(current){
  if(current?.motion!=='routine')return
  const rows=validateRoutine(current).map(r=>r.join('.'))
- let n=rows.findLastIndex(id=>isAerial(id)||id==='jump'||id==='violin'||id==='conduct'||mimeMoves.includes(id))+1
+ let n=rows.findLastIndex(id=>isAerial(id)||id==='jump'||id==='balance'||id==='violin'||id==='conduct'||mimeMoves.includes(id))+1
  if(!n||n===6)return
  const tail=rows.slice(n).join('-')
  if(tail&&tail!=='clap'&&!isEndingPlan(6-n,tail)){
@@ -202,11 +242,28 @@ function endingSetup(current){
  return setup
 }
 export function changeEnding(text,current){
+ const last=text.match(/^最後(?:だけ|の場面(?:だけ)?|の動き|は|に)(?:[をは])?(.+)$/)
  const request=text.match(/^(?:.{1,15}(?:を|は)(?:そのまま(?:で)?|変えずに)[、,]?)?(?:オチ|おち|結末|着地後|降りた後|着地した後)(?:[はをに]|だけ|[、,])*(.+)$/)
- if(!request)return
+ if(!request&&!last)return
+ const append=last&&/^最後に/.test(text)
  const setup=endingSetup(current)
  if(!setup)return
- const s=request[1].replace(/(?:という(?:演技|感じ)|になった感じ|にして|みたいに|に変えて|に変更|にする|に)$/,'')
+ const s=(request??last)[1].replace(/(?:という(?:演技|感じ)|になった感じ|にして|みたいに|に変えて|に変更|にする|に)$/,'')
+ const action=closingPose(s)
+ if(action){
+  const n=setup.plan.split('-').length
+  // 「最後だけ」 keeps the earlier reaction, even within an existing
+  // two-part ending. 「オチは…」 replaces both parts.
+  const keep=last?Math.max(n,current.plan.split('-').length-(append?0:1)):n
+  if(keep>=6)return
+  const intent={motion:'routine',plan:current.plan.split('-').slice(0,keep).concat(action.plan).join('-')}
+  for(const [key,v] of Object.entries(current))if(Number(key.at(-1))<=keep)intent[key]=v
+  for(const [key,v] of Object.entries(action))if(key.endsWith('1'))intent[key.slice(0,-1)+(keep+1)]=v
+  if(intent['impact'+keep]==='linked')delete intent['impact'+keep]
+  validateRoutine(intent)
+  return {editing:true,intent,note:routineText(intent)}
+ }
+ if(!request)return
  // An explicit edit like "オチを自分で三回拍手にして" should not
  // add a flourish or discard the kick side and landing choices.
  const hands=selfClap(s)

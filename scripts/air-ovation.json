@@ -1,0 +1,8 @@
+[
+ ["結末","空中で右に2回転、着地で左によろけたが踏みとどまったら拍手喝采","airspin-balance-wave-curtain",{"look1":"right","turns1":"2","look2":"left"}],
+ ["結末","二段ジャンプから着地で逆噴射したのに客席は無人だった","boost-balance-turn-sad",{"role2":"brake"}],
+ ["結末","ピエロみたいにジャンプ、着地で両腕をぶんぶん回して耐えたら先生と目が合って赤面","jump-balance-scratch-turn",{"role2":"wheel"}],
+ ["結末","前宙の着地直後にバランスを崩しかけて手が泳いだ。まさかの新記録","flip-balance-proud-cheer",{"flip1":"front","role2":"wheel","role3":"akimbo"}],
+ ["結末","滑空の後、着地でふらついたけど耐えたら自分に拍手したくなった","glide-balance-clap-proud",{"role4":"akimbo"}],
+ ["連続","空中キックで着地後に腕を回しつつ何とか立て直す。最後に腰に両手を添えて胸を張る","airkick-balance-proud",{"role3":"akimbo","role2":"wheel"}]
+]

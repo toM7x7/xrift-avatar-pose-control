@@ -198,14 +198,24 @@ export function preview($){
  }
  $('reset').onclick=()=>{bind(standard,animation);$('avatar').textContent='標準モデル';$('reset').hidden=true;$('local').textContent='ドラッグで回転 ・ ピンチやホイールで拡大'}
  $('choose').disabled=true
- async function load({bytes,intent,peak}){
+ function mark(time,scene){
+  peakTime=time
+  $('peak').textContent=scene==null?'見せ場で停止':(scene+1)+'場面目で停止'
+ }
+ function atScene(time,scene){
+  mark(time,scene)
+  atPeak=true
+  seek(time)
+ }
+ async function load({bytes,intent,peak,scenes,starts},scene,fresh){
   const g=await loader.parseAsync(bytes.buffer,'')
   const anim=g.userData.vrmAnimations?.[0]
   if(!anim)throw Error('VRMAを読み戻せませんでした')
-  const compare=atPeak&&motion===intent.motion
+  const focus=scene!=null&&Number.isFinite(scenes?.[scene])&&Number.isFinite(starts?.[scene])
+  const compare=focus?!playing:!fresh&&atPeak&&motion===intent.motion
   // A deep bow in a longer standing performance can leave the frame
   // on a large-headed avatar. Include the whole retargeted trajectory.
-  aerial=intent.motion==='routine'&&intent.plan.split('-').some(id=>id==='hero'||id==='dogeza'||aerialMoves.includes(id))
+  aerial=intent.motion==='routine'&&intent.plan.split('-').some(id=>id==='hero'||id==='dogeza'||id==='balance'||aerialMoves.includes(id))
   spinning=aerial&&(/\b(?:flip|airspin)\b/.test(intent.plan)||Object.keys(intent).some(k=>/^spin[1-6]$/.test(k)))
   // A flight towards the camera hides both legs. Prefer the leading
   // side until the viewer chooses a preset or moves the camera.
@@ -214,8 +224,13 @@ export function preview($){
    const support=intent.plan?.split('-').findIndex(id=>id==='hero'||id==='kneel')??-1
    angle=support>=0?(intent['hand'+(support+1)]==='left'?35:-35):glide>=0?(intent['hand'+(glide+1)]==='left'?35:-35):intent.plan?.split('-').includes('airswim')?35:0
   }
-  bind(actor,anim,{bytes,intent});t=0;peakTime=peak;motion=intent.motion
-  if(compare)seek(peakTime)
+  bind(actor,anim,{bytes,intent})
+  motion=intent.motion
+  // While playing, include the approach. If stopped for comparison,
+  // hold the same event at its new time, even after a tempo change.
+  t=focus?Math.max(0,starts[scene]-.32):0
+  mark(focus?scenes[scene]:peak,focus?scene:undefined)
+  if(compare){atPeak=true;seek(peakTime)}
   else pause(false)
   recline=intent.plan?.includes('lie')
   raised=/cheer|jump|wild/.test(intent.plan)||/^[RA]\d+$/.test(intent.motion)||['cheer','wave','stretch','sidebend','hoist'].includes(intent.motion)||intent.leftArm==='up'||intent.rightArm==='up'
@@ -237,5 +252,5 @@ export function preview($){
  // The file selector, edit queue and scene may change independently.
  // Only ever export an adjustment made for this exact generation.
  const fitted=bytes=>useFit()&&fit.source===bytes?fit.bytes:undefined
- return {load,seek,fitted,peak:()=>{atPeak=true;seek(peakTime)},photo,get largeHead(){return largeHead}}
+ return {load,atScene,get paused(){return !playing},fitted,peak:()=>{atPeak=true;seek(peakTime)},photo,get largeHead(){return largeHead}}
 }

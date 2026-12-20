@@ -58,6 +58,12 @@ def channels(packet):
         blend = [j+i for j in (9, 23) for i in (9, 11, 13)]
         scale = np.full(dim, 100)
         scale[positions] = 25000
+    elif packet.get('kind') == 'balance':
+        assert set(packet['poses']) == {k + '-' + v for k in ('catch', 'wheel', 'brake')
+                                         for v in ('soft', 'normal', 'strong')}
+        dim, positions, blend = 24, [0, 1, 2], [22, 23]
+        scale = np.full(dim, 100)
+        scale[positions] = 100000
     elif packet.get('kind') == 'music':
         modes = ('smooth', 'quick', 'pluck', 'snap', 'cue')
         assert set(packet['poses']) == {f'{m}{b}{n}' for m in modes for b in [3, 4] for n in [1, 2, 3]}
@@ -143,7 +149,7 @@ def main():
     parser.add_argument('--result', type=Path)
     parser.add_argument('--out', type=Path)
     parser.add_argument('--fit', type=Path)
-    parser.add_argument('--layer', choices=['mime', 'bump', 'character', 'jet', 'sky', 'hero', 'waltz', 'music'], default='mime')
+    parser.add_argument('--layer', choices=['mime', 'bump', 'character', 'jet', 'sky', 'hero', 'waltz', 'music', 'balance'], default='mime')
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[1]
     data = repo / 'artifacts' / 'air'

@@ -55,3 +55,17 @@ export function applyChanges(intent,changes){
  validateMotion(next)
  return next
 }
+
+// Return a zero-based scene only when one scene actually changed.
+// The upload, download and URL keep the full routine in either case.
+export function editedScene(old,next){
+ if(old?.motion!=='routine'||next?.motion!=='routine'||old.plan!==next.plan||!old.plan.includes('-'))return
+ const changed=new Set()
+ for(const key of new Set([...Object.keys(old),...Object.keys(next)])){
+  if(old[key]===next[key])continue
+  const index=key.match(/([1-6])$/)
+  if(!index)return
+  changed.add(Number(index[1])-1)
+ }
+ if(changed.size===1)return [...changed][0]
+}

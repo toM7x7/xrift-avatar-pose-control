@@ -6,7 +6,8 @@ import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 const root=process.argv[2]
-const data=JSON.parse(readFileSync('scripts/review-endings.json'))
+const review=process.argv.includes('--fresh')?'outcome':process.argv.includes('--ambiguity')?'ambiguity':'endings'
+const data=JSON.parse(readFileSync('scripts/review-'+review+'.json'))
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\s、。,.?!]/g,'')
 const seen=new Set(JSON.parse(readFileSync('scripts/ending-stories.json')).flatMap(r=>r.slice(1).map(norm)))
 for(const [,s] of data){

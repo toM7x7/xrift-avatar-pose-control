@@ -1,3 +1,12 @@
+import {isEndingPlan,endings} from '../service/air-endings.mjs'
+function endingMatch(first,other,n){
+ const start=r=>r.plan.split('-').slice(0,n).join('-')
+ if(start(first)!==start(other)||!Object.entries(first).filter(([k])=>Number(k.at(-1))<=n).every(([k,v])=>other[k]===v))return false
+ const close=r=>r.plan.split('-').slice(n).join('-')
+ const family=Object.values(endings).find(paths=>paths.some(([,path])=>path===close(first)))
+ if(family&&family.some(([,path])=>path===close(other)))return true
+ return isEndingPlan(6-n,close(first))&&isEndingPlan(6-n,close(other))&&first.plan.split('-').at(-1)===other.plan.split('-').at(-1)
+}
 // Re-read each scenario after changing the director. Do not reuse numeric
 // reports if the motion generator, reviewer, baking or playback has changed.
 import {readFileSync as read,readdirSync} from 'node:fs'
@@ -49,8 +58,10 @@ function includesPerformance(first,other){
   if(at===candidate.length)return false
   at++
  }
- return expected.length===1||at===candidate.length
+ return expected.length===1||at===candidate.length||expected.at(-1)==='balance'
 }
+let saves=0,savedVariants=0,balanceNeg=0
+const recovery=r=>r?.plan?.split('-').includes('balance')
 const music=r=>r?.plan?.split('-').some(id=>id==='violin'||id==='conduct')
 let concerts=0,musicNeg=0
 const waltz=r=>r.plan?.split('-').some((id,i)=>id==='dance'&&['lead','follow'].includes(r['role'+(i+1)]))
@@ -66,6 +77,11 @@ for(const name of names){
   const id=name+' '+i
   const {intent,takes=[]}=readRequest(text)
   const variants=[...new Map([intent,...takes.map(t=>t.intent)].filter(Boolean).map(r=>[key(r),r])).values()]
+  if(want==='!balance'){
+   balanceNeg++
+   for(const r of variants)assert.ok(!recovery(r),id+' unexpected recovery')
+   continue
+  }
   if(want==='!music'){
    musicNeg++
    for(const r of variants)assert.ok(!music(r),id+' unexpected performance')
@@ -131,6 +147,14 @@ for(const name of names){
    if((intent.plan.split('-').length===6||plans.size===3)&&variants.every(v=>includesPerformance(intent,v)))heroAlt++
    else console.log('Landing variation changed',id,variants.map(v=>v.plan))
   }
+  if(recovery(intent)){
+   saves++
+   const at=intent.plan.split('-').indexOf('balance')+1
+   const through=r=>r.plan.split('-').slice(0,at).join('-')
+   assert.ok(variants.every(v=>group==='結末'?endingMatch(intent,v,at):through(v)===through(intent)&&includesPerformance(intent,v)),id+' changed the setup, recovery or ending')
+   if(plans.size===3)savedVariants++
+   else assert.ok(intent.plan.split('-').length===6||/だけ|のみ|余計/.test(text),id+' no alternative')
+  }
   if(music(intent)){
    concerts++
    assert.ok(intent.plan.split('-').length===6||plans.size===3,id+' expected different developments')
@@ -169,7 +193,8 @@ for(const name of names){
   }
   if(want.split('-').some(isJet)){
    flights++
-   if((intent.plan.split('-').length===6||plans.size===3)&&variants.every(v=>includesPerformance(intent,v)))flightChoices++
+   const end=intent.plan.split('-').findLastIndex(id=>isJet(id)||id==='balance')+1
+   if((intent.plan.split('-').length===6||plans.size===3)&&variants.every(v=>group==='結末'?endingMatch(intent,v,end):includesPerformance(intent,v)))flightChoices++
    else console.log('Flight variation changed',id,variants.map(v=>v.plan))
   }
   if(group==='結末'){
@@ -188,7 +213,7 @@ for(const name of names){
   }
  }
 }
-console.log({positives,alternatives,main:main.size,recipes:all.size,moves:moves.size,distinct,triples,airNeg,reactNeg,mimeNeg,contactNeg,characterNeg,jetNeg,stories,storyControls,flights,flightChoices,sky,skyChoices,skyNeg,heroes,heroAlt,heroNeg,helpAsAlternative,dances,waltzNeg,concerts,musicNeg})
+console.log({positives,alternatives,main:main.size,recipes:all.size,moves:moves.size,distinct,triples,airNeg,reactNeg,mimeNeg,contactNeg,characterNeg,jetNeg,stories,storyControls,flights,flightChoices,sky,skyChoices,skyNeg,heroes,heroAlt,heroNeg,helpAsAlternative,dances,waltzNeg,concerts,musicNeg,saves,savedVariants,balanceNeg})
 assert.equal(heroes,heroAlt,'preserve the type of landing or kneel')
 assert.equal(skyChoices,sky,'alternatives must keep the airborne event')
 assert.equal(flightChoices,flights,'flight alternatives must preserve the request')

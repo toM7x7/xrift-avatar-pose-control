@@ -150,7 +150,7 @@ test('fall on impact and residual rotation after landing have different causes',
  read('空中で二回転をキメた！世界はまだ回ってる',routine('airspin-stagger-collapse',{turns1:'2',size2:'strong'}))
  read('大の字で跳んだ！着地で足をすべらせた',routine('star-collapse'))
  read('くるくる飛んだあと目が回って足がもつれる',routine('airspin-stagger-collapse',{size2:'strong'}))
- read('後ろ宙返りで着地に失敗、つるっと滑ったけど立て直した',routine('flip',{flip1:'back'}))
+ read('後ろ宙返りで着地に失敗、つるっと滑ったけど立て直した',routine('flip-balance',{flip1:'back'}))
 })
 
 test('body side is independent of direction and a count can be spoken as beats or sounds',()=>{

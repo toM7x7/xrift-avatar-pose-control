@@ -245,6 +245,10 @@ dialog::backdrop{background:#15233e66}
 #options .setting[data-key^=role] .group{width:100%;flex-wrap:wrap}
 #options .setting[data-key^=role] button{flex:1 1 7.6em;min-height:40px;white-space:normal;text-wrap:balance;line-height:1.45}
 #options .setting[data-key^=impact] button:last-child:nth-child(odd){grid-column:1/-1}
+#options .setting[data-key^=role] .group:has(button:nth-child(3):last-child){
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr))
+}
 @media (max-width:520px){
  #options .setting[data-key^=role] .group:has(button:nth-child(4):last-child){
   display:grid;

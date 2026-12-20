@@ -48,6 +48,7 @@ export function playEnding(setup,key,finish,contact){
   const intent={...setup,plan:setup.plan+'-'+plan}
   moves.forEach((id,i)=>{
    for(const [field,v] of Object.entries(style[id]??{}))intent[field+(offset+i+1)]=v
+   if(id==='proud'&&!finish&&setup.plan.split('-').at(-1)==='balance')intent['role'+(offset+i+1)]='akimbo'
   })
   if(key==='bump'){
    const last=setup.plan.split('-').at(-1)

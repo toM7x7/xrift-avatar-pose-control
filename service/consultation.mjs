@@ -1,3 +1,4 @@
+import {reviseBalance,balanceReplies} from './balance-controls.mjs'
 import {reviseMusic,musicReplies} from './music-controls.mjs'
 import {reviseWaltz,danceReplies} from './waltz-controls.mjs'
 import {reviseHero} from './hero-controls.mjs'
@@ -112,7 +113,7 @@ export function consultation(text,current){
 // A reply always describes the take that can actually be played.
 export function explainTake(r){
  if(r?.motion!=='routine')return
- if(r.plan.split('-').some(id=>id==='hero'||id==='kneel'||id==='dance'||id==='violin'||id==='conduct')||
+ if(r.plan.split('-').some(id=>id==='hero'||id==='kneel'||id==='dance'||id==='violin'||id==='conduct'||id==='balance')||
     Object.keys(r).some(k=>k.startsWith('impact')||k.startsWith('sync')))return routineText(r)
  if(r.plan==='brace')return (r.hand1==='left'?'左手':'右手')+'を高く構え、両手で衝撃を受け止めます。'
  if(r.plan==='dodge')return '膝を曲げて身を低くし、'+(r.look1==='left'?'左':'右')+'に頭を逃がします。'
@@ -127,6 +128,8 @@ export function explainTake(r){
 }
 export function suggestions(r){
  if(!r)return []
+ const save=balanceReplies(r)
+ if(save)return save
  const music=musicReplies(r)
  if(music)return music
  const dance=danceReplies(r)
@@ -163,6 +166,8 @@ export function revise(text,current,resolve){
  const s=normalize(text)
  const routine=current?.motion==='routine'
  if(routine&&text.length<=80){
+  const save=reviseBalance(s,current)
+  if(save)return save
   const music=reviseMusic(s,current)
   if(music)return music
   const dance=reviseWaltz(s,current)

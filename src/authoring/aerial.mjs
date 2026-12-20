@@ -215,7 +215,7 @@ function ground(id,t,prev,next,air){
  const squat=out*(a>2?1-(1-x)**a:x*(a+x*(3-2*a+(a-2)*x)))
  const bow=(float?12:land?33:43)*s*bend
  const wind=spin&&leading?direction*bend:0
- const wobble=id==='star'&&land?ramp(near,.05,.25)*(1-ramp(near,.25,total)):0
+ const wobble=id==='star'&&land&&!air.balance?ramp(near,.05,.25)*(1-ramp(near,.25,total)):0
  const swing=spin?[74,8,52,0]:float?[31,21,28,-6]:id==='skybeat'&&leading?[46,-66,18,0]:leading?[34,-34,22,0]:
   id==='star'?[65,6,51,5]:[76,58,40,0]
  const swingWeight=1-ramp(q,0,push*(between?1:1.25))
@@ -244,7 +244,7 @@ export function seatedLanding(step){
 // when the first requested sample is halfway through a flip (random seek).
 const takeoffs=new WeakMap()
 const arrivals=new WeakMap()
-export function sampleAerial(frame,info,step,time){
+export function sampleAerial(frame,info,step,time,controls){
  const {air,row:[id]}=step
  const {segments}=air
  // Rescaling time after adding another scene may shift the take-off
@@ -310,6 +310,7 @@ export function sampleAerial(frame,info,step,time){
   }else if(seg&&(id==='airkick'||id==='spinkick')){
    frame.feet[side]={pos:[d*.15,0],lift:0,toeOut,heel:4.3+6*point,pivot:0,swing:[x,z,lift,heel]}
   }
+  if(controls&&!seg)controls[side]=a.hand
   if(a.extra){
    const [inward,open,up,shrug,grip]=a.extra
    arm(frame,info,side,d,...a.hand,inward,open,up,shrug)

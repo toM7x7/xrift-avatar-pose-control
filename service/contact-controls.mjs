@@ -18,6 +18,9 @@ function drop(intent,rows,a,b){
 const clear=/^(?:頭を?ぶつける(?:動き|演技)?|ぶつかる(?:動き)?|頭の衝突|衝突|空中の障害物|回避|障害物)(?:を|は)?(?:外して|やめて|消して|なし(?:にして)?|抜いて|解除|削除(?:して)?)$/
 const dodge=/^(?:オチ(?:は|を)?)?(?:ぶつけずに|ぶつからずに|ぶつけないで|空中で|今度は)?(?:頭を下げて|頭を引いて|頭をかがめて)?(?:かがんで|しゃがんで)?(?:よけ(?:て|る)|かわ(?:して|す)|避け(?:て|る)|回避(?:に|して|する|にして)?)$/
 export function changeContact(s,current){
+ // A hand scratching the head after a landing is a gesture. Attaching
+ // a collision to the earlier flight would also change the launch.
+ if(/頭(?:の後ろ)?を?(?:[左右]手で)?[掻か](?:く|い|き)/.test(s)&&!/(?:ぶつ|痛|衝突|当た|殴)/.test(s))return
  const side=patHand(s)??(/(?:頭|押さえ|おさえ|ぶつけ|ごつん|衝突)/.test(s)?s.match(/[左右](?=手)/)?.[0]:undefined)
  const requested=side==='左'?'left':side==='右'?'right':side
  const avoid=dodge.test(s),remove=clear.test(s)

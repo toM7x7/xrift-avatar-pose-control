@@ -19,6 +19,6 @@ self.onmessage=async ({data})=>{
    start+length*(marker??(row.includes('shock')?.32:beats===2&&(row.includes('dip')||row.includes('dance'))?.25:.5)))
   const peak=clip.idle.learned?seconds*learnedPeak[intent.motion]:scenes?scenes[0]:clip.idle.exercise?seconds*clip.idle.exercise.peak:
    gait?seconds*.375:intent.motion==='wave'?sway.period/4:breath.period*breath.inhaleShare
-  self.postMessage({intent,critic,arrangement,bytes,id:clip.id,seconds,peak,scenes,scores:bodies.map(b=>b.score),issues},[bytes.buffer])
+  self.postMessage({intent,critic,arrangement,bytes,id:clip.id,seconds,peak,scenes,starts:clip.idle.routine?.map(s=>s.start),scores:bodies.map(b=>b.score),issues},[bytes.buffer])
  }catch(e){self.postMessage({error:e.message})}
 }

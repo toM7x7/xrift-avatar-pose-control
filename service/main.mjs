@@ -1,3 +1,4 @@
+import {balanceGuide} from './balance-controls.mjs'
 import {musicGuide} from './music-controls.mjs'
 import {eligible,localProvider,consultModels} from './local-votes.mjs'
 import {progressPanel} from './progress-panel.mjs'
@@ -6,7 +7,7 @@ import {endingReply} from './air-story.mjs'
 import {reactionNames} from '../src/authoring/reactions.mjs'
 import {characterExamples} from './character-examples.mjs'
 import {mimeExamples} from './mime-examples.mjs'
-import {stageExamples,musicExamples} from './stage-examples.mjs'
+import {stageExamples,musicExamples,balanceExamples} from './stage-examples.mjs'
 import {airExamples,endingExamples} from './air-examples.mjs'
 import {aerialNames} from '../src/authoring/aerial.mjs'
 import {hasAerial} from './air-directives.mjs'
@@ -17,7 +18,7 @@ import {learnedNames} from '../src/authoring/dynamic-intent.mjs'
 import {preview} from './preview.mjs'
 import {canAnimate,seeds} from '../src/authoring/sprong.mjs'
 import {names,describe,decodeDraft,encodeDraft} from './draft.mjs'
-import {applyChanges} from './controls.mjs'
+import {applyChanges,editedScene} from './controls.mjs'
 import {otherReadings} from './other-readings.mjs'
 import {readRequest,prioritize} from './request.mjs'
 import {sceneEditor} from './scene-editor.mjs'
@@ -28,6 +29,13 @@ import {notebook} from './notebook.mjs'
 const $=id=>document.getElementById(id)
 const prompt=$('prompt')
 const gauge=progressPanel($('generation'))
+// An immediate pause, seek or scene inspection supersedes the "playing"
+// message and should return the camera controls without a timer delay.
+const dismissCompletion=()=>{
+ if($('generation').classList.contains('finished'))gauge.hide()
+}
+document.querySelector('.left').addEventListener('click',dismissCompletion)
+$('seek').addEventListener('input',dismissCompletion)
 let provider
 localProvider().then(model=>{
  if(!model)return
@@ -256,7 +264,7 @@ function adjust(){
  $('options').replaceChildren()
  $('review-tip').textContent=duet?
   '保存するのは1人分です。2人で踊るには、前進役と後退役で速さ・歩幅・回数を合わせ、向かい合って同時に再生してください。体型によって手が合う距離は変わります。':
-  intent?musicGuide(intent)??tips[intent.motion]:''
+  intent?balanceGuide(intent)??musicGuide(intent)??tips[intent.motion]:''
  if(!intent)return
  if(intent.motion==='wave'||intent.motion==='present'){
   const side=intent.side==='left'?'左':'右'
@@ -287,7 +295,10 @@ function adjust(){
     jump.type='button'
     jump.className='text-button'
     jump.textContent='この場面を見る'
-    jump.onclick=()=>show?.seek(generated.scenes[index-1])
+    jump.onclick=()=>{
+     dismissCompletion()
+     show?.atScene(generated.scenes[index-1],index-1)
+    }
     h.append(' ',jump)
    }
    editor.tools(h,index-1)
@@ -307,7 +318,7 @@ function adjust(){
     // summary. Keep extra caveats but update the part that names the pose.
     const note=draft.takes||draft.comparison?'調整後　'+describe(next):
      draft.note?.replace(describe(intent),()=>describe(next))
-    draft={...draft,intent:next,selected:null,comparison:null,review:false,source:'direct',example:false,note}
+    draft={...draft,intent:next,selected:null,comparison:null,review:false,source:'direct',tuning:true,example:false,note}
     generate()
    }
   }
@@ -400,12 +411,13 @@ function renderConsult(){
  replies.replaceChildren()
  const intent=generated.intent
  const prompts=suggestions(intent)
- if(intent.plan?.includes('-')){
+ const recovery=intent.plan?.split('-').includes('balance')
+ if(!recovery&&intent.plan?.includes('-')){
   const beats=intent.plan.split('-')
   const canAdd=beats.length<3||beats.length<6&&(hasAerial(intent.plan)||beats.some(r=>/jump|stomp|collapse|wild|dogeza|lie/.test(r)))
   prompts.splice(1,1,beats.at(-1).includes('scratch')?'最後はお辞儀に':'最後は照れ隠しに',canAdd?'最初に驚きを追加':'最後を削除')
  }
- const alternative=endingReply(intent)
+ const alternative=!recovery&&endingReply(intent)
  if(alternative&&hasAerial(intent.plan)){
   if(intent.plan.includes('-'))prompts[1]=alternative
   else prompts.push(alternative)
@@ -498,7 +510,8 @@ async function generate(undo=false){
   if(draft!==requestDraft&&generated)return
   if(draft===requestDraft&&!requestDraft.example)gauge.update(96,'プレビューを準備しています')
   if(show){
-   try{await show.load(result)}catch{disablePreview()}
+   const focus=undo||requestDraft.tuning||requestDraft.editing?editedScene(last,result.intent):undefined
+   try{await show.load(result,focus,requestDraft.fresh)}catch{disablePreview()}
    $('startup')?.remove()
    document.querySelector('.playback').inert=false
   }
@@ -524,7 +537,7 @@ async function generate(undo=false){
   if(draft!==requestDraft)return
   $('more-samples').open=false
   showResult()
-  if(!requestDraft.example)gauge.update(100,show?'完成しました　再生を開始します':'完成しました　保存できます')
+  if(!requestDraft.example)gauge.update(100,!show?'完成しました　保存できます':show.paused?'完成しました　見せ場で停止中です':'完成しました　再生を開始します')
   if(!requestDraft.example)history.replaceState({seed},'',encodeDraft(result.intent))
  }catch(e){
   if(draft!==requestDraft)return
@@ -568,7 +581,7 @@ for(const [motion,name] of Object.entries({
  $('samples').append(b)
 }
 const examples=new Set()
-for(const [group,rows] of [['stage',stageExamples],['music',musicExamples],['air',airExamples],['mime',mimeExamples],['character',characterExamples],['ending',endingExamples]])for(const [label,text,pick] of rows){
+for(const [group,rows] of [['stage',stageExamples],['music',musicExamples],['balance',balanceExamples],['air',airExamples],['mime',mimeExamples],['character',characterExamples],['ending',endingExamples]])for(const [label,text,pick] of rows){
  const b=document.createElement('button')
  b.type='button'
  if(pick)b.dataset.pick='1'

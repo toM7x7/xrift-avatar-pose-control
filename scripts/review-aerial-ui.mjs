@@ -1,3 +1,4 @@
+import {reviewBalanceUI} from './review-balance-ui.mjs'
 import {reviewMusicUI} from './review-music-ui.mjs'
 // Build the web app first. A private test avatar is allowed only against
 // the loopback preview. Live tests use the supplied robot and self-written text.
@@ -105,6 +106,13 @@ try{
     assert.ok(box.y+box.height<=page.viewportSize().height,'first generation control is off-screen')
    }
    await shot('start')
+   if(!['MUSIC','HERO','SKY','JET','MIME','CONTACT','CHARACTER'].some(tag=>process.env[tag+'_ONLY']==='1')){
+    await reviewBalanceUI({page,q,press,click,shot,generate,match,consult,hash,download,localAvatar:server&&process.env.AIR_VRM,timeout})
+    if(process.env.BALANCE_ONLY==='1'){
+     console.log(width,'balance ok',reads.length,screens)
+     continue
+    }
+   }
    if(!['HERO','SKY','JET','MIME','CONTACT','CHARACTER'].some(tag=>process.env[tag+'_ONLY']==='1')){
     await reviewMusicUI({page,q,press,click,shot,generate,match,consult,hash,download,localAvatar:server&&process.env.AIR_VRM,timeout})
     if(process.env.MUSIC_ONLY==='1'){

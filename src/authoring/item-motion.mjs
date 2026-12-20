@@ -33,7 +33,7 @@ export function makeExercise({motion,pace,intensity,side}){
   idle:{base:'base',duration,fps:60,repeatFirstFrame:true,exercise:{motion,power,peak:peaks[motion],...(side&&{side})}}}
 }
 
-export function arm(frame,info,side,d,angle,plane,flex,roll,inward=1.5,open=0,up=0,shrug=0){
+export function arm(frame,info,side,d,angle,plane,flex,roll,inward=1.5,open=0,up=0,shrug=0,fold){
  const limb=info.limbs[side],scale=.95/info.hipHeight
  const chest=eulerYXZ(...frame.torso.rot),pelvis=eulerYXZ(...frame.pelvis.rot)
  const axis=new Vector3(...frame.pelvis.offset)
@@ -48,6 +48,9 @@ export function arm(frame,info,side,d,angle,plane,flex,roll,inward=1.5,open=0,up
  const upper=new Vector3(d*Math.sin(a)*Math.cos(b),-Math.cos(a),Math.sin(a)*Math.sin(b))
  // The natural elbow hinge turns inward as the upper arm moves forward.
  const bend=new Vector3(-inward*d*upper.z,0,1)
+ // Hands near the waist. Guide the forearm back in towards the body
+ // before projecting the bend direction onto the elbow's hinge plane.
+ if(fold)bend.lerp(new Vector3(d*fold[0],fold[1],fold[2]),fold[3])
  if(up)bend.lerp(new Vector3(-.23*d,1,.19),up)
  bend.addScaledVector(upper,-bend.dot(upper)).normalize()
  const hinge=new Vector3().crossVectors(upper,bend).normalize()

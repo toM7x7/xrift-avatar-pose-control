@@ -11,7 +11,10 @@ assert.match(tag??'',/^[a-z0-9_-]+$/i)
 const dir='artifacts/director-photos/'+tag+'/'
 const manifest=JSON.parse(read(dir+'manifest.json','utf8'))
 const type=process.argv[3]
-const shots=type==='music-scenes'?(await import('./music-scenes.mjs')).musicScenes():
+const shots=type==='balance-finales'?(await import('./balance-scenes.mjs')).balanceFinales():
+ type==='balance'?(await import('./balance-gallery.mjs')).balanceShots():
+ type==='balance-scenes'?(await import('./balance-scenes.mjs')).balanceScenes():
+ type==='music-scenes'?(await import('./music-scenes.mjs')).musicScenes():
  type==='music'?(await import('./music-gallery.mjs')).musicShots():
  type==='waltz'?(await import('./waltz-gallery.mjs')).waltzShots():
  type==='hero-scenes'?(await import('./hero-scenes.mjs')).heroScenes():
