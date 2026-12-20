@@ -14,8 +14,8 @@ const approved={
  "jump": "897da14404e74098831f62bab3fd3d1653563c568df6ac0478bd6aeeaf984b8f",
  "stomp": "23908ecc215a0f1a3fbe8186be5bf78922949f501fff939b95fc564c785245a4",
  "wild": "c9a8e8ceaf1604d32986f3999b40deacff9465f5d516fb27592a0e9ff355830f",
- "dogeza": "61a320f49d7269570d543da3658a98a167350f5cdbb2748d25f9d8fa88d1a542",
- "collapse": "2a4276abc8a1473d944ffc5dc809711f8db5a00e44f2e7de3ca5a1c6eaea4a55"
+ "dogeza": "07852318b4762b4a1a8f77656d8ba023f82ccd1b472b5406d67ed5aab2d0ba33",
+ "collapse": "8126c6a43b0563c9a05dfad294f135982a6cd46035400a3834300dd45302e516"
 }
 const body=createDetailedPoseFixture(),scene=new Scene()
 scene.add(body.mesh);scene.updateMatrixWorld(true)

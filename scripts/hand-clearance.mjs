@@ -3,15 +3,16 @@
 import {Triangle,Vector3} from 'three'
 import assert from 'node:assert/strict'
 
-export function headClearance(vrm,attachments=false){
+export function headClearance(vrm,attachments=false,lowerBody=false){
  const bone=name=>vrm.humanoid.getRawBoneNode(name)
  const head=bone('head')
- const group=new Map([[head,1]])
+ const group=new Map(lowerBody?[]:[[head,1]])
  for(const [i,s] of ['right','left'].entries()){
+  if(lowerBody)bone(s+'UpperLeg')?.traverse(b=>group.set(b,1))
   bone(s+'Hand')?.traverse(b=>group.set(b,2+i))
   group.set(bone(s+'LowerArm'),2+i)
  }
- if(attachments)head.traverse(b=>group.set(b,1))
+ if(attachments&&!lowerBody)head.traverse(b=>group.set(b,1))
  const surfaces=[]
  vrm.scene.traverseVisible(m=>{
   if(!m.isSkinnedMesh)return

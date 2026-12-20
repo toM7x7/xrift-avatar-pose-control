@@ -205,3 +205,26 @@ test('a flinch is shortened only between a return and a collapse',()=>{
  assert.ok(!y.flinch&&!z.flinch&&c.start>b.start)
  assert.equal(steps(action('receive-shock-collapse',{recoil1:'evade'}))[1].flinch,-1)
 })
+
+test('the standalone dodge has a right-hand default through editing and saving',async()=>{
+ const {intent}=play('ブーメランが戻ってきたので慌てて右にしゃがむ',{plan:'receive',recoil1:'evade'})
+ const fields=adjustmentFields(intent)
+ const right=fields.find(f=>f.key==='look1')
+ assert.equal(intent.look1??right.defaultValue,'right')
+ assert.match(routineText(intent),/右にしゃがんで/)
+ assert.equal(decodeDraft(encodeDraft(intent)),describe(intent))
+ const incoming=r=>makeRoutine(r).idle.routine[0].incoming
+ assert.deepEqual(incoming(intent),incoming({...intent,look1:'right'}))
+ assert.notEqual(incoming(intent).side,incoming({...intent,look1:'left'}).side)
+ const {bakeVrma}=await import('../src/authoring/bake-vrma.mjs')
+ const {readAir}=await import('../scripts/aerial-metrics.mjs')
+ const positions=async r=>{
+  const clip=bakeVrma(makeRoutine(r))
+  const {frames}=await readAir(clip,{gestures:true,balance:true,music:true})
+  return frames.map(f=>f.xyz[1].x)
+ }
+ const heads=await positions(intent)
+ assert.deepEqual(heads,await positions({...intent,look1:'right'}))
+ const opposite=await positions({...intent,look1:'left'})
+ assert.ok(heads.some((x,i)=>Math.abs(x-opposite[i])>.08))
+})

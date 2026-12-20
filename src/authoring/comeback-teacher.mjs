@@ -1,3 +1,4 @@
+import {curve} from './pose-curve.mjs'
 const handsDown=[.31,-.51,.14,30,79,-6,1,0]
 const chestRest=[0,0,0,0,0,0]
 const base=[...chestRest,...handsDown,...handsDown]
@@ -8,22 +9,6 @@ const courtRest=base
 // Wrist and torso targets share court coordinates, so a second prop is
 // never needed. Pelvis y and z are offsets from the ordinary resting pose.
 export const comebackRest=[...courtRest,0,0,0,0]
-function curve(rows,x){
- if(x<=rows[0][0])return rows[0].slice(1)
- if(x>=rows.at(-1)[0])return rows.at(-1).slice(1)
- const idx=rows.findIndex(r=>r[0]>x)
- const b=rows[idx-1],c=rows[idx],a=rows[idx-2],d=rows[idx+1]
- const dt=c[0]-b[0],u=(x-b[0])/dt
- const v=u*u*(3-2*u)
- return b.slice(1).map((n,i)=>{
-  const slope=(l,r)=>l&&r?(r[i+1]-l[i+1])/(r[0]-l[0]):0
-  const tangent=(l,m,r)=>{
-   const s=slope(l,m),t=slope(m,r)
-   return s*t>0?2*s*t/(s+t):0
-  }
-  return n+(c[i+1]-n)*v+dt*u*(1-u)*((1-u)*tangent(a,b,c)-u*tangent(b,c,d))
- })
-}
 
 const watching=[.39,-.436,.037,18,85,-5,2,1]
 const relaxed=[.317,-.45,.163,38,80,-10,1,1]

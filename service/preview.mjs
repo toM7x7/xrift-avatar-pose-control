@@ -1,3 +1,4 @@
+import {stringMoves} from '../src/authoring/strings.mjs'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -219,19 +220,24 @@ export function preview($){
   const compare=focus?!playing:!fresh&&atPeak&&motion===intent.motion
   // A deep bow in a longer standing performance can leave the frame
   // on a large-headed avatar. Include the whole retargeted trajectory.
-  aerial=intent.motion==='routine'&&intent.plan.split('-').some(id=>id==='hero'||id==='dogeza'||id==='invert'||id==='gravity'||id==='balance'||courtMoves.includes(id)||aerialMoves.includes(id))
+  aerial=intent.motion==='routine'&&intent.plan.split('-').some(id=>id==='hero'||id==='dogeza'||id==='invert'||id==='gravity'||id==='balance'||stringMoves.includes(id)||courtMoves.includes(id)||aerialMoves.includes(id))
   spinning=aerial&&(/\b(?:flip|airspin)\b/.test(intent.plan)||Object.keys(intent).some(k=>/^spin[1-6]$/.test(k)))
   // A flight towards the camera hides both legs. Prefer the leading
   // side until the viewer chooses a preset or moves the camera.
   if(!chosenView){
    const inversion=intent.plan?.split('-').findIndex(id=>id==='invert'||id==='gravity')??-1
-   const jumper=intent.plan?.split('-').findIndex(id=>courtMoves.includes(id))??-1
+   const jumper=intent.plan?.split('-').findIndex(id=>courtMoves.includes(id)||stringMoves.includes(id))??-1
    const glide=intent.plan?.split('-').indexOf('glide')??-1
    const support=intent.plan?.split('-').findIndex(id=>id==='hero'||id==='kneel')??-1
    if(inversion>=0){
     const role=intent['role'+(inversion+1)]
     angle=intent.plan.split('-')[inversion]==='gravity'||role==='straddle'?0:role==='split'?90:intent['look'+(inversion+1)]==='left'?35:-35
-   }else if(jumper>=0)angle=intent['hand'+(jumper+1)]==='left'?35:-35
+   }else if(jumper>=0){
+    // Look across the supporting palm. The shutter elbow near the
+    // observer would otherwise hide the face and the index finger.
+    const shutter=intent.plan.split('-')[jumper]==='shutter'
+    angle=(intent['hand'+(jumper+1)]==='left')!==shutter?35:-35
+   }
    else angle=support>=0?(intent['hand'+(support+1)]==='left'?35:-35):glide>=0?(intent['hand'+(glide+1)]==='left'?35:-35):intent.plan?.split('-').includes('airswim')?35:0
   }
   bind(actor,anim,{bytes,intent})

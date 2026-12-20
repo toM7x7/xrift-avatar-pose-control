@@ -1,3 +1,6 @@
+import {lensRole} from './lens-role.mjs'
+import {directStrings} from './strings-director.mjs'
+import {mimingShot} from './strings-language.mjs'
 import {directCourt} from './court-director.mjs'
 import {courtSubject} from './court-language.mjs'
 import {courtWords} from './court-features.mjs'
@@ -77,10 +80,16 @@ const stranded=/((?:自分|体|身体|僕|私|俺|ぼく|わたし)(?:だけ)?(?
 function isInformationRequest(value){
  // A hypothetical performance can itself be a question. Preserve
  // explicit help, factual and language questions handled below.
- const text=value.replace(/[「『][^」』]*[」』]/g,'引用').replace(
+ // A punchline can end in a rhetorical question. Require a setup
+ // AND the actor's own unexpected result, not just a passive verb.
+ const surprise=/(?:つもり|はず|のに|したら|仕掛け|ていた|操って|してた|思った|狙った).{0,14}(?:[私俺僕]|こっち|自分|本人)(?:の方)?[がはも].{0,18}(?:された|られた|れた|ちゃった|しまった)のはなぜ[?。]*$/
+ const text=(surprise.test(value)?value.replace(/のはなぜ[?。]*$/,''):value).replace(/[「『][^」』]*[」』]/g,'引用').replace(
   /((?:役|気分|つもり|中身|なりき|自分|私|僕|俺|ぼく|わたし).{0,22}(?:だったら|なら|としたら|になったら))どうやって(?=.{1,16}かな[?。]*$)/,'$1')
+ if(/(?:直し方|直す方法|修理方法|作り方|使い方|組み方|やり方|選び方)(?:は|を|って)?(?:何|どう|教えて|教えてほしい|調べて)?[?。!]*$|(?:機材|レンズ|カメラ|機種|価格|手順|原因|道具|名前)(?:を|について)(?:詳しく)?教え[てる][よねください下さい。!?]*$/.test(text))return true
+ if(/(?:小説|記事|説明文|報告書|脚本|物語|台本|企画書|解説文|論文)(?:を|に)(?:書|かい|まとめ|作|直|変換|翻訳)|(?:重さ|長さ|高さ|距離|寸法|数値)(?:の|を)(?:測定|計測|測って|算出)/.test(text))return true
  if(/(?:写って(?:い)?る|している|やってる|やった)のは(?:誰|だれ)|(?:打てる|決められる|できる|使える|やれる)のか(?:な|しら)[？?。!！]*$/.test(text))return true
- if(/(?:の違い|意味|仕組み|条件|動かし方|ルール|手順)(?:は|を|について).{0,9}(?:教え|説明|調べ|まとめ|解説)|(?:どう|どのように)(?:使う|使えば|動かす|動かせば|曲げる|曲げれば|握る|支える)(?:の|のか|のですか|べき|といい|いい)?[？?。!！]*$/.test(text))return true
+ if(/(?:の違い|の定義|撮り方|作り方|意味|仕組み|条件|動かし方|ルール|手順)(?:は|を|について).{0,9}(?:教え|説明|調べ|まとめ|解説)|(?:どう|どのように)(?:使う|使えば|動かす|動かせば|曲げる|曲げれば|握る|支える)(?:の|のか|のですか|べき|といい|いい)?[？?。!！]*$/.test(text))return true
+ if(/(?:撮り方|作り方|カメラ(?:の設定|の操作)|撮影(?:の設定|方法))[？?。!！]*$/.test(text))return true
  if(/(?:の由来|語源|発祥|歴史|考案者|意味|読み方)(?:は|を|って)?.{0,6}(?:知り|聞き|しり|きき|教えて|何|なに|どこ|調べ)|(?:どこ|どれ|おすすめ|オススメ|どんな|どの).{0,16}(?:買[うえ]|メーカー|売っ|ブランド|通販|店で選)/.test(text))return true
  if(/(?:で|は|って)(?:[合あ]ってる|正解|正しい)(?:か|の|かな|んだっけ|んですか)?[?。]*$|(?:日本語|英語|カタカナ|ひらがな|漢字)(?:で|だと)(?:何|なん)(?:て|と)(?:い[いう]|言[いう]|呼|書|訳)/.test(text))return true
  if(/(?:写真|画像|図版|画面|動画)(?:の上下|の向き|の左右)?を(?:上下|左右)?(?:逆さ|逆に|反転|回転)(?:にし|し|させ)/.test(text))return true
@@ -122,15 +131,28 @@ export function readRequest(text,current,learner){
  const original=text.normalize('NFKC').trim()
  // A visual analogy describes a performance. Keep ordinary photo
  // requests in the information filter.
- const value=original.length<=80?bodySides(original).replace(/の?写真を撮(?:る|っている)(?=よう|みたい|ふり|つもり)/g,(phrase,index)=>/足の裏|足先|[両片]手で支え|逆立ち|倒立/.test(original.slice(0,index))?'を狙う':'をカメラで狙う'):original
+ const caption=original.length<=80?bodySides(original):original
+ const lens=caption.length<=80?lensRole(caption):null
+ const photographer=caption.length<=80&&mimingShot(caption)
+ const value=original.length<=80&&!photographer?caption.replace(/の?写真を撮(?:る|っている)(?=よう|みたい|ふり|つもり)/g,(phrase,index)=>/足の裏|足先|[両片]手で支え|逆立ち|倒立/.test(original.slice(0,index))?'を狙う':'をカメラで狙う'):caption
  if(/バク転/.test(value))
   return {error:'バク転にはまだ対応していません。両手で支える逆立ちや、手をつかない後方宙返りを試せます。'}
  if(/^(?:VRMA|モーション)(?:を)?(?:作って|ください)$/i.test(value))
   return {error:'どんな様子にしますか？　「照れ隠し」「得意げ」など気分を一言足してみてください。',choices:[]}
  const scene=value.replace(stranded,'$1戻り方がわからず困る')
- if(isInformationRequest(scene)||/^(?:これ|この(?:動き|モーション|演技|ポーズ)).{0,28}(?:に使え(?:る|ます)|に合います|に使っていい|で大丈夫)(?:か|の|かな)?[?？]$/.test(scene)||/(?:壁紙|設定|背景色|パスワード)(?:を|の).*(?:変更|変え|設定|忘れ|リセット)/.test(value)||/翻訳|(?:英語|日本語|中国語|韓国語|仏語|仏文|英文|和文)(?:にして|にする|に直し|に変[え換])|(?:意味|訳|読み方|読み仮名|方法)を.*教えて|(?:漢字|ひらがな|カタカナ|ローマ字)で[書か](?:く|い|け)|英語訳|何ですか|レシピ|天気予報|を検索|を調べて|(?:写真|画像|動画|イラスト|絵|漫画|スケッチ|ポスター|アイコン|壁紙|スタンプ)(?:を|が)(?:作|保存|撮|[描か]い|描く|描き|ください|欲しい|ほしい|生成)/.test(value))
+ if(isInformationRequest(scene)||/^(?:これ|この(?:動き|モーション|演技|ポーズ)).{0,28}(?:に使え(?:る|ます)|に合います|に使っていい|で大丈夫)(?:か|の|かな)?[?？]$/.test(scene)||/(?:壁紙|設定|背景色|パスワード)(?:を|の).*(?:変更|変え|設定|忘れ|リセット)/.test(value)||/翻訳|(?:英語|日本語|中国語|韓国語|仏語|仏文|英文|和文)(?:にして|にする|に直し|に変[え換])|(?:意味|訳|読み方|読み仮名|方法)を.*教えて|(?:漢字|ひらがな|カタカナ|ローマ字)で[書か](?:く|い|け)|英語訳|何ですか|レシピ|天気予報|を検索|を調べて/.test(value)||/(?:写真|画像|動画|イラスト|絵|漫画|スケッチ|ポスター|アイコン|壁紙|スタンプ)(?:を|が)(?:作|保存|撮|[描か]い|描く|描き|ください|欲しい|ほしい|生成)/.test(photographer?value.replace(/写真を撮/g,'撮影'):lens?.own?value.replace(/写真を撮ら/g,'撮ら'):value))
   return {error:'動きを作る画面です。表したい気持ちや場面を入力してください。',choices:[]}
  if(value.length<=80&&learner?.lookup(value)!=='reject'&&!titles.has(value.replace(/^(?:ゆっくり|速く)/,''))){
+  if(lens?.own&&learner?.lookup(lens.own)!=='reject'){
+   const mine=lens.own.replace(/^(?:サッと|急いで|とっさに|咄嗟に)?(?:身を)?伏せ(?:る|た|て|たい)$/,'身をかがめる')
+   const role=planPerformance(mine,mine,current,learner,true)
+   if(role?.intent)return role
+   // Never promote a bystander if the actor's response is unfamiliar.
+   return readLiteral(mine,current,learner)
+  }
+  if(lens?.other)return {error:'撮る人を見て、あなたはどう動きますか？　「レンズに向かって手を振る」などと書けます。',choices:[]}
+  const performance=directStrings(scene)
+  if(performance)return performance
   const reaction=eventRole(scene)??courtSubject(courtWords(scene))
   if(reaction)return reaction.only?planPerformance(reaction.only,reaction.only,current,learner,true):reaction
   const responseAfter=afterAct(scene,prefix=>{

@@ -1,3 +1,4 @@
+import {stringAction} from './strings-language.mjs'
 import {courtAction} from './court-language.mjs'
 import {invertAction} from './invert-language.mjs'
 import {uprightWords} from './invert-features.mjs'
@@ -46,6 +47,8 @@ const action=s=>Object.keys(actions).find(id=>actions[id]===s)??aliases.find(([,
 // insert a second beat implicitly or write settings into another scene.
 function oneScene(s,consult,resolve){
  if(/→|てから|その後|それから|続いて/.test(s))return
+ const mime=stringAction(s)
+ if(mime?.plan)return mime
  const court=courtAction(s)
  if(court?.plan)return court
  const trick=invertAction(s)

@@ -1,3 +1,6 @@
+import {stringMoves} from '../src/authoring/strings.mjs'
+const strings=r=>r?.plan?.split('-').some(id=>stringMoves.includes(id))
+import {stringMeasures,checkStrings,stringSlice} from './strings-metrics.mjs'
 import {courtMoves} from '../src/authoring/court.mjs'
 const game=r=>r?.plan?.split('-').some(id=>courtMoves.includes(id))
 import {courtMeasures,checkCourt} from './court-metrics.mjs'
@@ -38,11 +41,11 @@ const queue=new Map()
 const code=entry=>JSON.stringify(Object.entries(entry).sort(([a],[b])=>a.localeCompare(b,'en')))
 const sets=args.filter(a=>!a.startsWith('--'))
 const gallery=args.find(a=>a.startsWith('--gallery='))?.slice(10)
-assert.ok(sets.length||gallery==='invert'||gallery==='court')
+assert.ok(sets.length||['strings','invert','court'].includes(gallery))
 let prompts=0,alternatives=0,distinct=0
 if(gallery){
- assert.ok(gallery==='invert'||gallery==='court')
- const scenes=gallery==='court'?(await import('./court-scenes.mjs')).gameScenes:(await import('./invert-scenes.mjs')).invertScenes
+ assert.ok(['strings','invert','court'].includes(gallery))
+ const scenes=gallery==='strings'?(await import('./strings-scenes.mjs')).stringScenes:gallery==='court'?(await import('./court-scenes.mjs')).gameScenes:(await import('./invert-scenes.mjs')).invertScenes
  for(const [i,intent] of scenes.entries()){
   queue.set(code(intent),{intent,uses:[['gallery-'+gallery,i,0]]})
   prompts++
@@ -86,8 +89,8 @@ async function inspect({intent,uses}){
   const bytes=bakeVrma(clip)
   const digest=createHash('sha256').update(bytes).digest('hex')
   const upside=intent.plan.split('-').some(id=>id==='gravity'||id==='invert')
-  const balance=upside||game(intent)||intent.plan.split('-').includes('balance')
-  const music=upside||game(intent)||intent.plan.split('-').some(id=>id==='violin'||id==='conduct')
+  const balance=upside||game(intent)||strings(intent)||intent.plan.split('-').includes('balance')
+  const music=upside||game(intent)||strings(intent)||intent.plan.split('-').some(id=>id==='violin'||id==='conduct')
   const {frames,traits}=await readAir(bytes,{balance,music,gestures:balance||music||hasCharacter(intent.plan)||intent.plan.split('-').some(id=>id==='hero'||id==='kneel'||isJet(id)||onStage(id)),glides:glides(clip.idle.routine)})
   const {maxStep,seam,minHead,minHands,yaw,pitch,roll}=traits
   const slide=Math.max(...bodies.map(b=>b.maxSlide))
@@ -146,6 +149,12 @@ async function inspect({intent,uses}){
     ;(result.hero??=[]).push({scene:idx+1,...m})
     turns+=step.hero.spin
     if(m.flights)jumps.push([m.peak])
+   }
+   if(step.strings){
+    const m=stringMeasures(frames,step)
+    const window=stringSlice(frames,traits,step,clip.idle.routine[idx+1])
+    checkStrings(window,step,m)
+    ;(result.strings??=[]).push({scene:idx+1,...m})
    }
    if(step.air?.court){
     const m=courtMeasures(frames,step)

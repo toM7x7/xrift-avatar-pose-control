@@ -134,7 +134,8 @@ function cost(r,opts,colliders){
  // Joint-space plan between keys: stay near the planned elbow swivel and forearm roll.
  // Mid-transition (blend near 1) the plan pulls harder, so the solver follows the planned path instead of lagging in
  // its old valley and catching up in one frame.
- if(opts.plan){const ds=wrapAngle(r.phi-opts.plan.swivel)/(40*DEG),dp=(r.pron0-opts.plan.pronation)/(35*DEG);c+=(opts.planWeight??1.2)*(1+2*clamp(opts.plan.blend??0,0,1))*(ds*ds+dp*dp)}
+ // A wrist-only plan leaves the elbow free to clear the torso.
+ if(Number.isFinite(opts.plan?.swivel)){const ds=wrapAngle(r.phi-opts.plan.swivel)/(40*DEG),dp=(r.pron0-opts.plan.pronation)/(35*DEG);c+=(opts.planWeight??1.2)*(1+2*clamp(opts.plan.blend??0,0,1))*(ds*ds+dp*dp)}
  return c
 }
 

@@ -132,7 +132,7 @@ function release(step,time,arm){
   const v=(time-step.start-source.cue)/(step.length-source.cue)
   return ramp((v-.41)/.16)*ramp((.92-v)/.113)
  }
- if(!air)return 0
+ if(!air?.court)return 0
  const seg=air.segments[0]
  const u=(time-step.start-seg.start)/seg.duration
  const lead=air.side===arm

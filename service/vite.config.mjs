@@ -2,6 +2,7 @@
 // Only the attribution is public. Model weights are for offline preparation.
 import {copyFileSync,readFileSync} from 'node:fs'
 import {packTracks} from '../scripts/pack-tracks.mjs'
+import {compactLanguage} from '../scripts/pack-lexicon.mjs'
 import {join} from 'node:path'
 // Vite tree-shakes the classifier and spline tables independently. Pack
 // only the numeric splines used by the browser worker. Keep the lab, source
@@ -14,7 +15,7 @@ const compactMasters=()=>({
   return JSON.stringify({...model,tracks:packTracks(model.tracks)})
  }
 })
-export default {publicDir:false,worker:{plugins:()=>[compactMasters()]},plugins:[{
+export default {publicDir:false,worker:{plugins:()=>[compactMasters()]},plugins:[compactLanguage(),{
  name:'motion-note-notices',
  writeBundle({dir}){copyFileSync(new URL('./public/ai-notices.txt',import.meta.url),join(dir,'ai-notices.txt'))},
  configureServer(server){

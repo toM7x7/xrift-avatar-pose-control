@@ -13,6 +13,8 @@ import {arrange} from '../service/scene-editor.mjs'
 import {encodeDraft,decodeDraft,describe} from '../service/draft.mjs'
 import {compileScore} from '../planner/score.mjs'
 import {hints} from '../planner/hints.mjs'
+import {readAir} from '../scripts/aerial-metrics.mjs'
+import {bakeVrma} from '../src/authoring/bake-vrma.mjs'
 import tracks from '../src/authoring/body-wrists.json' with {type:'json'}
 
 const six='stomp-jump-collapse-lie-dogeza-wild'
@@ -73,6 +75,29 @@ test('ground contacts and mixed hand layers survive three-size audit',()=>{
    assert.ok(b.maxSlide<2)
    assert.ok(!b.verdicts.some(v=>v.status==='warn'),plan)
    if(b.floor)assert.ok(b.floor.sceneFloorPenetrationMm<=2)
+  }
+ }
+})
+
+test('no support snap at the start of kneeling or between a landing and collapse',async()=>{
+ for(const plan of ['collapse','dogeza','puppet-collapse','beamup-collapse','limp-collapse']){
+  const motion=makeRoutine({...routine(plan),rate1:plan.includes('-')?'slow':'fast',...plan.includes('-')&&{rate2:'fast'}})
+  const {frames}=await readAir(bakeVrma(motion),{balance:true,music:true,gestures:true})
+  const [a]=motion.idle.routine,b=motion.idle.routine.at(-1)
+  const start=Math.round((a.strings?.end??b.start)*60)
+  const grid=frames.slice(start,start+Math.round(60*(plan==='dogeza'?.44:.29)*b.length))
+  const hips=grid.map(f=>f.xyz[0].y)
+  let low=hips[0]
+  for(const h of hips){
+   low=Math.min(low,h)
+   assert.ok(h-low<.001,plan+' bounced before the knees touched')
+  }
+  assert.ok(hips[0]-low>.18,plan)
+  for(let i=2;i<grid.length;i++){
+   for(const j of [0,1,2,3]){
+    const a=grid[i].xyz[j].clone().add(grid[i-2].xyz[j]).addScaledVector(grid[i-1].xyz[j],-2)
+    assert.ok(a.length()*3600<(j===0?20:j===1?35:45),plan+' support snap '+j+' at '+i)
+   }
   }
  }
 })

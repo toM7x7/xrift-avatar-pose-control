@@ -1,3 +1,5 @@
+import {stringMoves} from '../src/authoring/strings.mjs'
+const strings=r=>r?.plan?.split('-').some(id=>stringMoves.includes(id))
 import {courtMoves} from '../src/authoring/court.mjs'
 const game=r=>r?.plan?.split('-').some(id=>courtMoves.includes(id))
 import {isEndingPlan,endings} from '../service/air-endings.mjs'
@@ -63,6 +65,7 @@ function includesPerformance(first,other){
  return expected.length===1||at===candidate.length||expected.at(-1)==='balance'
 }
 const inverted=r=>r?.plan?.split('-').some(id=>id==='invert'||id==='gravity')
+let stringCount=0,stringChoices=0,stringNeg=0
 let throws=0,courtChoices=0,courtNeg=0
 let inversions=0,invertChoices=0,invertNeg=0
 let saves=0,savedVariants=0,balanceNeg=0
@@ -82,6 +85,11 @@ for(const name of names){
   const id=name+' '+i
   const {intent,takes=[]}=readRequest(text)
   const variants=[...new Map([intent,...takes.map(t=>t.intent)].filter(Boolean).map(r=>[key(r),r])).values()]
+  if(want==='!strings'){
+   stringNeg++
+   for(const r of variants)assert.ok(!strings(r),id+' unexpected puppet, camera or flight')
+   continue
+  }
   if(want==='!court'){
    courtNeg++
    for(const r of variants)assert.ok(!game(r),id+' unexpected ball game')
@@ -161,6 +169,22 @@ for(const name of names){
    heroes++
    if((intent.plan.split('-').length===6||plans.size===3)&&variants.every(v=>includesPerformance(intent,v)))heroAlt++
    else console.log('Landing variation changed',id,variants.map(v=>v.plan))
+  }
+  if(strings(intent)){
+   stringCount++
+   const seq=intent.plan.split('-')
+   const n=seq.findLastIndex(k=>stringMoves.includes(k))+1
+   for(const v of variants){
+    const prefix=v.plan.split('-').slice(0,n)
+    const twist=prefix[n-1]==='tangle'&&seq[n-1]==='puller'&&!intent['beats'+n]
+    if(twist)prefix[n-1]='puller'
+    const extend=n===seq.length&&prefix.join('-')===intent.plan&&Object.entries(intent)
+     .filter(([k])=>/\d$/.test(k)).every(([k,value])=>v[k]===value)
+    const ending=group==='結末'&&endingMatch(intent,v,n)
+    assert.ok(extend||ending||includesPerformance(intent,v),id+' lost role, instruction or ending')
+   }
+   if(plans.size>=3)stringChoices++
+   else assert.ok(seq.length===6||/だけ|のみ|余計|オチなし|オチは不要/.test(text),id+' expected three actual stories')
   }
   if(game(intent)){
    throws++
@@ -260,7 +284,7 @@ for(const name of names){
   }
  }
 }
-console.log({positives,alternatives,main:main.size,recipes:all.size,moves:moves.size,distinct,triples,airNeg,reactNeg,mimeNeg,contactNeg,characterNeg,jetNeg,stories,storyControls,flights,flightChoices,sky,skyChoices,skyNeg,heroes,heroAlt,heroNeg,helpAsAlternative,dances,waltzNeg,concerts,musicNeg,saves,savedVariants,balanceNeg,inversions,invertChoices,invertNeg,throws,courtChoices,courtNeg})
+console.log({positives,alternatives,main:main.size,recipes:all.size,moves:moves.size,distinct,triples,airNeg,reactNeg,mimeNeg,contactNeg,characterNeg,jetNeg,stories,storyControls,flights,flightChoices,sky,skyChoices,skyNeg,heroes,heroAlt,heroNeg,helpAsAlternative,dances,waltzNeg,concerts,musicNeg,saves,savedVariants,balanceNeg,inversions,invertChoices,invertNeg,throws,courtChoices,courtNeg,stringCount,stringChoices,stringNeg})
 assert.equal(heroes,heroAlt,'preserve the type of landing or kneel')
 assert.equal(skyChoices,sky,'alternatives must keep the airborne event')
 assert.equal(flightChoices,flights,'flight alternatives must preserve the request')

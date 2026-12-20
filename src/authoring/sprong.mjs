@@ -1,3 +1,4 @@
+import {stringMoves} from './strings.mjs'
 import {courtMoves} from './court.mjs'
 // Each generated take is reproducible. No user text is sent to the model host.
 import {traceBvh,toTrack,sourceStats} from './sprong-bvh.mjs'
@@ -7,7 +8,7 @@ import {aerialMoves} from './aerial.mjs'
 import {reactionMoves} from './reactions.mjs'
 import {mimeMoves} from './mime.mjs'
 import {characterMoves} from './character-actions.mjs'
-const fixed=[...courtMoves,...characterMoves,...mimeMoves,...aerialMoves,...reactionMoves,'dogeza','lie','collapse','release','approach','bow','hero','kneel','violin','conduct','balance','invert','gravity']
+const fixed=[...stringMoves,...courtMoves,...characterMoves,...mimeMoves,...aerialMoves,...reactionMoves,'dogeza','lie','collapse','release','approach','bow','hero','kneel','violin','conduct','balance','invert','gravity']
 export function canAnimate(intent){
  return intent?.motion==='routine'&&typeof intent.plan==='string'&&intent.plan.split('-').some((r,i)=>
   !fixed.includes(r)&&!(r==='dance'&&intent['role'+(i+1)])&&!intent['impact'+(i+1)]&&!(r==='shock'&&intent['impact'+i]==='linked'))

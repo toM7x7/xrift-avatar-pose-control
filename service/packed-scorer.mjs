@@ -2,15 +2,13 @@ import {tokenize} from './acting-model.mjs'
 
 // Packed pairs of 4-bit signed weights. Scores are regressions, not
 // probabilities. Share the vocabulary and token boundaries across heads.
-function decode(payload,Type){
- const bytes=Uint8Array.from(atob(payload),s=>s.charCodeAt(0))
- return new Type(bytes.buffer)
-}
+import {asTable as decode} from './lexicon.mjs'
 export function packedScorer(model){
  let tables
  function initialize(){
+  if(tables)return tables
   const {grams,idf,scale,weights}=model
-  return tables??={lookup:new Map(grams.map((g,i)=>[g,i])),
+  return tables={lookup:new Map(grams.map((g,i)=>[g,i])),
    idf:decode(idf,Uint16Array),scale:decode(scale,Uint16Array),packed:decode(weights,Uint8Array)}
  }
  return text=>{

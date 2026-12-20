@@ -1,3 +1,4 @@
+import {stringMoves} from '../src/authoring/strings.mjs'
 import {flinchTail} from '../src/authoring/through-flinch.mjs'
 // Retarget a stationary contact after VRMA has rescaled the hips. The
 // main solver only needs normalized bones. The three point landing
@@ -132,7 +133,7 @@ function align(pair,step,mixer,action,balance){
 
 function fitContacts(vrm,profile,clip,intent,bytes,afterBow=false){
  const gesture=id=>profile?.court&&['wave','scratch','cheer','jump'].includes(id.split('.')[0])
- const has=id=>gesture(id)||id==='gravity'||id==='invert'||id==='violin'||id==='hero'||id==='kneel'||isSkyBeat(id)||profile&&(id==='dogeza'||profile.court&&courtMoves.includes(id))||mimeMoves.includes(id)||['knock','comfort','refuse','worry'].includes(id)
+ const has=id=>gesture(id)||id==='gravity'||id==='invert'||id==='violin'||id==='hero'||id==='kneel'||isSkyBeat(id)||profile&&(id==='dogeza'||profile.court&&(courtMoves.includes(id)||stringMoves.includes(id)))||mimeMoves.includes(id)||['knock','comfort','refuse','worry'].includes(id)
  if(intent?.motion!=='routine')return
  const hasTap=profile&&(intent.plan.split('-').includes('bonk')||
   Object.entries(intent).some(([k,v])=>k.startsWith('impact')&&v!=='avoid'))
@@ -153,7 +154,7 @@ function fitContacts(vrm,profile,clip,intent,bytes,afterBow=false){
    const flinch=profile?.court&&step.flinch
    if(afterBow?step.row[0]!=='dogeza':!flinch&&!incident&&!has(step.row[0]))continue
    const tail=flinch?flinchTail(idle.routine[index+1].length):0
-   const jobs=afterBow||flinch||step.air?.court||step.incoming||gesture(step.row[0])?['court']:step.gravity||step.invert?['invert']:step.row[0]==='violin'?['violin']:step.hero?['hero']:isSkyBeat(step.row[0])?['applause']:step.row[0]==='dogeza'?['kneel']:incident?[incident]:['feet',...characterTemples(step)]
+   const jobs=afterBow||flinch||step.strings||step.air?.court||step.incoming||gesture(step.row[0])?['court']:step.gravity||step.invert?['invert']:step.row[0]==='violin'?['violin']:step.hero?['hero']:isSkyBeat(step.row[0])?['applause']:step.row[0]==='dogeza'?['kneel']:incident?[incident]:['feet',...characterTemples(step)]
    if(step.row[0]==='wall')jobs.push('wall')
    for(const target of jobs){
     const part=typeof target==='string'?target:'temple'

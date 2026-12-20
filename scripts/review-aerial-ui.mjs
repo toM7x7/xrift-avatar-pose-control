@@ -1,3 +1,4 @@
+import {reviewStringsUI} from './review-strings-ui.mjs'
 import {reviewCourtUI} from './review-court-ui.mjs'
 import {reviewInvertUI} from './review-invert-ui.mjs'
 import {reviewBalanceUI} from './review-balance-ui.mjs'
@@ -47,7 +48,10 @@ try{
    await page.waitForFunction(values=>{
     const now=new URLSearchParams(location.hash.slice(1))
     return Object.entries(values).every(([k,v])=>now.get(k)===v)&&!document.getElementById('save').disabled
-   },want,{timeout})
+   },want,{timeout}).catch(async e=>{
+    console.error({want,current:hash(),feedback:await q('feedback').textContent(),errors})
+    throw e
+   })
    // A new hash is not required for clearing one control. Wait for the
    // busy state to finish before touching a following lookup.
    await q('save:enabled').waitFor({timeout})
@@ -108,6 +112,14 @@ try{
     assert.ok(box.y+box.height<=page.viewportSize().height,'first generation control is off-screen')
    }
    await shot('start')
+   if(process.env.STRINGS_ONLY==='1'){
+    const saves=await reviewStringsUI({page,q,press,click,shot,generate,match,consult,hash,download,localAvatar:server&&process.env.AIR_VRM,timeout})
+    assert.deepEqual(errors,[])
+    const progress=await page.evaluate(()=>[...new Set(window.gauge)])
+    assert.ok(progress.some(n=>n>5&&n<96)&&progress.some(n=>n>=96),JSON.stringify(progress))
+    console.log(width,'strings ok',reads.length,'verified saves',saves,'pictures',screens.length,'resources',new Set(requests).size)
+    continue
+   }
    if(process.env.COURT_ONLY==='1'){
     const saves=await reviewCourtUI({page,q,press,click,shot,generate,match,consult,hash,download,localAvatar:server&&process.env.AIR_VRM,timeout})
     assert.deepEqual(errors,[])

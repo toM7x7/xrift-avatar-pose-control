@@ -1,36 +1,14 @@
 // A single throw includes its landing and possible rebound. Distinct
 // commands surrounding it still get editable scenes in the same timeline.
-import {simpleBeat,joinScenes,directAir} from './air-director.mjs'
-import {balanceAction} from './balance-language.mjs'
-import {invertAction} from './invert-language.mjs'
-import {closingPose} from './closing-pose.mjs'
+import {joinScenes} from './air-director.mjs'
+import {likely,beside,action} from './acted-beat.mjs'
 import {courtAction,courtHint} from './court-language.mjs'
 import {courtWords} from './court-features.mjs'
 import {courtMoves} from '../src/authoring/court.mjs'
 import {routineText,validateRoutine} from '../src/authoring/routine.mjs'
-import {blocksMotion} from '../planner/text-guard.mjs'
 
 const clean=s=>s.replace(/^(?:[、。,.!…]+|そして|最初に|まずは?|そのあと|その後|次に|最後[には]|それから|からの|[たし]てから|直後に)+/,'').replace(/[、。,.!…]+$/,'')
 const cuts=/[、。,.!…→⇒]+|(?:し[たて]|[ただ])(?:後|あと)[でには]?|の(?:後|あと)[でには]?|(?:して|[てで])から|(?<!空|上|天|雲|神)からの|(?<=一礼|会釈|お辞儀|おじぎ|万歳|拍手)から|(?<=入った|決まった|成功した|外した|外れた|失敗した|勝った|決めた|ミスした)(?:ので|から|あと|瞬間|ら)|その後|そのあと|それから|次に|続いて|そして|最後[には]|(?<=ダンク|スパイク|シュート|アタック|一礼|会釈|ダンス|拍手|ジャンプ|お辞儀|おじぎ|万歳|キャッチ|投下|発射|放出)して|(?<=ダンク|スパイク|シュート|着地|成功|失敗|一礼|会釈)し(?=て?一礼|拍手|踊|手を振|喜|驚)|(?<=振っ|叩い|放っ|跳ん|踊っ|投げ|避け|決め|受け止め|取っ|打っ)[てで](?=拍手|お辞儀|一礼|会釈|頭を|ドヤ|手を振|胸を|万歳|ダンク|スパイク|メテオ|シュート|ジャンプシュート|土下座|踊|ダンス|照れ)/g
-const likely=/お[じ辞][ぎ儀]|一礼|会釈|おはよ|挨拶|こんにちは|手を?[振ふ]|拍手|ジャンプ|宙返り|逆立ち|倒立|飛び蹴り|[前後]宙|驚|びっくり|どや|ドヤ|胸を[張は]|得意げ|照れ|[頭顔]を[掻か]|万歳|バンザイ|ガッツ|得意|喜[ぶびん]|ダンス|踊[りるっ]|しょんぼり|がっかり|崩れ落ち|膝から崩れ|寝転|土下座|地団駄|[手腕]を腰に|頷|うなず|よろ[けめ]|踏みとど|こらえ|立て直/
-const action=(plan,opts)=>({motion:'routine',plan,...opts})
-function beside(s){
- if(/^礼(?:を(?:[すし]る?|した)?)?$/.test(s))return action('bow')
- if(!likely.test(s)||blocksMotion(s)||/からのパス|戻っ|返っ|ボール|自分[にの]|飛んでき|当た|キャッチ|直撃|[顔額]に|よけ|[避受]け|かが[むみん]|かわせ|反動|着地.{0,4}跳|踏み切|[投落]げ|[片両]手で(?!ガッツポーズ)|タイミング|驚くほど|のように|つもりで/.test(s))return
- if(/倒立|逆立ち/.test(s))return invertAction(s)
- if(/よろ|踏みとど|立て直|こらえ/.test(s))return balanceAction(s)
- const end=closingPose(s)
- if(end)return action(end.plan,end)
- if(/うなず|頷/.test(s))return action('nod')
- if(/^((?:小さく|大きく|力強く|思わず|勝利の|喜びの|ドヤ顔で))?ガッツポーズ/.test(s))return action('proud')
- if(/崩れ落ち|膝から崩れ/.test(s))return action('collapse')
- if(/喜[ぶびん]|バンザイ|両(?:手|腕)でガッツポーズ/.test(s)&&!/踊|ダンス|ジャンプ|拍手/.test(s))return action('cheer')
- if(/飛び蹴り|宙返り|[前後]宙|回転ジャンプ/.test(s)){
-  const air=directAir(s,{setupOnly:true})
-  return air?.intent?.plan&&!air.intent.plan.includes('-')?air.intent:undefined
- }
- return simpleBeat(s)
-}
 const outcomes={
  face:[['大げさに倒れる','shock','collapse'],['恥ずかしくなって謝る','scratch','bow']],
  catch:[['客席にアピール','proud','wave'],['喜んで跳ねる','jump','cheer']],

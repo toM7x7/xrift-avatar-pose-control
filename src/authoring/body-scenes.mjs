@@ -50,27 +50,47 @@ export function floorPose(f,info,step,u){
   return f
  }
  const kneel=smooth(v/.62),lower=smooth((v-.62)/.38)
- let target=sampleLearned(bow,info,bow.idle.duration*(.02+(.34+.05*p)*lower))
-
- if(id==='collapse'){
-  const neutral=structuredClone(target)
-  const slump=lower*p
-  target.torso.rot=[0,12+27*slump,7*slump]
-  target.head.rot=[-12*slump,18+39*slump,7*slump]
-  for(const [s,d] of sides)arm(target,info,s,d,40+14*slump,30,37,0)
-  target=lerpFrame(neutral,target,smooth(lower/.55))
+ // Kneeling is shared. Bowing to the ground and losing strength have
+ // different spine angles. A slump keeps the seat over the shins.
+ const bowing=id!=='collapse'
+ const phase=.02+(bowing?(.34+.05*p)*lower:0)
+ let target=sampleLearned(bow,info,bow.idle.duration*phase)
+ if(!bowing){
+  const rest=structuredClone(target)
+  target.torso.rot=[0,12+27*p,7*p]
+  target.head.rot=[-12*p,18+39*p,7*p]
+  for(const [s,d] of sides)arm(target,info,s,d,40+14*p,30,37,0)
+  target=lerpFrame(rest,target,lower)
  }
 
  const result=lerpFrame(f,target,kneel)
  const travel=clamp(kneel*1.15)
  result.feet=lerpFrame(f,target,travel).feet
- result.pelvis.offset[2]+=.078*smooth((kneel-.51)/.18)*(1-smooth((kneel-.72)/.19))
- // At heel transfer the knee limit used to lift the pelvis by 37 mm after
- // wrist placement. Ease the descent here so arms follow the lifted chest.
- if(id==='collapse')result.pelvis.offset[1]+=.041*smooth((kneel-.62)/.20)*(1-smooth((kneel-.85)/.15))
+ // Feet move outside the knees. Do not lean all the way to either
+ // ankle while transferring from one toe to the other.
+ const x=v/.62
+ const transfer=(a,b)=>smooth((x-a)/(b-a))
+ const side=-.081*transfer(0,.265)+.151*transfer(.265,.59)-.07*transfer(.59,.88)
+ const reach=.025*transfer(.36,.67)*(1-transfer(.67,.94))
+ result.pelvis.offset[0]=side
+ result.pelvis.offset[2]=f.pelvis.offset[2]+(target.pelvis.offset[2]-f.pelvis.offset[2])*kneel+reach
  // Follow the shoulders straight into the slump. Keep the shared kneeling
  // pose only on an edge connecting to another kneeling scene.
  const freeArms=id==='collapse'&&!(u<.5?step.fromKnees:step.toKnees)
+ // A stumble breaks the posture before both knees are down.
+ // Reach with the arm on the first landing side, then let it drop.
+ // The other forearm catches up late. Keep the joined kneel unchanged.
+ const give=freeArms?transfer(.06,.68)*(1-smooth((v-.48)/.43)):0
+ const nod=freeArms?transfer(.19,.81)*(1-smooth((v-.57)/.38)):0
+ if(freeArms){
+  const deep=.6+.5*p
+  result.torso.rot[0]+=10*give
+  result.torso.rot[1]+=15*give*deep
+  result.torso.rot[2]-=9*give
+  result.head.rot[0]+=8*give-11*nod
+  result.head.rot[1]+=22*nod*deep
+  result.head.rot[2]-=12*nod
+ }
  result.knees.out=f.knees.out*(1-kneel)-12.26*smooth((kneel-.71)/.27)
  for(const [s,d] of sides){
   const foot=result.feet[s]
@@ -80,10 +100,16 @@ export function floorPose(f,info,step,u){
   foot.heel=68.7*smooth(step/.82)+(d===-1?10*smooth((travel-.29)/.24)*(1-smooth((step-.1)/.4)):0)
   foot.lift+=.01*Math.sin(Math.PI*step)+.003*Math.sin(Math.PI*foot.heel/68.7)
   if(freeArms){
-   arm(result,info,s,d,16+24*kneel+14*lower*p,8+22*kneel,23+14*kneel,0)
+   const reach=d>0?give:nod*.56
+   const swing=d>0?nod:give
+   // A deep torso turn carries the supporting shoulder away from the
+   // extended wrist. Leave room in the elbow before the heel transfer.
+   const bend=15*Math.max(0,p-.8)*reach
+   arm(result,info,s,d,16+24*kneel+14*lower*p+26*reach,
+    8+22*kneel+35*reach-15*swing,23+14*kneel-12*reach+7*swing+bend,-18*reach,1.5-.35*reach)
   }else if(kneel<1){
    const dest=result.hands[s]
-   arm(result,info,s,d,16+14*kneel,8+45*kneel,23+26*kneel,0)
+   arm(result,info,s,d,16+14*kneel+4.5*Math.sin(Math.PI*kneel)**2,8+45*kneel,23+26*kneel,0)
    const copy=structuredClone(result)
    copy.hands[s]=dest
    result.hands[s]=lerpFrame(result,copy,smooth((kneel-.78)/.22)).hands[s]

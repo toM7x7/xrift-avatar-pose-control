@@ -2,12 +2,7 @@
 // Vocabulary, segmentation costs, lexical features and projected scores.
 import model from './imagination.json' with {type:'json'}
 
-function unpack(s,ArrayType){
- const raw=atob(s)
- const bytes=new Uint8Array(raw.length)
- for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
- return new ArrayType(bytes.buffer)
-}
+import {asTable as unpack} from './lexicon.mjs'
 let table
 function getTable(){
  return table??={
