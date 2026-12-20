@@ -4,8 +4,8 @@
 <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:">
 <title>Motion Note ｜ XRift向けVRMA制作</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='11' fill='%23305cf4'/%3E%3Cpath d='M7 24 14 12 18 21 24 12 28 24' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
-  <script type="module" crossorigin src="/xrift-avatar-pose-control/assets/index-8SsRehBg.js"></script>
-  <link rel="stylesheet" crossorigin href="/xrift-avatar-pose-control/assets/index-DsW-42YY.css">
+  <script type="module" crossorigin src="/xrift-avatar-pose-control/assets/index-BSMWdJlU.js"></script>
+  <link rel="stylesheet" crossorigin href="/xrift-avatar-pose-control/assets/index-Bd4ZBqe3.css">
 </head><body>
 <header><div class="bar">
 <strong class="logo"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#305cf4" rx="11"/><path d="M7 24 14 12 18 21 24 12 28 24" stroke="white" stroke-width="3.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>Motion Note</strong>
@@ -82,7 +82,7 @@
 <details id="more-samples"><summary>動きの例から試す</summary>
 <p>「おはよう」だけでも作れます。「眠そうにおはよう」で速さを、「クラゲみたいにゆらゆら」で揺れ方を提案します。「ヒーロー着地」に「でも手が痛い」を足すと、着地の後に手を振って痛がります。</p>
 <button type="button" id="critic-demo" class="text-button">値札に気づいた瞬間の演技を試す</button>
-<div class="sample-select"><label for="sample-filter">絞り込み</label><select id="sample-filter"><option value="featured">おすすめ</option><option value="stage">決めポーズ・お誘い・ワルツ</option><option value="air">空中の動き</option><option value="character">日常のしぐさ・失敗談</option><option value="mime">防御・回避・パントマイム</option><option value="ending">空中・着地後の演技と反応</option><option value="R">反応</option><option value="A">演技</option><option value="base">基本動作と合成</option></select></div>
+<div class="sample-select"><label for="sample-filter">絞り込み</label><select id="sample-filter"><option value="featured">おすすめ</option><option value="stage">決めポーズ・お誘い・ワルツ</option><option value="music">バイオリンと指揮</option><option value="air">空中の動き</option><option value="character">日常のしぐさ・失敗談</option><option value="mime">防御・回避・パントマイム</option><option value="ending">空中・着地後の演技と反応</option><option value="R">反応</option><option value="A">演技</option><option value="base">基本動作と合成</option></select></div>
 <div id="samples" role="group" aria-label="動作を選んで再生"></div>
 </details>
 </form>
@@ -167,7 +167,8 @@
 <p>「空中で左に二回転したら目が回った」と入力すると、着地後まで含めた演技を3案見比べられます。相談欄で「オチは拍手喝采」と伝えると、回転を残して結末を変えられます。</p>
 <p>「左足で空中キックを決めて自画自賛」なら、自分に拍手して胸を張ります。「客席から拍手」なら手を振ってお礼。長袖では、拍手の「手の合わせ方」を「指先（長袖向け）」にすると袖が重なりにくくなります。</p>
 <p>「タックジャンプ」「左膝を上げてホバリング」「大の字ジャンプ」「ゴムまりのように弾む」も試せます。「前宙→後ろ宙→一礼」のように順番を指定できます。</p>
-<p>「両手を振りながら屈伸して、最後にお辞儀」のように、手振り・バンザイ・腕を広げる・手を前に出す・頭をかく・うなずき・首かしげ・屈伸・左右揺れ・ダンス・お辞儀を最大3場面に組み合わせられます。地団駄・ジャンプ・崩れ落ち・寝転がり・土下座・激しいダンス・空中の技・片膝の礼・ワルツのいずれかを含めると6場面まで使えます。床の動作とお辞儀は1場面ずつ指定します。仰向けは衣装や尻尾が床に入る場合があります。</p>
+<p>「両手を振りながら屈伸して、最後にお辞儀」のように、手振り・バンザイ・腕を広げる・手を前に出す・頭をかく・うなずき・首かしげ・屈伸・左右揺れ・ダンス・お辞儀を最大3場面に組み合わせられます。地団駄・ジャンプ・崩れ落ち・寝転がり・土下座・激しいダンス・空中の技・片膝の礼・ワルツ・演奏のいずれかを含めると6場面まで使えます。床の動作とお辞儀は1場面ずつ指定します。仰向けは衣装や尻尾が床に入る場合があります。</p>
+<p>「バイオリンを弾いて」「指揮を三拍子で」のように演奏する役を指定できます。弓の動き、指弾き、弦が切れて手元を見る芝居を試せます。楽器と音は付きません。</p>
 <p>気持ちや出来事を書くと、日本語の学習済みモデルで演技を提案します。たとえば「告白したら振られた」。案の名前を押すと再生でき、調整前の案には「元に戻す」で戻れます。</p>
 <p>演技を組み合わせるときは、SprongMotion-14M であらかじめ作った身振りから3案を組み立て、動きと接地を検査して選びます。モデルの追加取得はありません。「動きのアレンジ」で基本や別の案も再生できます。床に手をつく場面などは元の動きを優先します。VRMAには選んだ動きが入ります。共有URLでは自動で選び直します。<a href="./ai-notices.txt" target="_blank" rel="noopener">モデルと作者</a></p>
 <p>3つの演技案を作れた場合、対応端末では準備済みのブラウザ内AIが演出と批評を分担します。PC専用のローカル版ではQwenとSmolLM2を使います。案を並べ替えても判断がそろった場合だけ選択を変えます。利用できないときも自動生成はそのまま動きます。</p>
