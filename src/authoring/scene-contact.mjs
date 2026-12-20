@@ -1,3 +1,4 @@
+import {strideMoves} from './stride.mjs'
 import {floorProbes} from './dogeza-contact.mjs'
 import {hull,signedDistanceToPolygon} from './solve.mjs'
 import {aerialMoves} from './aerial.mjs'
@@ -17,7 +18,7 @@ export function sceneContact(rig,scale){
  function measure(frame,result,t){
   const handstand=frame.phase==='invert'?frame.invert:null
   if(!handstand?.planted)palms=null
-  if(!handstand&&frame.phase!=='hero'&&!floorMoves.includes(frame.phase)&&!aerialMoves.includes(frame.phase)&&!stringMoves.includes(frame.phase))return
+  if(!handstand&&frame.phase!=='hero'&&!floorMoves.includes(frame.phase)&&!aerialMoves.includes(frame.phase)&&!stringMoves.includes(frame.phase)&&!strideMoves.includes(frame.phase))return
   rig.mesh.updateWorldMatrix(true,true)
   const y={},ground=result.groundY,points=result.supportPolygon.map(([x,,z])=>({x,y:z}))
   let bottom=Infinity

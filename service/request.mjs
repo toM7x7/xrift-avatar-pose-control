@@ -1,3 +1,4 @@
+import {directStride} from './stride-director.mjs'
 import {lensRole} from './lens-role.mjs'
 import {directStrings} from './strings-director.mjs'
 import {mimingShot} from './strings-language.mjs'
@@ -151,6 +152,8 @@ export function readRequest(text,current,learner){
    return readLiteral(mine,current,learner)
   }
   if(lens?.other)return {error:'撮る人を見て、あなたはどう動きますか？　「レンズに向かって手を振る」などと書けます。',choices:[]}
+  const steps=directStride(scene)
+  if(steps)return steps
   const performance=directStrings(scene)
   if(performance)return performance
   const reaction=eventRole(scene)??courtSubject(courtWords(scene))

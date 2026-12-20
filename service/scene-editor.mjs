@@ -1,3 +1,4 @@
+import {strideMoves} from '../src/authoring/stride.mjs'
 import {stringMoves} from '../src/authoring/strings.mjs'
 import {impactHand} from '../src/authoring/bump-link.mjs'
 import {actions,validateRoutine,routineFields} from '../src/authoring/routine.mjs'
@@ -9,6 +10,7 @@ import {reactionMoves} from '../src/authoring/reactions.mjs'
 const groups=[
  ['基本',['stomp','jump','collapse','lie','dogeza','wild','dance','wave','bow','cheer','turn']],
  ['着地と片膝',['hero','kneel','balance']],
+ ['縄跳び・空中走り',strideMoves],
  ['撮影・操り人形・無重力',stringMoves],
  ['空中の球技と反応',['shot','spike','dunk','comet','receive']],
  ['逆立ちと無重力',['invert','gravity']],

@@ -18,7 +18,9 @@ assert.ok(process.env.AIR_VRM,'Point AIR_VRM at a permitted avatar')
 const character=['character','plop','knock','worry','refuse','comfort'].includes(which)
 const jets=['jet-scenes','jet','airdash','glide','airswim'].includes(which)
 const sky=['sky-scenes','sky','skybeat','floatbeat','spinkick'].includes(which)
-const rows=which==='kneel'?(await import('./kneel-gallery.mjs')).kneelShots():which==='string-scenes'?(await import('./strings-scenes.mjs')).stringSceneShots():which==='strings'?(await import('./strings-gallery.mjs')).stringShots():which==='court-scenes'?(await import('./court-scenes.mjs')).gameShots():which==='invert-flight'?(await import('./invert-flight.mjs')).flightShots():
+const rows=which==='stride-scenes'?(await import('./stride-scenes.mjs')).strideSceneShots():
+ which==='stride'?(await import('./stride-gallery.mjs')).strideShots():
+ which==='kneel'?(await import('./kneel-gallery.mjs')).kneelShots():which==='string-scenes'?(await import('./strings-scenes.mjs')).stringSceneShots():which==='strings'?(await import('./strings-gallery.mjs')).stringShots():which==='court-scenes'?(await import('./court-scenes.mjs')).gameShots():which==='invert-flight'?(await import('./invert-flight.mjs')).flightShots():
  which==='comeback'?(await import('./comeback-gallery.mjs')).comebackShots():which==='court'?(await import('./court-gallery.mjs')).courtShots():
  which==='invert-scenes'?(await import('./invert-scenes.mjs')).invertSceneShots():
  which==='gravity'?(await import('./gravity-gallery.mjs')).gravityShots():
@@ -41,12 +43,13 @@ const rows=which==='kneel'?(await import('./kneel-gallery.mjs')).kneelShots():wh
  ]:which==='endings'?endingTakes.map(r=>endShots(r.intent)):
  ['reactions','clap'].includes(which)?JSON.parse(readFileSync('artifacts/air/'+which+'.json','utf8')):
  ({standard:referenceTakes,edges:edgeTakes,kick:kickTakes,hover:hoverTakes,signal:signalTakes})[which]?.map(airShots)
-assert.ok(rows?.length,'Choose standard, edges, kick, hover, signal, endings, strings, string-scenes, kneel, finish, links, mime, duck, bump, contact, character, jet, jet-scenes, sky, sky-scenes, cast, hero, hero-scenes, music, music-scenes, court, comeback, court-scenes, gravity, invert, invert-scenes, invert-flight, balance, balance-scenes, landings, reactions, clap or rig')
+assert.ok(rows?.length,'Choose standard, edges, kick, hover, signal, endings, stride, stride-scenes, strings, string-scenes, kneel, finish, links, mime, duck, bump, contact, character, jet, jet-scenes, sky, sky-scenes, cast, hero, hero-scenes, music, music-scenes, court, comeback, court-scenes, gravity, invert, invert-scenes, invert-flight, balance, balance-scenes, landings, reactions, clap or rig')
 const out=resolve('artifacts/director-photos',tag)
 mkdirSync(out,{recursive:true})
 // Teacher builds are local and must never overwrite the website or Pages.
 const teacher=process.argv.includes('--teacher')
-const outDir=teacher?'artifacts/air/rehearsal':'artifacts/motion-note'
+const burst=process.argv.includes('--burst')
+const outDir=teacher?'artifacts/air/rehearsal-'+tag:'artifacts/motion-note'
 if(teacher)await build({root:'service',logLevel:'error',define:{__MOTION_NOTE_ONLY__:'undefined',__AIR_TEACHERS__:'true'},
  build:{outDir:resolve(outDir),emptyOutDir:true,reportCompressedSize:false,minify:false}})
 const server=await preview({configFile:false,publicDir:false,build:{outDir},preview:{host:'127.0.0.1',port:0}})
@@ -67,8 +70,12 @@ try{
  page.on('pageerror',e=>errors.push(e.message))
  page.on('websocket',()=>errors.push('WebSocket'))
  const ready=()=>q('save:enabled').waitFor({timeout:120000})
+ // A large contact sheet uses the same buttons and download events.
+ // Skip Playwright's pointer positioning, keeping a full render after
+ // each angle change. Interactive smoke tests use the ordinary path.
+ const tap=button=>burst?button.evaluate(el=>el.click()):button.click()
  const download=async(id,file)=>{
-  const [d]=await Promise.all([page.waitForEvent('download'),q(id).click()])
+  const [d]=await Promise.all([page.waitForEvent('download'),tap(q(id))])
   await d.saveAs(out+'/'+file)
  }
  await page.addInitScript(()=>{
@@ -108,7 +115,7 @@ try{
   if(character&&process.argv.includes('--fit')){
    assert.equal(await q('body-fit').isVisible(),intent.plan!=='plop','rebuild the current editor before shooting')
   }
-  if((character||jets||sky||which==='music-scenes'||which==='music'||which==='hero'||which==='hero-scenes'||['cast','contact','bump','mime','landings','fall','balance','balance-scenes','balance-finales','kneel','string-scenes','strings','court','comeback','court-scenes','invert','gravity','invert-scenes','invert-flight'].includes(which))&&await q('body-fit').isVisible()){
+  if((character||jets||sky||which==='music-scenes'||which==='music'||which==='hero'||which==='hero-scenes'||['cast','contact','bump','mime','landings','fall','balance','balance-scenes','balance-finales','stride','stride-scenes','kneel','string-scenes','strings','court','comeback','court-scenes','invert','gravity','invert-scenes','invert-flight'].includes(which))&&await q('body-fit').isVisible()){
    const on=process.argv.includes('--fit')
    await q('fit-flip').setChecked(on)
    assert.equal(await q('fit-badge').isVisible(),on)
@@ -121,9 +128,9 @@ try{
    assert.ok(Math.abs(Number(await q('current').textContent())-time)<.015)
    for(const angle of [0,35,90]){
     const v=page.locator('[data-angle="'+angle+'"]')
-    await v.click()
+    await tap(v)
     assert.equal(await v.getAttribute('aria-pressed'),'true')
-    await page.evaluate(async()=>{for(let n=0;n<4;n++)await new Promise(requestAnimationFrame)})
+    await page.evaluate(async count=>{for(let n=0;n<count;n++)await new Promise(requestAnimationFrame)},burst?2:4)
     await download('photo',id+'-'+pad(j)+'-'+angle+'.png')
    }
   }

@@ -58,6 +58,27 @@ export function applyChanges(intent,changes){
    }
    return
   }
+  if(id==='skip'){
+   const j=i+1
+   for(const key of ['role'+j,'landing'+j]){
+    if(!Object.hasOwn(changes,key)||changes[key]===(intent[key]??null))continue
+    switched.add(String(j))
+    if(changes[key]===null)delete next[key]
+    else next[key]=changes[key]
+   }
+   // The initial foot selector inherits the leading side. Once the
+   // ending exists, changing the top arm must leave that foot alone.
+   const arm='hand'+j,foot='foot'+j,landing='landing'+j,role='role'+j
+   if(intent[landing]==='snag'&&next[landing]==='snag'){
+    const twoSides=r=>['step','cross'].includes(r[role])
+    const caught=twoSides(intent)?intent[foot]??intent[arm]??'right':intent[arm]??'right'
+    if(twoSides(next)){
+     const lead=Object.hasOwn(changes,arm)?changes[arm]??'right':intent[arm]??'right'
+     if(!Object.hasOwn(changes,foot)&&caught!==lead)next[foot]=caught
+    }else if(twoSides(intent)&&!Object.hasOwn(changes,arm))next[arm]=caught
+   }
+   return
+  }
   if(id!=='invert')return
   const j=i+1,role='role'+j
   // A hover may carry its own leg shape. Set both selectors first,

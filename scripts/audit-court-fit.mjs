@@ -20,7 +20,9 @@ const profile=flipProfile(vrm,height)
 const args=process.argv.slice(2)
 const cfg=k=>args.find(x=>x.startsWith('--'+k+'='))?.split('=')[1]
 if(args.includes('--teacher'))globalThis.__AIR_TEACHERS__=true
-const scenes=args.includes('--kneel')?(await import('./kneel-gallery.mjs')).kneelShots():args.includes('--string-scenes')?(await import('./strings-scenes.mjs')).stringSceneShots():args.includes('--strings')?(await import('./strings-gallery.mjs')).stringShots():
+const scenes=args.includes('--stride-scenes')?(await import('./stride-scenes.mjs')).strideSceneShots():
+ args.includes('--stride')?(await import('./stride-gallery.mjs')).strideShots():
+ args.includes('--kneel')?(await import('./kneel-gallery.mjs')).kneelShots():args.includes('--string-scenes')?(await import('./strings-scenes.mjs')).stringSceneShots():args.includes('--strings')?(await import('./strings-gallery.mjs')).stringShots():
  args.includes('--scenes')?(await import('./court-scenes.mjs')).gameShots():null
 const brush=()=>['right','left'].flatMap(hand1=>[null,'strong','soft'].flatMap(size1=>[null,'fast','slow'].map(rate1=>
  ({motion:'routine',plan:'scratch',hand1,...size1&&{size1},...rate1&&{rate1}}))))
@@ -84,7 +86,9 @@ function standardBytes(n,intent){
  assert.ok(!prepared.failed)
  return bakeVrma(prepared.clip)
 }
-const check=headClearance(vrm,args.includes('--hair'),args.includes('--legs'))
+assert.ok(!args.includes('--legs')||!args.includes('--torso'),'Check torso and legs separately')
+const surface=args.includes('--torso')?'torso':args.includes('--legs')
+const check=headClearance(vrm,args.includes('--hair'),surface,args.includes('--triangles'))
 const hz=Number(cfg('hz')??60)
 assert.ok(hz>0&&hz<=480&&inputs.length>0)
 const report=[]

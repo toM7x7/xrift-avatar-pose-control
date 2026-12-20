@@ -1,3 +1,4 @@
+import {reviewStrideUI} from './review-stride-ui.mjs'
 import {reviewStringsUI} from './review-strings-ui.mjs'
 import {reviewCourtUI} from './review-court-ui.mjs'
 import {reviewInvertUI} from './review-invert-ui.mjs'
@@ -112,6 +113,14 @@ try{
     assert.ok(box.y+box.height<=page.viewportSize().height,'first generation control is off-screen')
    }
    await shot('start')
+   if(process.env.STRIDE_ONLY==='1'){
+    const saves=await reviewStrideUI({page,q,press,click,shot,generate,match,consult,hash,download,localAvatar:server&&process.env.AIR_VRM,timeout})
+    assert.deepEqual(errors,[])
+    const progress=await page.evaluate(()=>[...new Set(window.gauge)])
+    assert.ok(progress.some(n=>n>5&&n<96)&&progress.some(n=>n>=96),JSON.stringify(progress))
+    console.log(width,'stride ok',reads.length,'verified saves',saves,'pictures',screens.length,'resources',new Set(requests).size)
+    continue
+   }
    if(process.env.STRINGS_ONLY==='1'){
     const saves=await reviewStringsUI({page,q,press,click,shot,generate,match,consult,hash,download,localAvatar:server&&process.env.AIR_VRM,timeout})
     assert.deepEqual(errors,[])

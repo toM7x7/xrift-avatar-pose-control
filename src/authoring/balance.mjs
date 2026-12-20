@@ -27,7 +27,7 @@ export function connectBalance(steps){
  for(const [i,step] of steps.entries()){
   step.start=t
   const next=steps[i+1]
-  if(next?.balance&&!step.bump&&!step.air?.impact&&!step.applause&&!step.afterJump){
+  if(next?.balance&&!step.strides&&!step.bump&&!step.air?.impact&&!step.applause&&!step.afterJump){
    const flight=step.gravity
    const end=flight?flight.take+flight.duration:step.air?.segments.at(-1).end??(step.row.join('.')==='jump'?touchdown(step):null)
    if(end!=null){

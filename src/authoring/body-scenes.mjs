@@ -55,6 +55,17 @@ export function floorPose(f,info,step,u){
  const bowing=id!=='collapse'
  const phase=.02+(bowing?(.34+.05*p)*lower:0)
  let target=sampleLearned(bow,info,bow.idle.duration*phase)
+ // In a wide-sleeved rest, guide each forearm down the outside of
+ // its knee, keeping the palms 68 mm farther apart per side at floor level.
+ if(info.strideRest&&bowing){
+  const reach=1-smooth((lower-0.12)/(0.7-0.12))
+  target.elbows={left:[1,-.5,-.25],right:[-1,-.5,-.25],weight:4}
+  for(const [side,d] of sides){
+   const wrist=target.hands[side].position
+   wrist[0]+=d*(0.068+(0.085-0.068)*reach)
+   wrist[2]+=0.03*reach
+  }
+ }
  if(!bowing){
   const rest=structuredClone(target)
   target.torso.rot=[0,12+27*p,7*p]

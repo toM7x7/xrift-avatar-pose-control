@@ -232,7 +232,7 @@ function ground(id,t,prev,next,air){
 // Retain the shock absorber through the first ground compression.
 // Start the sitting reaction there, without returning to standing.
 export function seatedLanding(step){
- if(!step.air||step.air.impact||step.strings)return
+ if(!step.air||step.air.impact||step.strings||step.strides)return
  const {air,row:[id],length,peak}=step
  const last=air.segments.at(-1)
  const stretch=air.landing==='soft'?1.25:1

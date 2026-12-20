@@ -1,3 +1,6 @@
+import {strideDefaults} from './stride-expected.mjs'
+import strides from './stride-stories.json' with {type:'json'}
+import {strideMoves} from '../src/authoring/stride.mjs'
 import strings from './strings-stories.json' with {type:'json'}
 import {stringMoves} from '../src/authoring/strings.mjs'
 import court from './court-stories.json' with {type:'json'}
@@ -44,9 +47,10 @@ const old=baseline?(await import(pathToFileURL(resolve(baseline,'service/request
 const parts=args.filter(s=>!s.startsWith('--'))
 if(!parts.length)parts.push('air-dev')
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[\s。、,?!]/g,'')
-const train=new Set([...contrasts.flat(),...[...families,...outcomes,...reactions,...signals,...mime,...incidents,...everyday,...jet,...sky,...cast,...hero,...dance,...music,...balance,...inversion,...court,...strings].flatMap(row=>row.slice(1)),...Object.values(scenes).flat(),...Object.values(responseExamples).flat(),...Object.values(definitions).flat(),...Object.values(anchors).flat()].map(norm))
+const train=new Set([...contrasts.flat(),...[...families,...outcomes,...reactions,...signals,...mime,...incidents,...everyday,...jet,...sky,...cast,...hero,...dance,...music,...balance,...inversion,...court,...strings,...strides].flatMap(row=>row.slice(1)),...Object.values(scenes).flat(),...Object.values(responseExamples).flat(),...Object.values(definitions).flat(),...Object.values(anchors).flat()].map(norm))
 const seen=new Set()
 function meets(r,plan,controls){
+ if(plan==='!stride')return !r?.intent?.plan?.split('-').some(x=>strideMoves.includes(x))
  if(plan==='!strings')return !r?.intent?.plan?.split('-').some(x=>stringMoves.includes(x))
  if(plan==='!court')return !r?.intent?.plan?.split('-').some(x=>courtMoves.includes(x))
  if(plan==='!invert')return !r?.intent?.plan?.split('-').some(k=>k==='invert'||k==='gravity')
@@ -64,7 +68,7 @@ function meets(r,plan,controls){
  if(!r?.intent||r.intent.plan!==plan)return false
  validateRoutine(r.intent)
  // Explicit null requires the field to be absent (e.g. no added wave).
- return Object.entries(controls).every(([k,v])=>(r.intent[k]??null)===v)
+ return Object.entries(strideDefaults(plan,controls)).every(([k,v])=>(r.intent[k]??null)===v)
 }
 mkdirSync('artifacts/air',{recursive:true})
 for(const part of parts){
@@ -80,7 +84,7 @@ for(const part of parts){
   const correct=meets(current,want,controls)
   const metric={all:1,old:old?+meets(prev,want,controls):0,literal:+meets(raw,want,controls),first:+correct,
     any:+(correct||!!current.takes?.some(r=>meets(r,want,controls)))}
-  for(const k of [group,want==='!'?'non-air':want==='!response'?'non-response':want==='!mime'?'non-mime':want==='!strings'?'non-strings':want==='!court'?'non-court':want==='!invert'?'non-invert':want==='!balance'?'non-balance':want==='!music'?'non-music':want==='!waltz'?'non-waltz':want==='!hero'?'non-hero':want==='!sky'?'non-sky':want==='!jet'?'non-jet':want==='!character'?'non-character':want==='!contact'?'non-contact':'motion']){
+  for(const k of [group,want==='!'?'non-air':want==='!response'?'non-response':want==='!mime'?'non-mime':want==='!stride'?'non-stride':want==='!strings'?'non-strings':want==='!court'?'non-court':want==='!invert'?'non-invert':want==='!balance'?'non-balance':want==='!music'?'non-music':want==='!waltz'?'non-waltz':want==='!hero'?'non-hero':want==='!sky'?'non-sky':want==='!jet'?'non-jet':want==='!character'?'non-character':want==='!contact'?'non-contact':'motion']){
    const t=totals[k]??={}
    for(const [m,v] of Object.entries(metric))t[m]=(t[m]??0)+v
   }

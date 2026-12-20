@@ -270,3 +270,7 @@ dialog::backdrop{background:#15233e66}
 #options .setting[data-key^=recoil] .group{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 #options .setting[data-key^=recoil] button{white-space:normal;text-wrap:balance}
 #options .setting[data-key^=recoil] button:last-child:nth-child(odd){grid-column:1/-1}
+/* Seven steps or eight jumps. Keep each count easy to reach. */
+#options .setting.ball-control[data-key^=beats] .group:has(button:nth-child(7)){
+ display:grid;grid-template-columns:repeat(4,minmax(44px,1fr));min-width:193px
+}

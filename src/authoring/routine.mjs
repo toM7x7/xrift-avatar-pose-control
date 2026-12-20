@@ -1,3 +1,5 @@
+import {lerpFrame} from './clip.mjs'
+import {strideNames,strideMoves,strideFields,strideTitle,strideTiming,sampleStride} from './stride.mjs'
 import {stringFall} from './string-fall.mjs'
 import {stringNames,stringMoves,stringFields,stringTitle,stringTiming,sampleStrings} from './strings.mjs'
 import {flinchTiming,throughFlinch,guardArm} from './through-flinch.mjs'
@@ -26,16 +28,16 @@ import {predictMaster} from './learned-master.mjs'
 import {makeExercise,arm} from './item-motion.mjs'
 
 export const actions={
- gravity:'無重力の逆立ち',invert:'逆立ち',balance:'踏みとどまる',violin:'バイオリン',conduct:'指揮',hero:'片膝で着地',kneel:'片膝をつく',...stringNames,...courtNames,...aerialNames,...reactionNames,...mimeNames,...characterNames,
+ gravity:'無重力の逆立ち',invert:'逆立ち',balance:'踏みとどまる',violin:'バイオリン',conduct:'指揮',hero:'片膝で着地',kneel:'片膝をつく',...strideNames,...stringNames,...courtNames,...aerialNames,...reactionNames,...mimeNames,...characterNames,
  approach:'足踏みしながら手を振る',release:'溜めて両手を前に出す',stomp:'地団駄',jump:'飛び跳ねる',collapse:'崩れ落ちる',lie:'寝転がる',dogeza:'土下座',wild:'激しいダンス',
  wave:'手を振る',cheer:'バンザイ',open:'腕を広げる',reach:'手を前に出す',scratch:'頭をかく',
  bow:'お辞儀',nod:'うなずく',tilt:'首をかしげる',turn:'そっぽを向く',proud:'胸を張る',sad:'うなだれる',shock:'のけぞる',dip:'屈伸',sway:'左右に揺れる',dance:'踊る'
 }
-const groups=[['wave','cheer','open','reach','scratch'],['bow','nod','tilt','turn','proud','sad','shock'],['dip','sway','dance',...activeMoves],['gravity','invert','balance',...musicMoves,'hero','kneel',...floorMoves,...stringMoves,...courtMoves,...aerialMoves,...reactionMoves,...mimeMoves,...characterMoves,'release','approach']]
+const groups=[['wave','cheer','open','reach','scratch'],['bow','nod','tilt','turn','proud','sad','shock'],['dip','sway','dance',...activeMoves],['gravity','invert','balance',...musicMoves,'hero','kneel',...floorMoves,...strideMoves,...stringMoves,...courtMoves,...aerialMoves,...reactionMoves,...mimeMoves,...characterMoves,'release','approach']]
 export function stages(plan){
  if(typeof plan!=='string'||plan.length>80)throw Error('動作の組み合わせを確認してください')
  const rows=plan.split('-').map(x=>x.split('.'))
- const limit=rows.flat().some(x=>musicMoves.includes(x)||x==='gravity'||x==='invert'||x==='balance'||x==='hero'||x==='kneel'||x==='dance'||floorMoves.includes(x)||activeMoves.includes(x)||stringMoves.includes(x)||courtMoves.includes(x)||aerialMoves.includes(x)||mimeMoves.includes(x)||characterMoves.includes(x))?6:3
+ const limit=rows.flat().some(x=>musicMoves.includes(x)||x==='gravity'||x==='invert'||x==='balance'||x==='hero'||x==='kneel'||x==='dance'||floorMoves.includes(x)||strideMoves.includes(x)||activeMoves.includes(x)||stringMoves.includes(x)||courtMoves.includes(x)||aerialMoves.includes(x)||mimeMoves.includes(x)||characterMoves.includes(x))?6:3
  if(rows.length>limit)throw Error('通常は3場面、全身動作を含む場合は6場面まで組み合わせられます')
  for(const row of rows){
   const slots=row.map(k=>groups.findIndex(g=>g.includes(k)))
@@ -67,6 +69,7 @@ export function routineFields(intent){
   }
   const fields=[field('rate','速さ',speed),field('size',row.includes('jump')?'高さ':row.includes('lie')?'腕の開き':row.includes('collapse')?'脱力':row.includes('dogeza')?'頭下げ':'大きさ',row.includes('dogeza')?[['soft','ゆっくり'],[null,'標準'],['strong','速く']]:power)]
   if(row[0]==='proud'&&row.length===1)fields.push(field('role','腕の構え',[[null,'自然に開く'],['akimbo','腰に寄せる']]))
+  if(strideMoves.includes(row[0]))return strideFields(field,row[0],speed,intent,i+1)
   if(stringMoves.includes(row[0]))return stringFields(field,row[0],speed,intent,i+1)
   if(courtMoves.includes(row[0]))return courtFields(field,row[0],speed,intent,i+1)
   if(row[0]==='gravity')return gravityFields(field,speed,hoverSpin)
@@ -185,6 +188,7 @@ export function routineText(intent){
    const pace=intent['rate'+j]==='fast'?'軽快に':intent['rate'+j]==='slow'?'ゆっくり':''
    return part+'踏み出し、'+span+pace+'ワルツを'+(6*Number(intent['beats'+j]??1))+'歩'
   }
+  if(strideMoves.includes(row[0]))return strideTitle(intent,j,row[0])
   if(stringMoves.includes(row[0]))return stringTitle(intent,j,row[0])
   if(courtMoves.includes(row[0]))return courtTitle(intent,j,row[0])
   if(row[0]==='gravity')return gravityTitle(intent,j)
@@ -294,8 +298,8 @@ export function makeRoutine(intent){
    return step
   }
   const impact=impactHand(intent,rows,i)
-  if(stringMoves.includes(row[0])){
-   const timing=stringTiming(row[0],intent,j)
+  if(strideMoves.includes(row[0])||stringMoves.includes(row[0])){
+   const timing=strideMoves.includes(row[0])?strideTiming(row[0],intent,j):stringTiming(row[0],intent,j)
    duration+=timing.length
    return {row,start,...timing}
   }
@@ -339,6 +343,22 @@ export function makeRoutine(intent){
  if(rows.some((_,i)=>intent['sync'+(i+1)]==='touch'))duration=connectApplause(clip.idle.routine,intent)
  if(rows.some(row=>row[0]==='plop'))duration=connectFalls(clip.idle.routine)
  if(rows.some((_,i)=>intent['impact'+(i+1)]==='linked'))duration=connectImpacts(clip.idle.routine,intent)
+ // After a skip or a sky run the hands hang just outside the hips.
+ // Use the same rest position on both sides of an ordinary gesture.
+ // Fitted wrist tracks for an unedited stance would undo this change.
+ if(rows.some(row=>strideMoves.includes(row[0]))){
+  const steps=clip.idle.routine
+  for(const step of steps)if(!step.flinch&&!step.bump&&!step.waltz&&!step.row.includes('plop')&&step.row.every(key=>
+   groups[0].includes(key)||groups[1].includes(key)||groups[2].includes(key)||floorMoves.includes(key))){
+   step.strideRest=true
+   step.adjusted=true
+  }
+  const wide=s=>s.strides||s.strideRest
+  for(const [i,step] of steps.entries())if(!wide(step)){
+   if(wide(steps.at(i-1)))step.wideIn=true
+   if(wide(steps[(i+1)%steps.length]))step.wideOut=true
+  }
+ }
  clip.idle.duration=Math.round(duration*60)/60
  return clip
 }
@@ -349,10 +369,37 @@ function fade(x){
  const t=Math.min(1,Math.max(0,x))
  return t*t*t*(10+t*(-15+6*t))
 }
+// A neighbouring specialist clip has its own solve and wrist tracks.
+// Bring just its arms to the same rest at the cut. Follow the trunk
+// after initial contact without changing the beat or foot tracks.
+function matchRest(frame,info,step,t){
+ const edge=Math.min(step.wideIn?t:Infinity,step.wideOut?step.length-t:Infinity)
+ const span=.325
+ if(edge>=span)return frame
+ const rest=structuredClone(frame)
+ const follow=fade(edge/.108)
+ rest.pelvis={offset:[0,-.042,-.022].map((v,i)=>v+(frame.pelvis.offset[i]-v)*follow),
+  rot:frame.pelvis.rot.map(v=>v*follow)}
+ rest.torso.rot=frame.torso.rot.map(v=>v*follow)
+ const wide={...info,strideRest:true}
+ for(const [side,d] of [['left',1],['right',-1]])arm(rest,wide,side,d,16,8,23,0)
+ const ease=fade(edge/span)
+ const {hands,elbows,clavicles}=lerpFrame(rest,frame,ease)
+ for(const s of ['left','right']){
+  const target=frame.hands[s].atHead
+  if(target)hands[s].atHead={...target,mix:ease*target.mix}
+ }
+ return {...frame,hands,elbows,clavicles}
+}
 export function sampleRoutine(steps,base,w,info){
+ const step=steps.find(s=>w.time<s.start+s.length)??steps.at(-1)
+ const frame=readStep(steps,base,w,info,step)
+ return step.wideIn||step.wideOut?matchRest(frame,info,step,w.time-step.start):frame
+}
+function readStep(steps,base,w,info,step){
+ if(step.strideRest)info={...info,strideRest:true}
  const joined=transitionFrame(steps,base,w,info,sampleStep)
  if(joined)return joined
- let step=steps.find(s=>w.time<s.start+s.length)??steps.at(-1)
  const pos=steps.indexOf(step)
  if(step.strings||steps[pos-1]?.strings){
   const fall=stringFall(steps,pos,base,w,info,sampleStep)
@@ -386,6 +433,7 @@ function sampleStep(step,base,w,info,u,controls){
  if(step.balance)return sampleBalance(step,base,w,info,u,sampleStep)
  if(step.music)return {...sampleMusic(frame,info,step,u),weight:1,phase:'idle',layers:w}
  if(step.waltz)return {...sampleWaltz(frame,info,step,u*step.length),weight:1,phase:'idle',layers:w}
+ if(step.strides)return {...sampleStride(frame,info,step,u),weight:1,phase:row[0],layers:w}
  if(step.strings)return {...sampleStrings(frame,info,step,u),weight:1,phase:row[0],layers:w}
  if(step.incoming)return {...sampleReceive(frame,info,step,u),weight:1,phase:'receive',layers:w}
  if(step.hero)return {...sampleHero(frame,info,step,u*step.length),weight:1,phase:'hero',layers:w}

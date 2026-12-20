@@ -34,6 +34,15 @@ export function makeExercise({motion,pace,intensity,side}){
 }
 
 export function arm(frame,info,side,d,angle,plane,flex,roll,inward=1.5,open=0,up=0,shrug=0,fold){
+ // Ease from the wider rest at the end of a run. The derivative of
+ // this correction stays below one. Preserve the original high poses.
+ if(info.strideRest){
+  const x=unit((angle-16)/41)
+  const room=1-x*x*x*(10+x*(-15+6*x))
+  angle+=18.8*room
+  inward-=.32*room
+  frame.elbows={left:[1,-.6,.54],right:[-1,-.6,.54],weight:1.7}
+ }
  const limb=info.limbs[side],scale=.95/info.hipHeight
  const chest=eulerYXZ(...frame.torso.rot),pelvis=eulerYXZ(...frame.pelvis.rot)
  const axis=new Vector3(...frame.pelvis.offset)

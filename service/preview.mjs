@@ -1,3 +1,4 @@
+import {strideMoves} from '../src/authoring/stride.mjs'
 import {stringMoves} from '../src/authoring/strings.mjs'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
@@ -220,13 +221,13 @@ export function preview($){
   const compare=focus?!playing:!fresh&&atPeak&&motion===intent.motion
   // A deep bow in a longer standing performance can leave the frame
   // on a large-headed avatar. Include the whole retargeted trajectory.
-  aerial=intent.motion==='routine'&&intent.plan.split('-').some(id=>id==='hero'||id==='dogeza'||id==='invert'||id==='gravity'||id==='balance'||stringMoves.includes(id)||courtMoves.includes(id)||aerialMoves.includes(id))
+  aerial=intent.motion==='routine'&&intent.plan.split('-').some(id=>id==='hero'||id==='dogeza'||id==='invert'||id==='gravity'||id==='balance'||strideMoves.includes(id)||stringMoves.includes(id)||courtMoves.includes(id)||aerialMoves.includes(id))
   spinning=aerial&&(/\b(?:flip|airspin)\b/.test(intent.plan)||Object.keys(intent).some(k=>/^spin[1-6]$/.test(k)))
   // A flight towards the camera hides both legs. Prefer the leading
   // side until the viewer chooses a preset or moves the camera.
   if(!chosenView){
    const inversion=intent.plan?.split('-').findIndex(id=>id==='invert'||id==='gravity')??-1
-   const jumper=intent.plan?.split('-').findIndex(id=>courtMoves.includes(id)||stringMoves.includes(id))??-1
+   const jumper=intent.plan?.split('-').findIndex(id=>strideMoves.includes(id)||courtMoves.includes(id)||stringMoves.includes(id))??-1
    const glide=intent.plan?.split('-').indexOf('glide')??-1
    const support=intent.plan?.split('-').findIndex(id=>id==='hero'||id==='kneel')??-1
    if(inversion>=0){

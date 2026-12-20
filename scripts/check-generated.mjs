@@ -1,3 +1,6 @@
+import {strideDefaults} from './stride-expected.mjs'
+import {strideMoves} from '../src/authoring/stride.mjs'
+const stride=r=>r?.plan?.split('-').some(id=>strideMoves.includes(id))
 import {stringMoves} from '../src/authoring/strings.mjs'
 const strings=r=>r?.plan?.split('-').some(id=>stringMoves.includes(id))
 import {courtMoves} from '../src/authoring/court.mjs'
@@ -65,6 +68,7 @@ function includesPerformance(first,other){
  return expected.length===1||at===candidate.length||expected.at(-1)==='balance'
 }
 const inverted=r=>r?.plan?.split('-').some(id=>id==='invert'||id==='gravity')
+let strideCount=0,strideChoices=0,strideNeg=0
 let stringCount=0,stringChoices=0,stringNeg=0
 let throws=0,courtChoices=0,courtNeg=0
 let inversions=0,invertChoices=0,invertNeg=0
@@ -85,6 +89,11 @@ for(const name of names){
   const id=name+' '+i
   const {intent,takes=[]}=readRequest(text)
   const variants=[...new Map([intent,...takes.map(t=>t.intent)].filter(Boolean).map(r=>[key(r),r])).values()]
+  if(want==='!stride'){
+   strideNeg++
+   for(const r of variants)assert.ok(!stride(r),id+' unexpected jump rope or sky run')
+   continue
+  }
   if(want==='!strings'){
    stringNeg++
    for(const r of variants)assert.ok(!strings(r),id+' unexpected puppet, camera or flight')
@@ -149,7 +158,7 @@ for(const name of names){
   }
   positives++
   assert.ok(intent?.plan,id+' missing routine')
-  if(intent.plan!==want||Object.entries(opts).some(([k,v])=>(intent[k]??null)!==v))
+  if(intent.plan!==want||Object.entries(strideDefaults(want,opts)).some(([k,v])=>(intent[k]??null)!==v))
    disagreements.push({id,want,opts,intent})
   main.add(key(intent))
   alternatives+=variants.length-1
@@ -169,6 +178,23 @@ for(const name of names){
    heroes++
    if((intent.plan.split('-').length===6||plans.size===3)&&variants.every(v=>includesPerformance(intent,v)))heroAlt++
    else console.log('Landing variation changed',id,variants.map(v=>v.plan))
+  }
+  if(stride(intent)){
+   strideCount++
+   const seq=intent.plan.split('-')
+   const n=seq.findLastIndex(k=>strideMoves.includes(k))+1
+   for(const v of variants){
+    const extend=n===seq.length&&v.plan.split('-').slice(0,n).join('-')===intent.plan&&
+     Object.entries(intent).filter(([k])=>/\d$/.test(k)).every(([k,value])=>v[k]===value)
+    const ending=group==='結末'&&endingMatch(intent,v,n)
+    assert.ok(extend||ending||includesPerformance(intent,v),id+' lost skill, order or landing')
+   }
+   // Reject the specified accident even in a second or third take.
+   if(/(?:消える|慌てる|落ちる|引っ?かかる)オチ(?:は|が|を)?(?:なし|無し|不要|抜き|ぬき)/.test(text)){
+    assert.ok(variants.every(v=>!Object.keys(v).some(k=>/^landing[0-9]/.test(k)&&['snag','panic'].includes(v[k]))),id+' reintroduced the removed ending')
+   }
+   if(plans.size>=3)strideChoices++
+   else assert.ok(seq.length===6||/だけ|のみ|余計|オチなし|オチは不要|他は不要/.test(text),id+' expected distinct stories')
   }
   if(strings(intent)){
    stringCount++
@@ -284,7 +310,7 @@ for(const name of names){
   }
  }
 }
-console.log({positives,alternatives,main:main.size,recipes:all.size,moves:moves.size,distinct,triples,airNeg,reactNeg,mimeNeg,contactNeg,characterNeg,jetNeg,stories,storyControls,flights,flightChoices,sky,skyChoices,skyNeg,heroes,heroAlt,heroNeg,helpAsAlternative,dances,waltzNeg,concerts,musicNeg,saves,savedVariants,balanceNeg,inversions,invertChoices,invertNeg,throws,courtChoices,courtNeg,stringCount,stringChoices,stringNeg})
+console.log({positives,alternatives,main:main.size,recipes:all.size,moves:moves.size,distinct,triples,airNeg,reactNeg,mimeNeg,contactNeg,characterNeg,jetNeg,stories,storyControls,flights,flightChoices,sky,skyChoices,skyNeg,heroes,heroAlt,heroNeg,helpAsAlternative,dances,waltzNeg,concerts,musicNeg,saves,savedVariants,balanceNeg,inversions,invertChoices,invertNeg,throws,courtChoices,courtNeg,stringCount,stringChoices,stringNeg,strideCount,strideChoices,strideNeg})
 assert.equal(heroes,heroAlt,'preserve the type of landing or kneel')
 assert.equal(skyChoices,sky,'alternatives must keep the airborne event')
 assert.equal(flightChoices,flights,'flight alternatives must preserve the request')

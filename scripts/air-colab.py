@@ -20,7 +20,8 @@ HEADS = {'air': ('', 'air-model'), 'endings': ('-endings', 'air-ending-model'),
          'cast': ('-cast', 'cast-model'), 'hero': ('-hero', 'hero-model'),
          'waltz': ('-waltz', 'waltz-model'), 'music': ('-music', 'music-model'),
          'balance': ('-balance', 'balance-model'), 'invert': ('-invert', 'invert-model'),
-         'court': ('-court', 'court-model'), 'strings': ('-strings', 'strings-model')}
+         'court': ('-court', 'court-model'), 'strings': ('-strings', 'strings-model'),
+         'stride': ('-stride', 'stride-model')}
 FIELDS = ['families', 'negatives', 'trajectories', 'definitions', 'features']
 
 

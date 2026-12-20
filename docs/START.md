@@ -1,6 +1,11 @@
 # ポーズラボの入口
 
-Motion Note の[参照画と制作指示](concepts/2026-12-19/prompts.md)、動きを作って撮影し、Colabで学習した記録
+[Motion Note を開く](https://tom7x7.github.io/xrift-avatar-pose-control/) ・ [参照画と制作指示の前半](concepts/2026-12-19/prompts.md) ・ [続きの参照画](concepts/2026-12-20/prompts.md)
+
+## 動きを作って撮影し、Colabで学習した記録
+
+- [空中を走る、二重跳び、手足の回転を区別する](experiments/stride-2026-12-20.md) ・ [操り人形、撮影、宙づりと脱力](experiments/strings-2026-12-20.md)
+- [ボールの投げ方と着地](experiments/court-2026-12-20.md) ・ [逆立ちと逆さまの浮遊](experiments/invert-2026-12-20.md) ・ [よろけて踏みとどまる](experiments/balance-2026-12-20.md)
 
 - [バイオリン・指揮・客席の反応と日本語の学習](experiments/music-2026-12-20.md)
 - [拳をついて着地、片膝の演技とVRM別補正](experiments/hero-2026-12-20.md) ・ [ワルツの前進・後退と二人の手の位置](experiments/waltz-2026-12-20.md)
