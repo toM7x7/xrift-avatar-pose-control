@@ -72,7 +72,9 @@ function sample(clip,part){
  assert.ok(lowest.every(Number.isFinite))
  return {frames:to-from+1,lowest,hits}
 }
-const cases=[
+const cases=process.argv.includes('--music')?[
+ {plan:'violin-dogeza',role1:'snap'}
+]:[
  {plan:'knock-glide-dogeza',size2:'soft'},
  {plan:'glide-dogeza',spin1:'right1',rate2:'fast'},
  {plan:'collapse-dogeza-collapse'},

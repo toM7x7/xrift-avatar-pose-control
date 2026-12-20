@@ -1,3 +1,4 @@
+import {musicMoves,musicTiming,musicTitle,sampleMusic,musicFields} from './music.mjs'
 import {waltzChoices,waltzTiming,sampleWaltz,waltzMode} from './waltz.mjs'
 import {heroTiming,sampleHero,heroFields,heroTitle} from './hero.mjs'
 import {connectApplause,sampleApplause} from './landing-clap.mjs'
@@ -18,16 +19,16 @@ import {predictMaster} from './learned-master.mjs'
 import {makeExercise,arm} from './item-motion.mjs'
 
 export const actions={
- hero:'片膝で着地',kneel:'片膝をつく',...aerialNames,...reactionNames,...mimeNames,...characterNames,
+ violin:'バイオリン',conduct:'指揮',hero:'片膝で着地',kneel:'片膝をつく',...aerialNames,...reactionNames,...mimeNames,...characterNames,
  approach:'足踏みしながら手を振る',release:'溜めて両手を前に出す',stomp:'地団駄',jump:'飛び跳ねる',collapse:'崩れ落ちる',lie:'寝転がる',dogeza:'土下座',wild:'激しいダンス',
  wave:'手を振る',cheer:'バンザイ',open:'腕を広げる',reach:'手を前に出す',scratch:'頭をかく',
  bow:'お辞儀',nod:'うなずく',tilt:'首をかしげる',turn:'そっぽを向く',proud:'胸を張る',sad:'うなだれる',shock:'のけぞる',dip:'屈伸',sway:'左右に揺れる',dance:'踊る'
 }
-const groups=[['wave','cheer','open','reach','scratch'],['bow','nod','tilt','turn','proud','sad','shock'],['dip','sway','dance',...activeMoves],['hero','kneel',...floorMoves,...aerialMoves,...reactionMoves,...mimeMoves,...characterMoves,'release','approach']]
+const groups=[['wave','cheer','open','reach','scratch'],['bow','nod','tilt','turn','proud','sad','shock'],['dip','sway','dance',...activeMoves],[...musicMoves,'hero','kneel',...floorMoves,...aerialMoves,...reactionMoves,...mimeMoves,...characterMoves,'release','approach']]
 export function stages(plan){
  if(typeof plan!=='string'||plan.length>80)throw Error('動作の組み合わせを確認してください')
  const rows=plan.split('-').map(x=>x.split('.'))
- const limit=rows.flat().some(x=>x==='hero'||x==='kneel'||x==='dance'||floorMoves.includes(x)||activeMoves.includes(x)||aerialMoves.includes(x)||mimeMoves.includes(x)||characterMoves.includes(x))?6:3
+ const limit=rows.flat().some(x=>musicMoves.includes(x)||x==='hero'||x==='kneel'||x==='dance'||floorMoves.includes(x)||activeMoves.includes(x)||aerialMoves.includes(x)||mimeMoves.includes(x)||characterMoves.includes(x))?6:3
  if(rows.length>limit)throw Error('通常は3場面、全身動作を含む場合は6場面まで組み合わせられます')
  for(const row of rows){
   const slots=row.map(k=>groups.findIndex(g=>g.includes(k)))
@@ -58,6 +59,7 @@ export function routineFields(intent){
    return field('impact','空中の障害物',choices)
   }
   const fields=[field('rate','速さ',speed),field('size',row.includes('jump')?'高さ':row.includes('lie')?'腕の開き':row.includes('collapse')?'脱力':row.includes('dogeza')?'頭下げ':'大きさ',row.includes('dogeza')?[['soft','ゆっくり'],[null,'標準'],['strong','速く']]:power)]
+  if(musicMoves.includes(row[0]))return musicFields(field,speed,power,row[0])
   if(row.length===1&&row[0]==='dance'){
    fields.unshift(field('role','踊り方',waltzChoices))
    if(waltzMode(intent['role'+(i+1)])){
@@ -168,6 +170,7 @@ export function routineText(intent){
    const pace=intent['rate'+j]==='fast'?'軽快に':intent['rate'+j]==='slow'?'ゆっくり':''
    return part+'踏み出し、'+span+pace+'ワルツを'+(6*Number(intent['beats'+j]??1))+'歩'
   }
+  if(musicMoves.includes(row[0]))return musicTitle(intent,j,row[0])
   if(row[0]==='hero'||row[0]==='kneel')return heroTitle(intent,j,row[0])
   const hit=intent['impact'+j]
   const linked=hit==='linked'&&['shock','bonk'].includes(rows[i+1]?.join('.'))
@@ -247,6 +250,11 @@ export function makeRoutine(intent){
  clip.title=routineText(intent)
  clip.idle.routine=rows.map((row,i)=>{
   const j=i+1,start=duration,rate=intent['rate'+j],size=intent['size'+j],beats=Number(intent['beats'+j]??2)
+  if(musicMoves.includes(row[0])){
+   const step=musicTiming(intent,j,row[0],start)
+   duration+=step.length
+   return step
+  }
   if(row[0]==='dance'&&waltzMode(intent['role'+j])){
    const step=waltzTiming(intent,j,start)
    duration+=step.length
@@ -320,6 +328,7 @@ function sampleStep(step,base,w,info,u,controls){
  const weight=fade(Math.min(u,1-u)/.36)
  const p=weight*power,a=2*Math.PI*(u-.5),beat=a*beats
  const frame=structuredClone(base)
+ if(step.music)return {...sampleMusic(frame,info,step,u),weight:1,phase:'idle',layers:w}
  if(step.waltz)return {...sampleWaltz(frame,info,step,u*step.length),weight:1,phase:'idle',layers:w}
  if(step.hero)return {...sampleHero(frame,info,step,u*step.length),weight:1,phase:'hero',layers:w}
  if(characterMoves.includes(row[0]))return {...sampleCharacter(frame,info,step,u),weight:1,phase:row[0],layers:w}

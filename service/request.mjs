@@ -1,3 +1,4 @@
+import {directMusic} from './music-director.mjs'
 import {offStage} from './stage-role.mjs'
 import {directWaltz} from './waltz-director.mjs'
 import {heroSubject} from './hero-subject.mjs'
@@ -115,6 +116,8 @@ export function readRequest(text,current,learner){
  if(isInformationRequest(scene)||/^(?:これ|この(?:動き|モーション|演技|ポーズ)).{0,28}(?:に使え(?:る|ます)|に合います|に使っていい|で大丈夫)(?:か|の|かな)?[?？]$/.test(scene)||/(?:壁紙|設定|背景色|パスワード)(?:を|の).*(?:変更|変え|設定|忘れ|リセット)/.test(value)||/翻訳|(?:英語|日本語|中国語|韓国語|仏語|仏文|英文|和文)(?:にして|にする|に直し|に変[え換])|(?:意味|訳|読み方|読み仮名|方法)を.*教えて|(?:漢字|ひらがな|カタカナ|ローマ字)で[書か](?:く|い|け)|英語訳|何ですか|レシピ|天気予報|を検索|を調べて|(?:写真|画像|動画|イラスト|絵|漫画|スケッチ|ポスター|アイコン|壁紙|スタンプ)(?:を|が)(?:作|保存|撮|[描か]い|描く|描き|ください|欲しい|ほしい|生成)/.test(value))
   return {error:'動きを作る画面です。表したい気持ちや場面を入力してください。',choices:[]}
  if(value.length<=80&&learner?.lookup(value)!=='reject'&&!titles.has(value.replace(/^(?:ゆっくり|速く)/,''))){
+  const music=directMusic(scene)
+  if(music)return music
   const response=offStage(scene)
   if(response&&!response.only)return response
   const own=response?.only??heroSubject(scene)?.only

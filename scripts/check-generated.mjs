@@ -51,6 +51,8 @@ function includesPerformance(first,other){
  }
  return expected.length===1||at===candidate.length
 }
+const music=r=>r?.plan?.split('-').some(id=>id==='violin'||id==='conduct')
+let concerts=0,musicNeg=0
 const waltz=r=>r.plan?.split('-').some((id,i)=>id==='dance'&&['lead','follow'].includes(r['role'+(i+1)]))
 let dances=0,waltzNeg=0
 const supported=s=>s==='hero'||s==='kneel'
@@ -64,6 +66,11 @@ for(const name of names){
   const id=name+' '+i
   const {intent,takes=[]}=readRequest(text)
   const variants=[...new Map([intent,...takes.map(t=>t.intent)].filter(Boolean).map(r=>[key(r),r])).values()]
+  if(want==='!music'){
+   musicNeg++
+   for(const r of variants)assert.ok(!music(r),id+' unexpected performance')
+   continue
+  }
   if(want==='!waltz'){
    waltzNeg++
    for(const r of variants)assert.ok(!waltz(r),id+' unexpected ballroom performance')
@@ -124,6 +131,18 @@ for(const name of names){
    if((intent.plan.split('-').length===6||plans.size===3)&&variants.every(v=>includesPerformance(intent,v)))heroAlt++
    else console.log('Landing variation changed',id,variants.map(v=>v.plan))
   }
+  if(music(intent)){
+   concerts++
+   assert.ok(intent.plan.split('-').length===6||plans.size===3,id+' expected different developments')
+   if(!['余韻','結末'].includes(group)){
+    assert.ok(variants.every(v=>includesPerformance(intent,v)),id+' lost a part or a cue')
+   }else{
+    const upto=intent.plan.split('-').findLastIndex(x=>x==='violin'||x==='conduct')+1
+    const end=intent.plan.split('-').slice(0,upto).join('-')
+    assert.ok(variants.every(v=>v.plan.split('-').slice(0,upto).join('-')===end&&
+      Object.entries(intent).filter(([k])=>Number(k.at(-1))<=upto).every(([k,x])=>v[k]===x)),id+' changed opening')
+   }
+  }
   if(waltz(intent)){
    dances++
    if(group!=='幕切れ'){
@@ -169,7 +188,7 @@ for(const name of names){
   }
  }
 }
-console.log({positives,alternatives,main:main.size,recipes:all.size,moves:moves.size,distinct,triples,airNeg,reactNeg,mimeNeg,contactNeg,characterNeg,jetNeg,stories,storyControls,flights,flightChoices,sky,skyChoices,skyNeg,heroes,heroAlt,heroNeg,helpAsAlternative,dances,waltzNeg})
+console.log({positives,alternatives,main:main.size,recipes:all.size,moves:moves.size,distinct,triples,airNeg,reactNeg,mimeNeg,contactNeg,characterNeg,jetNeg,stories,storyControls,flights,flightChoices,sky,skyChoices,skyNeg,heroes,heroAlt,heroNeg,helpAsAlternative,dances,waltzNeg,concerts,musicNeg})
 assert.equal(heroes,heroAlt,'preserve the type of landing or kneel')
 assert.equal(skyChoices,sky,'alternatives must keep the airborne event')
 assert.equal(flightChoices,flights,'flight alternatives must preserve the request')

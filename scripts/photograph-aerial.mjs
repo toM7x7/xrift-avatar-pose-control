@@ -18,7 +18,9 @@ assert.ok(process.env.AIR_VRM,'Point AIR_VRM at a permitted avatar')
 const character=['character','plop','knock','worry','refuse','comfort'].includes(which)
 const jets=['jet-scenes','jet','airdash','glide','airswim'].includes(which)
 const sky=['sky-scenes','sky','skybeat','floatbeat','spinkick'].includes(which)
-const rows=which==='waltz'?(await import('./waltz-gallery.mjs')).waltzShots():
+const rows=which==='music-scenes'?(await import('./music-scenes.mjs')).musicScenes():
+ which==='music'?(await import('./music-gallery.mjs')).musicShots():
+ which==='waltz'?(await import('./waltz-gallery.mjs')).waltzShots():
  which==='hero-scenes'?(await import('./hero-scenes.mjs')).heroScenes():
  which==='hero'?(await import('./hero-gallery.mjs')).heroShots():
  which==='cast'?(await import('./cast-gallery.mjs')).castShots():
@@ -31,7 +33,7 @@ const rows=which==='waltz'?(await import('./waltz-gallery.mjs')).waltzShots():
  ]:which==='endings'?endingTakes.map(r=>endShots(r.intent)):
  ['reactions','clap'].includes(which)?JSON.parse(readFileSync('artifacts/air/'+which+'.json','utf8')):
  ({standard:referenceTakes,edges:edgeTakes,kick:kickTakes,hover:hoverTakes,signal:signalTakes})[which]?.map(airShots)
-assert.ok(rows?.length,'Choose standard, edges, kick, hover, signal, endings, finish, links, mime, duck, bump, contact, character, jet, jet-scenes, sky, sky-scenes, cast, hero, hero-scenes, landings, reactions, clap or rig')
+assert.ok(rows?.length,'Choose standard, edges, kick, hover, signal, endings, finish, links, mime, duck, bump, contact, character, jet, jet-scenes, sky, sky-scenes, cast, hero, hero-scenes, music, music-scenes, landings, reactions, clap or rig')
 const out=resolve('artifacts/director-photos',tag)
 mkdirSync(out,{recursive:true})
 // Teacher builds are local and must never overwrite the website or Pages.
@@ -90,10 +92,14 @@ try{
   assert.ok(await q('reset').isVisible())
   // A stale build can otherwise silently capture the uncorrected pose.
   // The plop intentionally releases the feet. Never lock it to the floor.
+  if(which==='music'&&process.argv.includes('--fit')){
+   assert.equal(await q('body-fit').isVisible(),intent.plan==='violin','violin fitting unavailable')
+   if(intent.plan==='violin')assert.match(await q('fit-name').textContent(),/弦と手/)
+  }
   if(character&&process.argv.includes('--fit')){
    assert.equal(await q('body-fit').isVisible(),intent.plan!=='plop','rebuild the current editor before shooting')
   }
-  if((character||jets||sky||which==='hero'||which==='hero-scenes'||['cast','contact','bump','mime','landings','fall'].includes(which))&&await q('body-fit').isVisible()){
+  if((character||jets||sky||which==='music-scenes'||which==='music'||which==='hero'||which==='hero-scenes'||['cast','contact','bump','mime','landings','fall'].includes(which))&&await q('body-fit').isVisible()){
    const on=process.argv.includes('--fit')
    await q('fit-flip').setChecked(on)
    assert.equal(await q('fit-badge').isVisible(),on)

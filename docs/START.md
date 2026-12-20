@@ -2,6 +2,7 @@
 
 Motion Note の[参照画と制作指示](concepts/2026-12-19/prompts.md)、動きを作って撮影し、Colabで学習した記録
 
+- [バイオリン・指揮・客席の反応と日本語の学習](experiments/music-2026-12-20.md)
 - [拳をついて着地、片膝の演技とVRM別補正](experiments/hero-2026-12-20.md) ・ [ワルツの前進・後退と二人の手の位置](experiments/waltz-2026-12-20.md)
 - [空中の拍手・回し蹴りと、演じる側の判別](experiments/sky-2026-12-20.md) ・ [空中技の参照画](concepts/2026-12-20/prompts.md)
 - [水平飛行・空中回避・宇宙で平泳ぎと、体型に応じた土下座](experiments/flight-2026-12-20.md)

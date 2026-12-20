@@ -1,3 +1,4 @@
+import {musicAction} from './music-language.mjs'
 import {matchesSignal,missingSignal,clearSignal,signalEdit,armOnce} from './hover-directives.mjs'
 import {characterAliases} from './character-controls.mjs'
 import {characterIntent} from './character-language.mjs'
@@ -45,6 +46,8 @@ function oneScene(s,consult,resolve){
  const side=s.match(/^(左|右|両)の?(?:手|腕)(?:で|を)(?:バイバイ|[振ふ](?:る|って))$/)
  if(side)return {motion:'routine',plan:'wave',hand1:({左:'left',右:'right',両:'both'})[side[1]]}
  if(/→|てから|その後|それから|続いて/.test(s))return
+ const music=musicAction(s)
+ if(music?.plan)return music
  const dance=waltzAction(s)
  if(dance?.plan)return dance
  const support=heroAction(s)

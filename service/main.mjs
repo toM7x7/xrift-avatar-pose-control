@@ -1,3 +1,4 @@
+import {musicGuide} from './music-controls.mjs'
 import {eligible,localProvider,consultModels} from './local-votes.mjs'
 import {progressPanel} from './progress-panel.mjs'
 import {resolveBeat} from './imagination.mjs'
@@ -5,7 +6,7 @@ import {endingReply} from './air-story.mjs'
 import {reactionNames} from '../src/authoring/reactions.mjs'
 import {characterExamples} from './character-examples.mjs'
 import {mimeExamples} from './mime-examples.mjs'
-import {stageExamples} from './stage-examples.mjs'
+import {stageExamples,musicExamples} from './stage-examples.mjs'
 import {airExamples,endingExamples} from './air-examples.mjs'
 import {aerialNames} from '../src/authoring/aerial.mjs'
 import {hasAerial} from './air-directives.mjs'
@@ -246,7 +247,7 @@ function adjust(){
  editor.update(intent)
  const suggested=source==='suggestion'
  const duet=intent?.motion==='routine'&&intent.plan.split('-').some((id,i)=>id==='dance'&&['lead','follow'].includes(intent['role'+(i+1)]))
- const title={...aerialNames,...reactionNames,dance:duet?'ワルツ':'ダンス',hero:'片膝で着地',kneel:'片膝をつく',jump:'ジャンプ',approach:'手振りと挨拶',release:'溜めて放つ'}[intent?.plan]
+ const title={...aerialNames,...reactionNames,dance:duet?'ワルツ':'ダンス',violin:'バイオリン',conduct:'指揮',hero:'片膝で着地',kneel:'片膝をつく',jump:'ジャンプ',approach:'手振りと挨拶',release:'溜めて放つ'}[intent?.plan]
  $('name').textContent=intent?.motion==='compose'?'動きの組み合わせ':intent?(title??names[intent.motion])+'の調整':'動きの調整'
  $('source').hidden=!intent||!dirty
  $('source').textContent=suggested?'AIの候補':'入力中'
@@ -255,7 +256,7 @@ function adjust(){
  $('options').replaceChildren()
  $('review-tip').textContent=duet?
   '保存するのは1人分です。2人で踊るには、前進役と後退役で速さ・歩幅・回数を合わせ、向かい合って同時に再生してください。体型によって手が合う距離は変わります。':
-  intent?tips[intent.motion]:''
+  intent?musicGuide(intent)??tips[intent.motion]:''
  if(!intent)return
  if(intent.motion==='wave'||intent.motion==='present'){
   const side=intent.side==='left'?'左':'右'
@@ -567,7 +568,7 @@ for(const [motion,name] of Object.entries({
  $('samples').append(b)
 }
 const examples=new Set()
-for(const [group,rows] of [['stage',stageExamples],['air',airExamples],['mime',mimeExamples],['character',characterExamples],['ending',endingExamples]])for(const [label,text,pick] of rows){
+for(const [group,rows] of [['stage',stageExamples],['music',musicExamples],['air',airExamples],['mime',mimeExamples],['character',characterExamples],['ending',endingExamples]])for(const [label,text,pick] of rows){
  const b=document.createElement('button')
  b.type='button'
  if(pick)b.dataset.pick='1'

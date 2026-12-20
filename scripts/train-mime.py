@@ -58,6 +58,12 @@ def channels(packet):
         blend = [j+i for j in (9, 23) for i in (9, 11, 13)]
         scale = np.full(dim, 100)
         scale[positions] = 25000
+    elif packet.get('kind') == 'music':
+        modes = ('smooth', 'quick', 'pluck', 'snap', 'cue')
+        assert set(packet['poses']) == {f'{m}{b}{n}' for m in modes for b in [3, 4] for n in [1, 2, 3]}
+        dim, positions, blend = 28, [10, 11, 12, *range(22, 28)], list(range(9))
+        scale = np.full(dim, 100)
+        scale[positions] = 45000
     elif packet.get('kind') == 'waltz':
         assert set(packet['poses']) == {'box1', 'box2', 'box3'}
         dim, positions, blend = 20, [5, 6, 15, 16, 17, 18, 19], [0, 1, 2, 3, 4]
@@ -137,7 +143,7 @@ def main():
     parser.add_argument('--result', type=Path)
     parser.add_argument('--out', type=Path)
     parser.add_argument('--fit', type=Path)
-    parser.add_argument('--layer', choices=['mime', 'bump', 'character', 'jet', 'sky', 'hero', 'waltz'], default='mime')
+    parser.add_argument('--layer', choices=['mime', 'bump', 'character', 'jet', 'sky', 'hero', 'waltz', 'music'], default='mime')
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[1]
     data = repo / 'artifacts' / 'air'
@@ -149,7 +155,31 @@ def main():
     if args.prepare:
         code = Path(__file__).read_text(encoding='utf8').split('def main():', 1)[0]
         encoded = base64.b64encode(zlib.compress(raw, 9))
-        code += "\ntrain(zlib.decompress(base64.b64decode(" + repr(encoded) + ")), 'air-export.json')\n"
+        if args.layer == 'music':
+            # The thirty scores contain long rests and smooth trajectories.
+            # Delta-code their exact six-decimal samples for the CPU notebook.
+            values = np.rint(np.array(list(packet['poses'].values())) * 1e6).astype('<i4')
+            for _ in range(5):
+                values[:, 1:] -= values[:, :-1]
+            encoded = base64.b64encode(zlib.compress(values.transpose(0, 2, 1).tobytes(), 9))
+            code += f"""
+packet = {repr({k: v for k, v in packet.items() if k != 'poses'})}
+packed = zlib.decompress(base64.b64decode({repr(encoded)}))
+values = np.frombuffer(packed, dtype='<i4').reshape(-1, 28, 481)
+for _ in range(5):
+    values = np.cumsum(values, axis=2, dtype='<i4')
+samples = values.transpose(0, 2, 1)
+def number(n):
+    return format(int(n)/1e6, '.6f').rstrip('0').rstrip('.')
+def rows(item):
+    return '[' + ','.join('[' + ','.join(map(number, row)) + ']' for row in item) + ']'
+pairs = [json.dumps(k) + ':' + rows(v) for k, v in zip({list(packet['poses'])!r}, samples)]
+raw = ('{{"kind":"music","poses":{{' + ','.join(pairs) + '}},"source":' + json.dumps(packet['source']) + '}}').encode()
+assert checksum(raw) == {checksum(raw)!r}
+train(raw, 'air-export.json')
+"""
+        else:
+            code += "\ntrain(zlib.decompress(base64.b64decode(" + repr(encoded) + ")), 'air-export.json')\n"
         dest = data / f'colab-{args.layer}-poses.py'
         compile(code, str(dest), 'exec')
         dest.write_text(code, encoding='utf8')

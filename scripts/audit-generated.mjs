@@ -1,3 +1,4 @@
+import {musicMeasures,checkMusic} from './music-metrics.mjs'
 import {checkLandingClap} from './landing-metrics.mjs'
 // Rehearse first choices and alternative plans. Deduplicate recipes (not
 // prompts) and save numeric outcomes only. Independent runs may use --part=1/3.
@@ -68,7 +69,8 @@ async function inspect({intent,uses}){
   for(const b of bodies)for(const v of b.verdicts)if(['fail','warn'].includes(v.status))issues.push(v)
   const bytes=bakeVrma(clip)
   const digest=createHash('sha256').update(bytes).digest('hex')
-  const {frames,traits}=await readAir(bytes,{gestures:hasCharacter(intent.plan)||intent.plan.split('-').some(id=>id==='hero'||id==='kneel'||isJet(id)||onStage(id)),glides:glides(clip.idle.routine)})
+  const music=intent.plan.split('-').some(id=>id==='violin'||id==='conduct')
+  const {frames,traits}=await readAir(bytes,{music,gestures:music||hasCharacter(intent.plan)||intent.plan.split('-').some(id=>id==='hero'||id==='kneel'||isJet(id)||onStage(id)),glides:glides(clip.idle.routine)})
   const {maxStep,seam,minHead,minHands,yaw,pitch,roll}=traits
   const slide=Math.max(...bodies.map(b=>b.maxSlide))
   const speed=Math.max(...bodies.map(b=>b.maxSpeed.value))
@@ -89,6 +91,11 @@ async function inspect({intent,uses}){
     const measured=characterMeasures(frames,step)
     checkCharacter(step,measured)
     ;(result.characters??=[]).push({scene:idx+1,...measured})
+   }
+   if(step.music){
+    const m=musicMeasures(frames,step)
+    checkMusic(step,m)
+    ;(result.music??=[]).push({scene:idx+1,...m})
    }
    if(step.waltz){
     const m=waltzMeasures(frames,step)

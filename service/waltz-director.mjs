@@ -61,7 +61,7 @@ export function directWaltz(text){
  if(/(?:円舞曲|ワルツ|ペアダンス|社交ダンス)(?:は|を)?(?:しない|禁止|やめて|なし|不要|せず)/.test(s))return {error:'踊らずにしたい動きを教えてください。',choices:[]}
  if(blocksMotion(s))return
  const watching=s.match(/(?:踊|ワルツ|社交ダンス|ペアダンス).{0,20}?(?:のを見[てた]|を観て|のをみて|に向かって|を見て|観客(?:は|が)|(?:を見[てた]|けれど|けど|のに|一方|[、,。])(?:自分|私|僕|俺)(?:は|が))(.+)$/)
- if(watching&&!/つられ|一緒|二人で|合わせて|後ろ|前進|リード|受け手|先導|フォロ|後退|下が|踏み込|ステップ|踊[るろり]|ダンス/.test(watching[1])){
+ if(watching&&!/つられ|一緒|二人で|合わせて|後ろ|前進|リード|受け手|先導|フォロ|後退|下が|踏み込|ステップ|踊[るろり]|ダンス|ワルツ|円舞曲/.test(watching[1])){
   const own=step(watching[1])??(/拍手|手を[叩た]/.test(watching[1])?singleStep('clap'):null)
   if(own)return {intent:own,source:'direct'}
   return

@@ -85,7 +85,26 @@ test('keep contact constraints during variations and distinguish a cue from a da
  }
  assert.equal(canAnimate(act('dance')),true)
  assert.equal(canAnimate(act('wave-dance',{role2:'lead'})),true)
- assert.equal(first('三拍子に合わせて指揮をしてほしい')?.motion,'A26')
+ // The conductor now has an editable meter. A waltz can be the score
+ // on the stand or a dance with the conductor as the partner.
+ assert.deepEqual(first('三拍子に合わせて指揮をしてほしい'),act('conduct',{meter1:'3'}))
+ assert.deepEqual(first('ワルツの指揮をして'),act('conduct',{meter1:'3'}))
+ assert.deepEqual(first('指揮者とワルツを踊りたい'),lead())
+ for(const [s,side,last] of [
+  ['バイオリンの生演奏に合わせてワルツを踊る','lead'],
+  ['タクトを振る相方に合わせて二人で踊る側、私はワルツ','lead'],
+  ['フィドルに合わせて後退からワルツを踊る','follow'],
+  ['指揮者とワルツを踊ってからお辞儀','lead','bow']
+ ]){
+  const {takes}=readRequest(s)
+  assert.equal(new Set(takes.map(x=>x.intent.plan)).size,3,s)
+  for(const {intent:r} of takes){
+   const acts=r.plan.split('-')
+   assert.equal(r['role'+(acts.indexOf('dance')+1)],side,s)
+   assert.ok(!acts.some(id=>id==='conduct'||id==='violin'))
+   if(last)assert.equal(acts.at(-1),last)
+  }
+ }
  assert.equal(first('会場のダンスを眺めつつ乾杯')?.motion,'R48')
  assert.equal(first('ダンスはせずに手拍子だけ')?.plan,'clap')
  assert.equal(first('片膝をついた家来にこっくりとうなずいてみせる')?.plan,'nod')

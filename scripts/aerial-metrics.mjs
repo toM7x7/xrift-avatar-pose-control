@@ -9,7 +9,7 @@ const loader=new GLTFLoader().register(p=>new VRMAnimationLoaderPlugin(p))
 const names=['hips','head','leftHand','rightHand','leftLowerLeg','rightLowerLeg',
  'leftFoot','rightFoot','leftToes','rightToes']
 const angle=180/Math.PI
-export async function readAir(bytes,{gestures=false,glides=[]}={}){
+export async function readAir(bytes,{gestures=false,glides=[],music=false}={}){
  const gltf=await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')
  const animation=gltf.userData.vrmAnimations[0]
  const actor=robot(),mixer=new AnimationMixer(actor.scene)
@@ -19,6 +19,10 @@ export async function readAir(bytes,{gestures=false,glides=[]}={}){
  const roots=['left','right'].map(side=>actor.humanoid.getRawBoneNode(side+'UpperLeg'))
  const forearms=['left','right'].map(side=>actor.humanoid.getRawBoneNode(side+'LowerArm'))
  const bones=names.map(k=>actor.humanoid.getRawBoneNode(k))
+ const bone=name=>actor.humanoid.getRawBoneNode(name)
+ const chest=music&&(bone('upperChest')??bone('chest'))
+ const neck=music&&bone('neck')
+ const point=music&&['left','right'].map(s=>bone(s+'IndexDistal'))
  const fists=gestures?['left','right'].map(s=>['IndexIntermediate','MiddleIntermediate','RingIntermediate','LittleIntermediate'].map(k=>actor.humanoid.getRawBoneNode(s+k))):null
  let seam=0,maxStep=0
  for(const track of clip.tracks){
@@ -76,6 +80,14 @@ export async function readAir(bytes,{gestures=false,glides=[]}={}){
    frame.face=new Vector3(0,0,1).applyQuaternion(bones[1].getWorldQuaternion(new Quaternion()))
    frame.palms=bones.slice(2,4).map(b=>new Vector3(0,-1,0).applyQuaternion(b.getWorldQuaternion(new Quaternion())))
    frame.knuckles=fists.map(group=>Math.max(...group.map(b=>b.getWorldPosition(new Vector3()).z)))
+  }
+  if(music){
+   frame.band={
+    hips:q,chest:chest.getWorldQuaternion(new Quaternion()),
+    neck:neck.getWorldPosition(new Vector3()),
+    hands:bones.slice(2,4).map(b=>b.getWorldQuaternion(new Quaternion())),
+    index:point.map(b=>b.getWorldPosition(new Vector3()))
+   }
   }
   frames.push(frame)
  }
