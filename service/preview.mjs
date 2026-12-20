@@ -49,10 +49,12 @@ export function preview($){
   fit?.apply(on)
   $('body-fit').hidden=!fit
   const parts=fit?.parts
-  const focus=parts?['feet','wall','temple','flip','glide','kneel','hero','applause','violin'].filter(k=>parts.has(k)).map(k=>({feet:'足元',wall:'壁に触れる手',temple:'頭や耳に寄せる手',flip:'宙返り',glide:'ロールの高さ',kneel:'土下座の深さ',hero:'片膝の接地',applause:'拍手の手の間隔',violin:'弦と手の位置'}[k])).join('と'):'宙返り'
+  const focus=parts?['feet','wall','temple','flip','glide','kneel','hero','applause','violin','invert','invertedFloat'].filter(k=>parts.has(k)).map(k=>({invert:'逆立ちの接地',invertedFloat:'逆立ちの高さ',feet:'足元',wall:'壁に触れる手',temple:'頭や耳に寄せる手',flip:'宙返り',glide:'ロールの高さ',kneel:'土下座の深さ',hero:'片膝の接地',applause:'拍手の手の間隔',violin:'弦と手の位置'}[k])).join('と'):'宙返り'
   $('fit-name').textContent=parts?focus+'を補正':'このVRMの体型に宙返りを合わせる'
   $('fit-info').textContent=parts?(on?
+   parts.has('invertedFloat')?'この体型は両手で支える姿勢を保ちにくいので、逆立ち中は体を浮かせて再生・保存します。':
    'この体型に合わせた動きを再生・保存します。他の体型には標準版をお使いください。':
+   parts.has('invert')||parts.has('invertedFloat')?'標準版の逆立ちは、手が浮いたり、頭が床に沈んだりする場合があります。':
    parts.has('hero')?'標準版では、膝や拳が床から浮いたり沈んだりする場合があります。':parts.has('applause')?'標準版では、拍手する時に手が重なったり離れたりする場合があります。':parts.has('violin')?'標準版では、弓や指先が仮想の弦からずれる場合があります。':parts.has('kneel')?'標準版では、土下座で頭が床に沈む場合があります。':parts.has('glide')?'標準版では、回転中に頭が床を通り抜ける場合があります。':'標準版を再生・保存します。この体型では接地や手の位置がずれる場合があります。'):on?
    '保存するVRMAも、この体型の高さに合わせます。他の体型には標準版をお使いください。':
    '標準版を再生・保存します。この体型では回転中に頭が床を通り抜ける場合があります。'
@@ -215,14 +217,18 @@ export function preview($){
   const compare=focus?!playing:!fresh&&atPeak&&motion===intent.motion
   // A deep bow in a longer standing performance can leave the frame
   // on a large-headed avatar. Include the whole retargeted trajectory.
-  aerial=intent.motion==='routine'&&intent.plan.split('-').some(id=>id==='hero'||id==='dogeza'||id==='balance'||aerialMoves.includes(id))
+  aerial=intent.motion==='routine'&&intent.plan.split('-').some(id=>id==='hero'||id==='dogeza'||id==='invert'||id==='gravity'||id==='balance'||aerialMoves.includes(id))
   spinning=aerial&&(/\b(?:flip|airspin)\b/.test(intent.plan)||Object.keys(intent).some(k=>/^spin[1-6]$/.test(k)))
   // A flight towards the camera hides both legs. Prefer the leading
   // side until the viewer chooses a preset or moves the camera.
   if(!chosenView){
+   const inversion=intent.plan?.split('-').findIndex(id=>id==='invert'||id==='gravity')??-1
    const glide=intent.plan?.split('-').indexOf('glide')??-1
    const support=intent.plan?.split('-').findIndex(id=>id==='hero'||id==='kneel')??-1
-   angle=support>=0?(intent['hand'+(support+1)]==='left'?35:-35):glide>=0?(intent['hand'+(glide+1)]==='left'?35:-35):intent.plan?.split('-').includes('airswim')?35:0
+   if(inversion>=0){
+    const role=intent['role'+(inversion+1)]
+    angle=intent.plan.split('-')[inversion]==='gravity'||role==='straddle'?0:role==='split'?90:intent['look'+(inversion+1)]==='left'?35:-35
+   }else angle=support>=0?(intent['hand'+(support+1)]==='left'?35:-35):glide>=0?(intent['hand'+(glide+1)]==='left'?35:-35):intent.plan?.split('-').includes('airswim')?35:0
   }
   bind(actor,anim,{bytes,intent})
   motion=intent.motion

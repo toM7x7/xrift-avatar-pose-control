@@ -1,8 +1,10 @@
 // The first and last values and derivatives are constrained to zero.
-export function phaseCurve(model,scale){
+export function phaseCurve(model,scale,boundary=0){
  const decoded=new Map()
  return (key,t)=>{
-  if(t<=0||t>=1)return scale.map(()=>0)
+  // Scene offsets can round to one side of a known zero key.
+  // Quantised coefficients only approximate that key in open intervals.
+  if(t<=boundary||t>=1-boundary)return scale.map(()=>0)
   const {indices,width,data}=model.curves[key]
   if(!decoded.has(key)){
    const bytes=atob(data)

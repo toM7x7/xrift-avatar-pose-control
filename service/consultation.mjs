@@ -1,3 +1,4 @@
+import {reviseInvert,invertReplies} from './invert-controls.mjs'
 import {reviseBalance,balanceReplies} from './balance-controls.mjs'
 import {reviseMusic,musicReplies} from './music-controls.mjs'
 import {reviseWaltz,danceReplies} from './waltz-controls.mjs'
@@ -113,7 +114,7 @@ export function consultation(text,current){
 // A reply always describes the take that can actually be played.
 export function explainTake(r){
  if(r?.motion!=='routine')return
- if(r.plan.split('-').some(id=>id==='hero'||id==='kneel'||id==='dance'||id==='violin'||id==='conduct'||id==='balance')||
+ if(r.plan.split('-').some(id=>id==='hero'||id==='kneel'||id==='dance'||id==='violin'||id==='conduct'||id==='balance'||id==='invert'||id==='gravity')||
     Object.keys(r).some(k=>k.startsWith('impact')||k.startsWith('sync')))return routineText(r)
  if(r.plan==='brace')return (r.hand1==='left'?'左手':'右手')+'を高く構え、両手で衝撃を受け止めます。'
  if(r.plan==='dodge')return '膝を曲げて身を低くし、'+(r.look1==='left'?'左':'右')+'に頭を逃がします。'
@@ -128,6 +129,8 @@ export function explainTake(r){
 }
 export function suggestions(r){
  if(!r)return []
+ const trick=invertReplies(r)
+ if(trick)return trick
  const save=balanceReplies(r)
  if(save)return save
  const music=musicReplies(r)
@@ -166,6 +169,8 @@ export function revise(text,current,resolve){
  const s=normalize(text)
  const routine=current?.motion==='routine'
  if(routine&&text.length<=80){
+  const trick=reviseInvert(s,current)
+  if(trick)return trick
   const save=reviseBalance(s,current)
   if(save)return save
   const music=reviseMusic(s,current)
@@ -207,7 +212,7 @@ export function revise(text,current,resolve){
   if(ending)return ending
  }
  const invalid={error:'変更は反映していません。場面と変えたい動きを1つ指定してください。',choices:[]}
- if(!s||text.length>80||blocksMotion(text)||/取り消|キャンセル|不要|やめ|しな[いく]|変えない|禁止|せず|らず|ないで|なしで|翻訳|教えて|画像|調べて|説明|検索|映画|漫画|計算|逆立ち|片脚|片足|瞬間移動|バク転/.test(s))return routine?invalid:undefined
+ if(!s||text.length>80||blocksMotion(text)||/取り消|キャンセル|不要|やめ|しな[いく]|変えない|禁止|せず|らず|ないで|なしで|翻訳|教えて|画像|調べて|説明|検索|映画|漫画|計算|片脚|片足|瞬間移動|バク転/.test(s))return routine?invalid:undefined
  if(!routine)return /([1-6一二三四五六])場面目|冒頭|最初|最後/.test(s)?undefined:adjustControls(s,current)
  try{return editScenes(s,current,consultation,adjustControls,resolve)}
  catch{return invalid}

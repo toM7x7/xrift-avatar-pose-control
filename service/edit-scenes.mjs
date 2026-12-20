@@ -1,3 +1,5 @@
+import {invertAction} from './invert-language.mjs'
+import {uprightWords} from './invert-features.mjs'
 import {balanceAction} from './balance-language.mjs'
 import {musicAction} from './music-language.mjs'
 import {matchesSignal,missingSignal,clearSignal,signalEdit,armOnce} from './hover-directives.mjs'
@@ -42,11 +44,14 @@ const action=s=>Object.keys(actions).find(id=>actions[id]===s)??aliases.find(([,
 // Keep only a validated, single row from a proposal. No follow-up can
 // insert a second beat implicitly or write settings into another scene.
 function oneScene(s,consult,resolve){
+ if(/→|てから|その後|それから|続いて/.test(s))return
+ const trick=invertAction(s)
+ if(trick?.plan)return trick
+ if(trick?.error||/倒立|逆立ち/.test(uprightWords(s)))return
  const reaction=reactionIntent(s)
  if(reaction)return reaction
  const side=s.match(/^(左|右|両)の?(?:手|腕)(?:で|を)(?:バイバイ|[振ふ](?:る|って))$/)
  if(side)return {motion:'routine',plan:'wave',hand1:({左:'left',右:'right',両:'both'})[side[1]]}
- if(/→|てから|その後|それから|続いて/.test(s))return
  const save=balanceAction(s)
  if(save)return save
  const music=musicAction(s)
@@ -77,6 +82,7 @@ function oneScene(s,consult,resolve){
 function split(intent){
  return validateRoutine(intent).map((row,i)=>{
   const one={motion:'routine',plan:row.join('.')}
+  if(intent['role'+(i+1)])one.role1=intent['role'+(i+1)]
   for(const {key} of routineFields(one)){
    const old=key.slice(0,-1)+(i+1)
    if(old in intent)one[key]=intent[old]
@@ -210,9 +216,10 @@ export function editScenes(text,current,consult,adjust,resolve){
    const tail=s.slice(cut)
    if(!/^(?:だけ|の場面|の動き|を|は|の(?:前|後|あと)に)/.test(tail))continue
    const label=s.slice(0,cut).replace(/^の/,'')
-   const id=action(label)??[...mimeAliases,...characterAliases].find(([k,p])=>p.test(label)&&rows.some(row=>row.plan===k))?.[0]
+   const upside=/^(?:倒立|逆立ち|ハンドスタンド|無重力の逆立ち)$/.test(label)
+   const id=(upside?'invert':action(label))??[...mimeAliases,...characterAliases].find(([k,p])=>p.test(label)&&rows.some(row=>row.plan===k))?.[0]
    if(!id)continue
-   const matches=r=>r.plan.split('.').includes(id)||onStage(r.plan)&&(
+   const matches=r=>upside&&r.plan==='gravity'||r.plan.split('.').includes(id)||onStage(r.plan)&&(
     id==='clap'&&r.plan!=='spinkick'||id==='levitate'&&r.plan==='floatbeat'||id==='airkick'&&r.plan==='spinkick')
    const hits=rows.flatMap((r,i)=>(at===null||at===i)&&matches(r)?[i]:[])
    if(hits.length!==1)return error('場面を1つに絞れません。「2場面目」のように番号で指定してください。')
@@ -282,7 +289,7 @@ export function editScenes(text,current,consult,adjust,resolve){
    }
    if(!insert){
     if(named&&rows[index].plan.includes('.'))return error('同時に動く場面です。場面全体を入れ替える場合は場面番号で指定してください。')
-    if(scene.plan===rows[index].plan){
+    if(scene.plan===rows[index].plan&&scene.plan!=='invert'&&scene.plan!=='gravity'){
      const updated={...rows[index],...scene}
      if(scene.plan==='jump'&&!/回|ぴょんぴょん|ピョンピョン/.test(subject)&&rows[index].beats1)updated.beats1=rows[index].beats1
      rows[index]=updated

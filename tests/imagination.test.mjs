@@ -53,7 +53,8 @@ test('a vague request has distinct playable readings, with an editable ending',(
  assert.equal(next.rate1,'slow')
  assert.equal(next.size1,'strong')
  assert.equal(next.beats3,undefined)
- assert.equal(revise('最後に逆立ちを追加',next,resolveBeat).intent,undefined)
+ assert.equal(revise('最後に逆立ちを追加',next,resolveBeat).intent.plan,next.plan+'-invert')
+ assert.equal(revise('最後に片手倒立を追加',next,resolveBeat).intent,undefined)
  assert.equal(revise('もっと切なげに',{motion:'routine',plan:'wave',hand1:'left'},resolveBeat).intent.plan,'wave.sad')
 })
 
@@ -70,7 +71,7 @@ test('payoff follows setup, and the actor reacts to an audience',()=>{
 test('proposals do not erase opt-outs, direct instructions or unsupported details',()=>{
  const blocked={lookup:()=> 'reject'}
  assert.ok(!readRequest('高鳴る期待のポーズ',undefined,blocked).intent)
- for(const s of ['逆立ち','明日の天気を調べて','うれしいの英語訳を教えて','手を振ってから手をついて宙返り','かわいいジャンプはしないで','嬉しそうに片足でジャンプ']){
+ for(const s of ['三点倒立','明日の天気を調べて','うれしいの英語訳を教えて','手を振ってから手をついて宙返り','かわいいジャンプはしないで','嬉しそうに片足でジャンプ']){
   assert.ok(!readRequest(s).intent,s)
  }
  assert.equal(readRequest('ジャンプ').intent.beats1,'1')

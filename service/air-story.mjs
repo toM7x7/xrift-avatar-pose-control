@@ -222,7 +222,7 @@ export function finishStory(text,setupFor){
 function endingSetup(current){
  if(current?.motion!=='routine')return
  const rows=validateRoutine(current).map(r=>r.join('.'))
- let n=rows.findLastIndex(id=>isAerial(id)||id==='jump'||id==='balance'||id==='violin'||id==='conduct'||mimeMoves.includes(id))+1
+ let n=rows.findLastIndex(id=>isAerial(id)||id==='jump'||id==='balance'||id==='invert'||id==='gravity'||id==='violin'||id==='conduct'||mimeMoves.includes(id))+1
  if(!n||n===6)return
  const tail=rows.slice(n).join('-')
  if(tail&&tail!=='clap'&&!isEndingPlan(6-n,tail)){

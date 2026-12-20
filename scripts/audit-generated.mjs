@@ -1,3 +1,5 @@
+import {gravityMeasures,checkGravity} from './gravity-metrics.mjs'
+import {invertMeasures,checkInvert} from './invert-metrics.mjs'
 import {balanceMeasures,checkBalance,checkAkimbo} from './balance-metrics.mjs'
 import {musicMeasures,checkMusic} from './music-metrics.mjs'
 import {checkLandingClap} from './landing-metrics.mjs'
@@ -31,8 +33,17 @@ mkdirSync(out,{recursive:true})
 const queue=new Map()
 const code=entry=>JSON.stringify(Object.entries(entry).sort(([a],[b])=>a.localeCompare(b,'en')))
 const sets=args.filter(a=>!a.startsWith('--'))
-assert.ok(sets.length)
+const gallery=args.find(a=>a.startsWith('--gallery='))?.slice(10)
+assert.ok(sets.length||gallery==='invert')
 let prompts=0,alternatives=0,distinct=0
+if(gallery){
+ assert.equal(gallery,'invert')
+ const {invertScenes}=await import('./invert-scenes.mjs')
+ for(const [i,intent] of invertScenes.entries()){
+  queue.set(code(intent),{intent,uses:[['gallery-'+gallery,i,0]]})
+  prompts++
+ }
+}
 for(const name of sets){
  assert.match(name,/^air-[a-z0-9-]+$/)
  const rows=JSON.parse(read('scripts/'+name+'.json','utf8'))
@@ -70,8 +81,9 @@ async function inspect({intent,uses}){
   for(const b of bodies)for(const v of b.verdicts)if(['fail','warn'].includes(v.status))issues.push(v)
   const bytes=bakeVrma(clip)
   const digest=createHash('sha256').update(bytes).digest('hex')
-  const balance=intent.plan.split('-').includes('balance')
-  const music=intent.plan.split('-').some(id=>id==='violin'||id==='conduct')
+  const upside=intent.plan.split('-').some(id=>id==='gravity'||id==='invert')
+  const balance=upside||intent.plan.split('-').includes('balance')
+  const music=upside||intent.plan.split('-').some(id=>id==='violin'||id==='conduct')
   const {frames,traits}=await readAir(bytes,{balance,music,gestures:balance||music||hasCharacter(intent.plan)||intent.plan.split('-').some(id=>id==='hero'||id==='kneel'||isJet(id)||onStage(id)),glides:glides(clip.idle.routine)})
   const {maxStep,seam,minHead,minHands,yaw,pitch,roll}=traits
   const slide=Math.max(...bodies.map(b=>b.maxSlide))
@@ -96,6 +108,18 @@ async function inspect({intent,uses}){
    }
    if(step.role==='akimbo'){
     ;(result.waist??=[]).push({scene:idx+1,...checkAkimbo(frames,step)})
+   }
+   if(step.invert){
+    const m=invertMeasures(frames,step)
+    checkInvert(step,m)
+    ;(result.invert??=[]).push({scene:idx+1,...m})
+    turns+=step.invert.turns
+   }
+   if(step.gravity){
+    const m=gravityMeasures(frames,step)
+    checkGravity(step,m)
+    ;(result.gravity??=[]).push({scene:idx+1,...m})
+    turns+=step.gravity.turns
    }
    if(step.balance){
     const m=balanceMeasures(frames,step)

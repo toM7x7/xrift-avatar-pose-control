@@ -7,7 +7,8 @@ import {reactionMoves} from '../src/authoring/reactions.mjs'
 
 const groups=[
  ['基本',['stomp','jump','collapse','lie','dogeza','wild','dance','wave','bow','cheer','turn']],
- ['着地と片膝',['hero','kneel']],
+ ['着地と片膝',['hero','kneel','balance']],
+ ['逆立ちと無重力',['invert','gravity']],
  ['演奏',['violin','conduct']],
  ['空中',aerialMoves],
  ['反応',reactionMoves],

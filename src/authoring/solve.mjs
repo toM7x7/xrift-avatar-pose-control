@@ -84,6 +84,13 @@ function authoredPose(rig,pose,options={}){
  // Aerial IK uses a co-moving frame. Measure the launch key once, before
  // solving all limbs of the requested frame. Keep host inputs unchanged.
  const headMode=options.headMode??pose.head?.mode??'host'
+ const onHands=pose.invert&&!upperOnly&&weight===1&&headMode==='body'&&!preserveHands
+ if(onHands&&pose.invert.angle){
+  const pivot=new Vector3(0,0,pose.invert.pivot*k)
+  origin.add(bodyDir(pivot))
+  heading.multiply(new Quaternion().setFromAxisAngle(UP,pose.invert.angle))
+  origin.sub(bodyDir(pivot))
+ }
  const flight=pose.flight&&!upperOnly&&weight===1&&headMode==='body'&&!preserveHands?pose.flight:null
  let anchor
  if(flight){
@@ -131,6 +138,7 @@ function authoredPose(rig,pose,options={}){
  }
  setWorldRotation(b.head,headWorld)
 
+ const inverted=onHands&&pose.invert.free
  // 5. Feet planted on the ground; pelvis drops if a foot is out of reach, rises if a knee folds too far.
  const maxExt=clamp(finite(pose.legs?.maxExtension,.985),.8,.9995),maxKnee=clamp(finite(pose.legs?.maxKnee,128),60,165)*DEG
  const feet={}
@@ -168,10 +176,15 @@ function authoredPose(rig,pose,options={}){
   const toeJoint=restAnkle.clone().add(toeOffset.clone().applyQuaternion(yawQ))
   const lateral=new Vector3(1,0,0).applyQuaternion(yawQ)
   const ankle=toeJoint.clone().add(restAnkle.clone().sub(toeJoint).applyAxisAngle(lateral,heel))
-  feet[side]={ground,yawQ,heel,lift,ankle,toeJoint,lateral,forward:new Vector3(0,0,1).applyQuaternion(yawQ)}
+  const rise=onHands?Math.max(0,.015*Math.sin(heel)-.02*(1-Math.cos(heel)))*k:0
+  ankle.y+=rise
+  toeJoint.y+=rise
+  feet[side]={ground,yawQ,heel,lift,ankle,toeJoint,lateral,toeRoll:rise?Math.asin(rise/(.07*k)):0,forward:new Vector3(0,0,1).applyQuaternion(yawQ)}
  }
  let pelvisDropM=0
- if(!upperOnly){
+ // In a handstand the hands carry the load. An airborne ankle
+ // cannot pull the pelvis down to the standing reach envelope.
+ if(!upperOnly&&!inverted){
   let drop=0,raise=0
   for(const [side] of SIDES){
    const hip=point(b[side+'UpperLeg']),leg=info.legs[side],L1=leg.thighLength*scale,L2=leg.shinLength*scale
@@ -188,7 +201,7 @@ function authoredPose(rig,pose,options={}){
  for(const [side,sign] of upperOnly?[]:SIDES){
   const f=feet[side],leg=info.legs[side],thigh=b[side+'UpperLeg'],shin=b[side+'LowerLeg'],foot=b[side+'Foot']
   const hip=point(thigh),L1=leg.thighLength*scale,L2=leg.shinLength*scale
-  const swing=pose.flight&&pose.feet?.[side]?.swing
+  const swing=(pose.flight||inverted)&&pose.feet?.[side]?.swing
   const weight=swing?clamp(swing[0],0,1):0
   if(weight){
    // In flight there is no planted pivot. Express the target relative
@@ -198,6 +211,15 @@ function authoredPose(rig,pose,options={}){
    const target=hip.clone().addScaledVector(UP,-L1*Math.cos(pitch)-L2*Math.cos(lower))
     .addScaledVector(f.forward,L1*Math.sin(pitch)+L2*Math.sin(lower))
    f.ankle.lerp(target,weight)
+   // Abduct a lifted leg about the hip as a unit. Carry the hinge and
+   // the pointed foot with it so that a side split never twists a knee.
+   const opening=inverted&&weight===1&&pose.feet[side].opening
+   if(opening){
+    const roll=new Quaternion().setFromAxisAngle(f.forward,-sign*opening*DEG)
+    f.ankle.sub(hip).applyQuaternion(roll).add(hip)
+    f.lateral.applyQuaternion(roll)
+    f.yawQ.premultiply(roll)
+   }
    f.heel+=(instep*DEG-lower-f.heel)*weight
    f.lift=Math.max(0,f.ankle.y-groundY-info.ankleHeight*scale)
   }
@@ -220,7 +242,8 @@ function authoredPose(rig,pose,options={}){
   setWorldRotation(thigh,frameToWorld(rig,thigh,thighFrame,leg.thighRest))
   setWorldRotation(shin,frameToWorld(rig,shin,frameYZ(shinDir,new Vector3().crossVectors(hinge,shinDir)),leg.shinRest))
   setWorldRotation(foot,anatomicalToWorld(rig,foot,f.yawQ,new Quaternion().setFromAxisAngle(new Vector3(1,0,0),f.heel)))
-  if(info.toes[side])setWorldRotation(info.toes[side],anatomicalToWorld(rig,info.toes[side],f.yawQ,weight?new Quaternion().setFromAxisAngle(new Vector3(1,0,0),weight*f.heel):new Quaternion()))
+  if(info.toes[side])setWorldRotation(info.toes[side],anatomicalToWorld(rig,info.toes[side],f.yawQ,weight||f.toeRoll?new Quaternion().setFromAxisAngle(new Vector3(1,0,0),weight*f.heel+(1-weight)*(f.toeRoll||0)):new Quaternion()))
+  if(onHands&&weight&&info.toes[side])f.toeJoint.copy(point(info.toes[side]))
   // Ankle angles: shin "up" vector seen in the foot frame.
   const shinUp=knee.clone().sub(ankle).normalize(),footQ=f.yawQ.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(1,0,0),f.heel))
   const fy=new Vector3(0,1,0).applyQuaternion(footQ),fz=new Vector3(0,0,1).applyQuaternion(footQ),fx=new Vector3(1,0,0).applyQuaternion(footQ)
@@ -298,7 +321,7 @@ function authoredPose(rig,pose,options={}){
   for(const bone of posed){const h=host.get(bone);bone.quaternion.copy(h.q.clone().slerp(bone.quaternion,weight));bone.position.copy(h.p.clone().lerp(bone.position,weight))}
   ;settle(upperOnly?info.torso[0]??b.hips:b.hips,true,true)
  }
- const metrics=measureAuthoredPose(rig,info,{scale,k,heading,origin,groundY,feet,colliders:options.colliders===false?[]:buildColliders(rig,info,scale),armMetrics,legMetrics,fingerMetrics,handTargets,hostHead,headMode,pelvisDropM,weight})
+ const metrics=measureAuthoredPose(rig,info,{scale,k,onHands,heading,origin,groundY,feet,colliders:options.colliders===false?[]:buildColliders(rig,info,scale),armMetrics,legMetrics,fingerMetrics,handTargets,hostHead,headMode,pelvisDropM,weight})
  if(flight)placeFlight(rig,flight,metrics,{k,origin,heading,feet,groundY,anchor})
  skinUpdate(rig.skeleton)
  metrics.pairShiftMm=pairShiftMm
@@ -330,7 +353,9 @@ export function signedDistanceToPolygon(q,poly){
 export function measureAuthoredPose(rig,info,ctx){
  const b=rig.bones,P=bone=>point(bone),mid=(a,c)=>P(a).add(P(c)).multiplyScalar(.5)
  const top=b.neck??b.head
- const segs=[[MASS.head,P(b.head).add(new Vector3(0,.08*ctx.k,0))],[MASS.pelvis,P(b.hips)],[MASS.abdomen,mid(b.hips,info.torso[Math.floor(info.torso.length/2)]??top)],[MASS.thorax,mid(info.torso.at(-1)??b.hips,top)]]
+ const crown=new Vector3(0,.08*ctx.k,0)
+ if(ctx.onHands)crown.applyQuaternion(anatomicalWorld(rig,b.head))
+ const segs=[[MASS.head,P(b.head).add(crown)],[MASS.pelvis,P(b.hips)],[MASS.abdomen,mid(b.hips,info.torso[Math.floor(info.torso.length/2)]??top)],[MASS.thorax,mid(info.torso.at(-1)??b.hips,top)]]
  for(const [s] of SIDES){
   segs.push([MASS.upperArm,mid(b[s+'UpperArm'],b[s+'LowerArm'])],[MASS.forearm,mid(b[s+'LowerArm'],b[s+'Hand'])],[MASS.hand,P(b[s+'Hand'])],[MASS.thigh,mid(b[s+'UpperLeg'],b[s+'LowerLeg'])],[MASS.shank,mid(b[s+'LowerLeg'],b[s+'Foot'])],[MASS.foot,ctx.feet[s].toeJoint.clone().lerp(P(b[s+'Foot']),.5)])
  }
@@ -360,7 +385,7 @@ export function measureAuthoredPose(rig,info,ctx){
  const headQ=worldQuaternionOf(b.head,new Quaternion())
  const chestQ=worldQuaternionOf(info.torso.at(-1)??b.hips,new Quaternion()).multiply(rig.restRotations.get(info.torso.at(-1)??b.hips).clone().invert()).multiply(rig.restBasis)
  const headA=headQ.clone().multiply(rig.restRotations.get(b.head).clone().invert()).multiply(rig.restBasis)
- const chestFwd=new Vector3(0,0,1).applyQuaternion(chestQ),headFwd=new Vector3(0,0,1).applyQuaternion(headA)
+ const chestFwd=new Vector3(0,0,1).applyQuaternion(chestQ)
  const pelvisFwd=new Vector3(0,0,1).applyQuaternion(worldQuaternionOf(b.hips,new Quaternion()).multiply(rig.restRotations.get(b.hips).clone().invert()).multiply(rig.restBasis))
  const bodyFwd=new Vector3(0,0,1).applyQuaternion(ctx.heading)
  return {
@@ -368,11 +393,21 @@ export function measureAuthoredPose(rig,info,ctx){
   hipsWorld:P(b.hips).toArray(),headWorld:P(b.head).toArray(),
   pelvisHeightM:P(b.hips).y-ctx.groundY,pelvisAutoDropMm:ctx.pelvisDropM*1000,
   headRotationErrorDeg:ctx.headMode==='host'?headQ.angleTo(ctx.hostHead.q)/DEG:null,
-  neckTwistDeg:signedAngle(chestFwd.clone().setY(0),headFwd.clone().setY(0),UP)/DEG,
+  neckTwistDeg:neckTwist(chestQ,headA),
   chestYawDeg:signedAngle(bodyFwd,chestFwd.clone().setY(0),UP)/DEG,pelvisYawDeg:signedAngle(bodyFwd,pelvisFwd.clone().setY(0),UP)/DEG,
   chestPitchDeg:Math.asin(clamp(new Vector3(0,1,0).applyQuaternion(chestQ).dot(bodyFwd),-1,1))/DEG,
   com:com.toArray(),comMarginMm:comMargin==null?null:comMargin*1000,groundY:ctx.groundY,supportPolygon:poly.map(p=>[p.x,ctx.groundY,p.y]),
   legs:ctx.legMetrics,arms:ctx.armMetrics,fingers:ctx.fingerMetrics,handClearance,contact,handFrameErrorDeg,
   handTargets:Object.fromEntries(Object.entries(ctx.handTargets).map(([s,t])=>[s,{wrist:t.wrist.toArray(),point:t.point?.toArray()??null}])),
  }
+}
+
+// Signed axial rotation in the chest's anatomical frame. A projection
+// onto the floor reverses when the head passes through vertical before
+// the chest in a somersault. Keep a true axial half-turn detectable.
+export function neckTwist(chest,head){
+ const {w,y}=chest.clone().invert().multiply(head)
+ // Opposite up axes: the twist is indeterminate, flag for review.
+ if(w*w+y*y<1e-12)return 180
+ return Math.atan2(2*w*y,w*w-y*y)/DEG
 }

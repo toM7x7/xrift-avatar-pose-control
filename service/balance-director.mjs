@@ -14,7 +14,7 @@ import {balanceOptions,balanceAction,cueForBalance,noCircles,notPerformer} from 
 const adjacent=/(?:ジャンプ|[飛跳][ぶんび躍]|はね|跳ね|バウンド|ホップ|宙|空中|スピン|[12一二]回転|滑空|浮(?:[い上遊か]|き(?!みたい|のよう|っぽ))|滞空|ホバ|ぴょん|エアダッシュ|キック|蹴り|前転|グライド|後転|フリップ|フライト)/
 const separate=/[→⇒]+|そのあと|その後|続いて|それから|次に|してから|[てで]から|からの|最後[はに]|を終えて/
 const edge=/^[!,.、。~〜・→⇒]+|[!,.、。~〜・→⇒]+$/g
-const land=/(?:着[地陸氷]|接地|地面に[降下お]|降り[たてる]|下りた|降り立|地上で|落下後)/
+const land=/(?:着[地陸氷]|接地|地[面上]に[降下お]|降り[たてる]|下りた|降り立|地上で|落下後)/
 const risk=/(?:おっと|よろ[けめっり]|[体態]勢|[ぐふ][らる](?:っ|つ|い)|耐え|堪え|[グフ]ラ|バランス|着地.{0,4}危|よた|足元|つんのめ|転ば|[こ転][けび]|倒れ|落ち[かそ]|滑[っりら]|足[がを]|つまず|踏みとど|踏ん張|立て直|持ち直|リカバリ|制動|急[停減]|(?:慣性|速度|勢い)を(?:殺|消|止|ゼロ)|[急緊]?ブレーキ|逆噴射|慣性|姿勢制御|ぎりぎり|[両手腕肩]+[でがを]?(?:ぐる|回|ばた)|こらえ|[傾揺]|転倒)/
 const finish=/(?:深(?:々と|く)礼)|(?:深々と|深く|軽く|恥ずかしそうに|照れながら|[左右両]の?)?(?:頭を下げ|お[じ辞][ぎ儀]|会釈|一礼|バンザイ|万歳|ばんざい|照れ|頭を[掻か]|うなず|胸を張|ドヤ|キメ顔|決め顔|土下座|地団駄|手を[振ふ]|手でバイバイ|バイバイ|[顔目]をそら|拍手|ピース|寝転|ダンス|踊[っるり])/
 // A mid-flight correction is handled by the flight model. Bracing
@@ -169,7 +169,11 @@ export function directBalance(text){
  }
  if(!s||s.length>80||!cueForBalance(s)||notPerformer(s)||otherEvent(s))return
  if(blocksMotion(s.replace(noCircles,'').replace(/(?:その場[をで]?|[両左右]?足[をは]?|足元[はを]?)(?:一歩も)?動か(?:ず|さ(?:ず|ない))(?:で|に)?/,'')))return
- const draft=splitTake(s)
+ // A failed brake can still be followed by a deliberate recovery.
+ // Use only the later action if it is an explicit new event.
+ const lapse=s.match(/(?:ブレーキ|制動).{0,7}(?:効[かき]|き[かき]|利[かき]|間に合わ|でき|かから)な[いか].{0,10}?[。、!,](.+)$/)
+ const change=lapse&&/(?:おっとっと|踏みとど|踏ん張|持ち直|立て直|こらえ|堪え)/.test(lapse[1])&&balanceAction(lapse[1])
+ const draft=splitTake(change?lapse[1]:s)
  if(draft.error)return balanceAction(s)?draft:undefined
  const {before,phrase,after}=draft
  const move=balanceAction(phrase)

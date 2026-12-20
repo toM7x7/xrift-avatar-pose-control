@@ -1,3 +1,5 @@
+import {gravityTitle,gravityTiming,gravityFields,sampleGravity} from './gravity.mjs'
+import {invertTitle,invertTiming,invertFields,sampleInvert} from './invert.mjs'
 import {balanceRoles,balanceTitle,balanceTiming,connectBalance,sampleBalance} from './balance.mjs'
 import {musicMoves,musicTiming,musicTitle,sampleMusic,musicFields} from './music.mjs'
 import {waltzChoices,waltzTiming,sampleWaltz,waltzMode} from './waltz.mjs'
@@ -20,16 +22,16 @@ import {predictMaster} from './learned-master.mjs'
 import {makeExercise,arm} from './item-motion.mjs'
 
 export const actions={
- balance:'踏みとどまる',violin:'バイオリン',conduct:'指揮',hero:'片膝で着地',kneel:'片膝をつく',...aerialNames,...reactionNames,...mimeNames,...characterNames,
+ gravity:'無重力の逆立ち',invert:'逆立ち',balance:'踏みとどまる',violin:'バイオリン',conduct:'指揮',hero:'片膝で着地',kneel:'片膝をつく',...aerialNames,...reactionNames,...mimeNames,...characterNames,
  approach:'足踏みしながら手を振る',release:'溜めて両手を前に出す',stomp:'地団駄',jump:'飛び跳ねる',collapse:'崩れ落ちる',lie:'寝転がる',dogeza:'土下座',wild:'激しいダンス',
  wave:'手を振る',cheer:'バンザイ',open:'腕を広げる',reach:'手を前に出す',scratch:'頭をかく',
  bow:'お辞儀',nod:'うなずく',tilt:'首をかしげる',turn:'そっぽを向く',proud:'胸を張る',sad:'うなだれる',shock:'のけぞる',dip:'屈伸',sway:'左右に揺れる',dance:'踊る'
 }
-const groups=[['wave','cheer','open','reach','scratch'],['bow','nod','tilt','turn','proud','sad','shock'],['dip','sway','dance',...activeMoves],['balance',...musicMoves,'hero','kneel',...floorMoves,...aerialMoves,...reactionMoves,...mimeMoves,...characterMoves,'release','approach']]
+const groups=[['wave','cheer','open','reach','scratch'],['bow','nod','tilt','turn','proud','sad','shock'],['dip','sway','dance',...activeMoves],['gravity','invert','balance',...musicMoves,'hero','kneel',...floorMoves,...aerialMoves,...reactionMoves,...mimeMoves,...characterMoves,'release','approach']]
 export function stages(plan){
  if(typeof plan!=='string'||plan.length>80)throw Error('動作の組み合わせを確認してください')
  const rows=plan.split('-').map(x=>x.split('.'))
- const limit=rows.flat().some(x=>musicMoves.includes(x)||x==='balance'||x==='hero'||x==='kneel'||x==='dance'||floorMoves.includes(x)||activeMoves.includes(x)||aerialMoves.includes(x)||mimeMoves.includes(x)||characterMoves.includes(x))?6:3
+ const limit=rows.flat().some(x=>musicMoves.includes(x)||x==='gravity'||x==='invert'||x==='balance'||x==='hero'||x==='kneel'||x==='dance'||floorMoves.includes(x)||activeMoves.includes(x)||aerialMoves.includes(x)||mimeMoves.includes(x)||characterMoves.includes(x))?6:3
  if(rows.length>limit)throw Error('通常は3場面、全身動作を含む場合は6場面まで組み合わせられます')
  for(const row of rows){
   const slots=row.map(k=>groups.findIndex(g=>g.includes(k)))
@@ -61,6 +63,8 @@ export function routineFields(intent){
   }
   const fields=[field('rate','速さ',speed),field('size',row.includes('jump')?'高さ':row.includes('lie')?'腕の開き':row.includes('collapse')?'脱力':row.includes('dogeza')?'頭下げ':'大きさ',row.includes('dogeza')?[['soft','ゆっくり'],[null,'標準'],['strong','速く']]:power)]
   if(row[0]==='proud'&&row.length===1)fields.push(field('role','腕の構え',[[null,'自然に開く'],['akimbo','腰に寄せる']]))
+  if(row[0]==='gravity')return gravityFields(field,speed,hoverSpin)
+  if(row[0]==='invert')return invertFields(field,speed,power,hoverSpin,intent['role'+(i+1)],intent['signal'+(i+1)])
   if(row[0]==='balance')return [
    field('role','立て直し方',balanceRoles),field('look','最初に傾く側',[['right','右'],['left','左']],'right'),
    field('size','傾きの大きさ',power),field('rate','戻る速さ',speed)]
@@ -175,6 +179,8 @@ export function routineText(intent){
    const pace=intent['rate'+j]==='fast'?'軽快に':intent['rate'+j]==='slow'?'ゆっくり':''
    return part+'踏み出し、'+span+pace+'ワルツを'+(6*Number(intent['beats'+j]??1))+'歩'
   }
+  if(row[0]==='gravity')return gravityTitle(intent,j)
+  if(row[0]==='invert')return invertTitle(intent,j)
   if(row[0]==='balance')return balanceTitle(intent,j)
   if(musicMoves.includes(row[0]))return musicTitle(intent,j,row[0])
   if(row[0]==='hero'||row[0]==='kneel')return heroTitle(intent,j,row[0])
@@ -257,6 +263,11 @@ export function makeRoutine(intent){
  clip.title=routineText(intent)
  clip.idle.routine=rows.map((row,i)=>{
   const j=i+1,start=duration,rate=intent['rate'+j],size=intent['size'+j],beats=Number(intent['beats'+j]??2)
+  if(row[0]==='invert'||row[0]==='gravity'){
+   const step=row[0]==='gravity'?gravityTiming(intent,j,start):invertTiming(intent,j,start)
+   duration+=step.length
+   return step
+  }
   if(row[0]==='balance'||musicMoves.includes(row[0])){
    const step=row[0]==='balance'?balanceTiming(intent,j,start):musicTiming(intent,j,row[0],start)
    duration+=step.length
@@ -336,6 +347,8 @@ function sampleStep(step,base,w,info,u,controls){
  const weight=fade(Math.min(u,1-u)/.36)
  const p=weight*power,a=2*Math.PI*(u-.5),beat=a*beats
  const frame=structuredClone(base)
+ if(step.gravity)return {...sampleGravity(frame,info,step,u*step.length,controls),weight:1,phase:'invert',layers:w}
+ if(step.invert)return {...sampleInvert(frame,info,step,u*step.length),weight:1,phase:'invert',layers:w}
  if(step.balance)return sampleBalance(step,base,w,info,u,sampleStep)
  if(step.music)return {...sampleMusic(frame,info,step,u),weight:1,phase:'idle',layers:w}
  if(step.waltz)return {...sampleWaltz(frame,info,step,u*step.length),weight:1,phase:'idle',layers:w}

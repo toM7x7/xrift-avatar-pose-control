@@ -1,3 +1,4 @@
+import {reviewInvertUI} from './review-invert-ui.mjs'
 import {reviewBalanceUI} from './review-balance-ui.mjs'
 import {reviewMusicUI} from './review-music-ui.mjs'
 // Build the web app first. A private test avatar is allowed only against
@@ -106,6 +107,14 @@ try{
     assert.ok(box.y+box.height<=page.viewportSize().height,'first generation control is off-screen')
    }
    await shot('start')
+   if(process.env.INVERT_ONLY==='1'){
+    const saves=await reviewInvertUI({page,q,press,click,shot,generate,match,consult,hash,download,localAvatar:server&&process.env.AIR_VRM,timeout})
+    assert.deepEqual(errors,[])
+    const progress=await page.evaluate(()=>[...new Set(window.gauge)])
+    assert.ok(progress.some(n=>n>5&&n<96)&&progress.some(n=>n>=96),JSON.stringify(progress))
+    console.log(width,'inversions ok',reads.length,'verified saves',saves,'pictures',screens.length,'resources',new Set(requests).size)
+    continue
+   }
    if(!['MUSIC','HERO','SKY','JET','MIME','CONTACT','CHARACTER'].some(tag=>process.env[tag+'_ONLY']==='1')){
     await reviewBalanceUI({page,q,press,click,shot,generate,match,consult,hash,download,localAvatar:server&&process.env.AIR_VRM,timeout})
     if(process.env.BALANCE_ONLY==='1'){

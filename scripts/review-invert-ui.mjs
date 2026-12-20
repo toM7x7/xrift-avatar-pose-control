@@ -1,0 +1,188 @@
+import {invertMeasures,checkInvert} from './invert-metrics.mjs'
+import {gravityMeasures,checkGravity} from './gravity-metrics.mjs'
+import {balanceMeasures,checkBalance,checkAkimbo} from './balance-metrics.mjs'
+import assert from 'node:assert/strict'
+import {invertExamples} from '../service/stage-examples.mjs'
+import {makeRoutine,routineText} from '../src/authoring/routine.mjs'
+import {readAir} from './aerial-metrics.mjs'
+
+// Exercise the request, visible controls, alternatives, edits and the
+// actual VRMA saved by the page. Recheck all physical events in each file.
+export async function reviewInvertUI({page,q,press,click,shot,generate,match,consult,hash,download,localAvatar,timeout}){
+ const choose=async(key,label,text)=>{
+  await q('generation').waitFor({state:'hidden'})
+  const box=page.locator('[data-key="'+key+'"]')
+  assert.equal(await box.count(),1)
+  await box.scrollIntoViewIfNeeded()
+  assert.ok((await box.innerText()).includes(label))
+  if(key.startsWith('signal')){
+   const positions=await box.locator('button').evaluateAll(list=>list.map(b=>{
+    const {left,top,width,height}=b.getBoundingClientRect()
+    return [left,top,width,height].map(Math.round)
+   }))
+   assert.equal(positions.length,4)
+   const [a,b,c,d]=positions
+   assert.ok(a[1]===b[1]&&c[1]===d[1]&&a[0]===c[0]&&b[0]===d[0]&&b[0]>a[0]&&c[1]>a[1])
+   assert.ok(positions.every(r=>r[3]>=44&&r[2]>=90))
+  }
+  const button=box.locator('button').filter({hasText:text})
+  const {width,height}=await button.boundingBox()
+  assert.ok(width>=32&&height>=32)
+  await click(button)
+ }
+ async function save(){
+  await q('generation').waitFor({state:'hidden'})
+  await q('save:enabled').waitFor()
+  const {v,...intent}=hash()
+  const stages=makeRoutine(intent).idle.routine
+  assert.equal(await q('hint').textContent(),routineText(intent),'summary must follow the displayed take')
+  const fields=await page.locator('#options').evaluate(el=>{
+   let scene
+   return [...el.children].flatMap(row=>{
+    if(row.matches('.step-title'))scene=Number(row.dataset.scene)
+    return row.dataset.key?[[scene,row.dataset.key]]:[]
+   })
+  })
+  assert.equal(await page.locator('#options .step-title').count(),stages.length)
+  for(const [index,key] of fields){
+   assert.equal(index,Number(key.match(/\d+$/)[0]),'misplaced control '+key)
+  }
+  const {frames,traits}=await readAir(await download('save'),{gestures:true,balance:true,music:true})
+  assert.deepEqual(hash(),{v,...intent})
+  assert.ok(traits.seam<1e-6&&traits.maxStep<1400/60+.001)
+  assert.ok(stages.some(s=>s.invert||s.gravity))
+  for(const s of stages){
+   if(s.invert)checkInvert(s,invertMeasures(frames,s))
+   if(s.gravity)checkGravity(s,gravityMeasures(frames,s))
+   if(s.balance)checkBalance(s,balanceMeasures(frames,s))
+   if(s.role==='akimbo')checkAkimbo(frames,s)
+  }
+  assert.match(await q('review-tip').textContent(),/浮いたまま|支え|逆さ|曲げる膝|左右に広げ|横から/)
+  saves++
+ }
+ let saves=0
+ async function peak(tag){
+  await q('generation').waitFor({state:'hidden'})
+  await press('peak')
+  assert.equal(await q('play').getAttribute('aria-label'),'再生')
+  await q('options').scrollIntoViewIfNeeded()
+  await shot('invert-'+tag)
+ }
+ if(!await q('more-samples').evaluate(el=>el.open))await press('more-samples summary')
+ await q('sample-filter').selectOption('featured')
+ const list=page.locator('#samples button:visible')
+ const picks=await list.allTextContents()
+ for(const [label,,featured] of invertExamples)assert.equal(picks.includes(label),!!featured)
+ await q('sample-filter').selectOption('invert')
+ assert.deepEqual(await list.allTextContents(),invertExamples.map(([label])=>label))
+ await q('sample-filter').scrollIntoViewIfNeeded()
+ await shot('invert-samples')
+ await click(list.filter({hasText:/^逆立ち$/}))
+ await match({plan:'invert',role1:null})
+ await peak('press')
+ await save()
+ await choose('hold1','逆立ちを保つ時間','長く')
+ await match({plan:'invert',hold1:'long'})
+ await choose('role1','逆立ちの形','前後に開脚')
+ await match({role1:'split',hold1:'long'})
+ await choose('look1','前に出す脚','左')
+ await match({look1:'left'})
+ await choose('size1','前後の開き','大きく')
+ await match({size1:'strong',look1:'left'})
+ await peak('split')
+ await save()
+ await choose('role1','逆立ちの形','左右に開脚')
+ await match({role1:'straddle',look1:null,size1:'strong',hold1:'long'})
+ await save()
+ await choose('role1','逆立ちの形','空中で自転車こぎ')
+ await match({role1:'pedal',hold1:null,beats1:null})
+ await choose('beats1','こぐ回数','3回')
+ await match({beats1:'3'})
+ await consult('反対の膝から',{role1:'pedal',look1:'left',beats1:'3'})
+ await peak('pedal')
+ await save()
+ await consult('最後に一礼を追加',{plan:'invert-bow',role1:'pedal',beats1:'3',look1:'left'})
+ await save()
+ await consult('1場面目を1回こぐ',{plan:'invert-bow',beats1:'1'})
+ await save()
+ await press('undo')
+ await match({plan:'invert-bow',beats1:'3'})
+ await choose('role1','逆立ちの形','逆さで浮かぶ')
+ await match({role1:'float',look1:null,beats1:null,size1:null})
+ await choose('spin1','逆さで回転','左2周')
+ await match({spin1:'left2'})
+ await choose('size1','浮く高さ','高く')
+ await match({spin1:'left2',size1:'strong'})
+ await peak('floating')
+ await save()
+ await choose('signal1','浮いている間の脚','自転車こぎ')
+ await consult('1場面目を左膝から3回こぐ',{role1:'float',signal1:'pedal',beats1:'3',look1:'left',spin1:'left2'})
+ await peak('pedal-air')
+ await save()
+ await choose('signal1','浮いている間の脚','前後に開く')
+ await match({signal1:'split',look1:'left',beats1:null,spin1:'left2',size1:'strong'})
+ await save()
+ await consult('1場面目を浮いたまま左右に開脚',{role1:'float',signal1:'straddle',look1:null,spin1:'left2'})
+ await save()
+ await consult('1場面目を回転なし',{role1:'float',signal1:'straddle',spin1:null})
+ await save()
+ await choose('role1','逆立ちの形','まっすぐ')
+ await match({role1:null,spin1:null,size1:null})
+ await save()
+ await generate('逆立ちを練習してたら無重力。着地してから何事もなかったように腰に手を当てて胸を張る',{plan:'gravity-proud',role2:'akimbo'})
+ assert.equal(await q('takes button').count(),3)
+ await save()
+ await click(q('takes button').nth(1))
+ await match({plan:'turn-gravity-proud',role3:'akimbo'})
+ await save()
+ await click(q('takes button').nth(2))
+ await match({plan:'shock-gravity-proud',role3:'akimbo'})
+ await save()
+ await generate('逆立ちの途中で急に無重力になって焦る',{plan:'gravity',role1:null})
+ await peak('gravity')
+ await save()
+ await choose('role1','手を離したあと','片脚を伸ばして舞う')
+ await match({plan:'gravity',role1:'sail'})
+ await choose('spin1','ひねり','右2周')
+ await match({spin1:'right2'})
+ await choose('rate1','演技の速さ','速く')
+ await match({rate1:'fast',role1:'sail'})
+ await peak('sail')
+ await save()
+ await consult('驚いて固まる',{plan:'gravity',role1:'freeze',spin1:'right2'})
+ await peak('freeze')
+ await save()
+ await consult('オチは拍手喝采',{plan:'gravity-wave-curtain',role1:'freeze',spin1:'right2'})
+ await save()
+ await consult('オチは誰も見ていなかった',{plan:'gravity-turn-sad',role1:'freeze',spin1:'right2'})
+ await save()
+ await generate('逆立ちから浮いて両足で着地、よろけたけれど踏ん張る',{plan:'gravity-balance'})
+ await save()
+ await peak('arrival')
+ await generate('普通にお辞儀してから逆立ちで空中自転車を3回',{plan:'bow-invert',role2:'pedal',beats2:'3'})
+ await save()
+ await consult('2場面目を左膝から2回こぐ',{plan:'bow-invert',role2:'pedal',beats2:'2',look2:'left'})
+ await save()
+ await generate('倒立して手が床から離れて片脚を伸ばして舞い降りる',{plan:'gravity',role1:'sail'})
+ await save()
+ if(localAvatar){
+  await q('file').setInputFiles(localAvatar)
+  await q('reset:enabled').waitFor({timeout})
+  await q('body-fit').waitFor({timeout})
+  await q('fit-flip').setChecked(true)
+  assert.match(await q('fit-name').textContent(),/逆立ち/)
+  assert.ok(await q('fit-badge').isVisible())
+  await peak('avatar')
+  const fitted=await download('save')
+  await q('fit-flip').setChecked(false)
+  assert.ok(!await q('fit-badge').isVisible())
+  const standard=await download('save')
+  assert.ok(!standard.equals(fitted))
+  await save()
+  await press('reset')
+ }
+ await generate('ジャンプ',{plan:'jump'})
+ assert.equal(await page.locator('[data-key="role1"]').count(),0)
+ assert.doesNotMatch(await q('review-tip').textContent(),/逆立ち|逆さ/)
+ return saves
+}

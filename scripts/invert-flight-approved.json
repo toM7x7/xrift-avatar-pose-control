@@ -1,0 +1,14 @@
+[
+ {"intent":{"motion":"routine","plan":"invert","role1":"float","beats1":"2","look1":"left","signal1":"pedal"},"digest":"2b9f4aad77644e769c8b23d294ed5cba13015d6b7d5ea9135a2cbc29ccb4b221"},
+ {"intent":{"motion":"routine","plan":"invert","role1":"float","size1":"soft","rate1":"fast","hold1":"short","beats1":"1","spin1":"left1","signal1":"pedal"},"digest":"11de6ec327e7ee528e16a00b847e230de076229966b4e8e1e5e5bd6c97b2f395"},
+ {"intent":{"motion":"routine","plan":"invert","role1":"float","size1":"strong","rate1":"slow","hold1":"long","beats1":"3","look1":"left","spin1":"right2","signal1":"pedal"},"digest":"167b2e3b4dd2baf0ce2778910af695e38657d7ef8151f959f52f6b759058e134"},
+ {"intent":{"motion":"routine","plan":"invert","role1":"float","rate1":"slow","beats1":"1","look1":"left","spin1":"right1","signal1":"pedal"},"digest":"957d76dd22738edea8c0ff13ce186b20fe9424c715c38f5661887dd087ef3364"},
+ {"intent":{"motion":"routine","plan":"invert","role1":"float","size1":"strong","rate1":"fast","beats1":"2","spin1":"left2","signal1":"pedal"},"digest":"bd93ee3f3214ad2915c4711f31b4b625945ee005c0ca89bbb54847f6912051fc"},
+ {"intent":{"motion":"routine","plan":"invert","role1":"float","size1":"soft","hold1":"short","beats1":"3","spin1":"right1","signal1":"pedal"},"digest":"04897fac46054ee1797be7b0603983be4a2eb1c85814e52848cbd5cfa279fa60"},
+ {"intent":{"motion":"routine","plan":"invert","role1":"float","look1":"left","signal1":"split"},"digest":"073f9c97c308b5ca6220c554af5c88f3bfb27589c535280747db7431e607ba07"},
+ {"intent":{"motion":"routine","plan":"invert","role1":"float","size1":"strong","rate1":"fast","hold1":"long","spin1":"left1","signal1":"split"},"digest":"5cd9e09adea92c6a60ac16ffcc6dc12c967a93b8915482be28413352a80d8eb3"},
+ {"intent":{"motion":"routine","plan":"invert","role1":"float","size1":"soft","rate1":"slow","hold1":"short","look1":"left","spin1":"right2","signal1":"split"},"digest":"22c1e814ff107b620b28b641a6b4e54f81bcc6c5a83a707f2ac6cd5d5e154752"},
+ {"intent":{"motion":"routine","plan":"invert","role1":"float","signal1":"straddle"},"digest":"74f5ee5e91e0d99bbb410a1fb525e541b15abc5fba1e94d5d4a1d72dc33b4d20"},
+ {"intent":{"motion":"routine","plan":"invert","role1":"float","size1":"soft","rate1":"fast","hold1":"short","spin1":"left2","signal1":"straddle"},"digest":"baa6cb214f63706fb741e27ae1532bb3003465d3a5fb27c4bb71492e79693a2f"},
+ {"intent":{"motion":"routine","plan":"invert","role1":"float","size1":"strong","rate1":"slow","hold1":"long","spin1":"right1","signal1":"straddle"},"digest":"d2cf1c3dc52147052edae3fe996eedbb8db3656b3916ef49241fe764acd24c6c"}
+]

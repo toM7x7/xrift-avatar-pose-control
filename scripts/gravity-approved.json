@@ -1,0 +1,17 @@
+[
+ {"intent":{"motion":"routine","plan":"gravity"},"digest":"b32a6454bdc65c7fbd9a2abb07990302bc76f48f7c7dcceff6de1569b0b1d6c2"},
+ {"intent":{"motion":"routine","plan":"gravity","role1":"sail"},"digest":"7a0fb868668be3293367c93805ffd8447457dae948af385d863afe35c9d14935"},
+ {"intent":{"motion":"routine","plan":"gravity","role1":"freeze"},"digest":"2d0ad31903b1e89ee67b8d3b60774767d7d9886f0d19e7471d7d8bde1ee86376"},
+ {"intent":{"motion":"routine","plan":"gravity","size1":"soft","rate1":"fast"},"digest":"183f669634a67122eb015ba33b0f469f2fcc1c9fbfa7487185fb6bd9adb3c24f"},
+ {"intent":{"motion":"routine","plan":"gravity","size1":"strong","rate1":"slow"},"digest":"8d5c83612d93b82905597e96d4b5681c56a25632b822e0e0326ddfc138eec4ea"},
+ {"intent":{"motion":"routine","plan":"gravity","size1":"soft","rate1":"slow","spin1":"right1"},"digest":"ff32ec97c1afcaf08970d1f62034e819be38e3db1e619b8cc9a2e08dfb4cb47d"},
+ {"intent":{"motion":"routine","plan":"gravity","size1":"strong","rate1":"fast","spin1":"left2"},"digest":"22e9ca7a599947382dcc41dd11feff5ad85b80b832d769bfe5ae2df66f71110e"},
+ {"intent":{"motion":"routine","plan":"gravity","role1":"sail","size1":"soft","rate1":"fast"},"digest":"b10d1b9ee66015085fcda4ed08858f2d37139c3dfcfc154aba77834f35820c6f"},
+ {"intent":{"motion":"routine","plan":"gravity","role1":"sail","size1":"strong","rate1":"slow"},"digest":"fcf134303dc901e50da9bac67503bde9f5d845b3205517bfad7f4e5c6410492e"},
+ {"intent":{"motion":"routine","plan":"gravity","role1":"sail","size1":"soft","rate1":"slow","spin1":"left2"},"digest":"34fdd4b6c03efc1837fa20d557d197af4e81d27b7f101f1bde41c3fb620c4b85"},
+ {"intent":{"motion":"routine","plan":"gravity","role1":"sail","size1":"strong","rate1":"fast","spin1":"right2"},"digest":"85b243a437200be0141d7307a7706f5375e9384dbd6b2b296ca2ae2f3329cb91"},
+ {"intent":{"motion":"routine","plan":"gravity","role1":"freeze","size1":"soft","rate1":"fast"},"digest":"8a0c325fb42a3f037ebc6380eff3335a4329e47f1eb678ccab009bc40ee9191c"},
+ {"intent":{"motion":"routine","plan":"gravity","role1":"freeze","size1":"strong","rate1":"slow"},"digest":"9272d4fb7fee018a2ab70a4a1aaf7798a1b1b9f57187963a246b70aae6fae51b"},
+ {"intent":{"motion":"routine","plan":"gravity","role1":"freeze","size1":"soft","rate1":"slow","spin1":"right1"},"digest":"578597d6687f4bef05a9e6490a676aa2b8d163195cbf3aea0c0457fd829cbd4f"},
+ {"intent":{"motion":"routine","plan":"gravity","role1":"freeze","size1":"strong","rate1":"fast","spin1":"left2"},"digest":"3f4fe8c61ff65bdd21a81eb5340de262f674c21d245426b53dedea8fbc083f36"}
+]

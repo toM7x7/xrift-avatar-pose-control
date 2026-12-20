@@ -60,6 +60,8 @@ function includesPerformance(first,other){
  }
  return expected.length===1||at===candidate.length||expected.at(-1)==='balance'
 }
+const inverted=r=>r?.plan?.split('-').some(id=>id==='invert'||id==='gravity')
+let inversions=0,invertChoices=0,invertNeg=0
 let saves=0,savedVariants=0,balanceNeg=0
 const recovery=r=>r?.plan?.split('-').includes('balance')
 const music=r=>r?.plan?.split('-').some(id=>id==='violin'||id==='conduct')
@@ -77,6 +79,11 @@ for(const name of names){
   const id=name+' '+i
   const {intent,takes=[]}=readRequest(text)
   const variants=[...new Map([intent,...takes.map(t=>t.intent)].filter(Boolean).map(r=>[key(r),r])).values()]
+  if(want==='!invert'){
+   invertNeg++
+   for(const r of variants)assert.ok(!inverted(r),id+' unexpected inversion')
+   continue
+  }
   if(want==='!balance'){
    balanceNeg++
    for(const r of variants)assert.ok(!recovery(r),id+' unexpected recovery')
@@ -147,7 +154,22 @@ for(const name of names){
    if((intent.plan.split('-').length===6||plans.size===3)&&variants.every(v=>includesPerformance(intent,v)))heroAlt++
    else console.log('Landing variation changed',id,variants.map(v=>v.plan))
   }
-  if(recovery(intent)){
+  if(inverted(intent)){
+   inversions++
+   const prefix=intent.plan.split('-')
+   const n=prefix.findLastIndex(k=>['invert','gravity','balance'].includes(k))+1
+   for(const v of variants){
+    const end=group==='結末'&&endingMatch(intent,v,n)
+    assert.ok(includesPerformance(intent,v)||end,id+' lost an explicit beat or control')
+    const g=v.plan.split('-')
+    for(let j=1;j<n;j++)if(prefix[j]==='balance'&&['invert','gravity'].includes(prefix[j-1])){
+     assert.ok(g.some((k,i)=>k==='balance'&&g[i-1]===prefix[j-1]),id+' unlinked save')
+    }
+   }
+   if(plans.size>=3)invertChoices++
+   else assert.ok(prefix.length===6||/だけ|のみ|余計/.test(text),id+' expected distinct story choices')
+  }
+  if(recovery(intent)&&!inverted(intent)){
    saves++
    const at=intent.plan.split('-').indexOf('balance')+1
    const through=r=>r.plan.split('-').slice(0,at).join('-')
@@ -213,7 +235,7 @@ for(const name of names){
   }
  }
 }
-console.log({positives,alternatives,main:main.size,recipes:all.size,moves:moves.size,distinct,triples,airNeg,reactNeg,mimeNeg,contactNeg,characterNeg,jetNeg,stories,storyControls,flights,flightChoices,sky,skyChoices,skyNeg,heroes,heroAlt,heroNeg,helpAsAlternative,dances,waltzNeg,concerts,musicNeg,saves,savedVariants,balanceNeg})
+console.log({positives,alternatives,main:main.size,recipes:all.size,moves:moves.size,distinct,triples,airNeg,reactNeg,mimeNeg,contactNeg,characterNeg,jetNeg,stories,storyControls,flights,flightChoices,sky,skyChoices,skyNeg,heroes,heroAlt,heroNeg,helpAsAlternative,dances,waltzNeg,concerts,musicNeg,saves,savedVariants,balanceNeg,inversions,invertChoices,invertNeg})
 assert.equal(heroes,heroAlt,'preserve the type of landing or kneel')
 assert.equal(skyChoices,sky,'alternatives must keep the airborne event')
 assert.equal(flightChoices,flights,'flight alternatives must preserve the request')

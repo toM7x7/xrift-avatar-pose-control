@@ -28,15 +28,19 @@ export function connectBalance(steps){
   step.start=t
   const next=steps[i+1]
   if(next?.balance&&!step.bump&&!step.air?.impact&&!step.applause&&!step.afterJump){
-   const end=step.air?.segments.at(-1).end??(step.row.join('.')==='jump'?touchdown(step):null)
+   const flight=step.gravity
+   const end=flight?flight.take+flight.duration:step.air?.segments.at(-1).end??(step.row.join('.')==='jump'?touchdown(step):null)
    if(end!=null){
-    const cut=Math.ceil((end+.054)*60)/60
+    // A handstand lands with both arms open. Finish the 15-frame
+    // compression, then let the save take over before the legs rise.
+    const cut=flight?Math.round((end+.30)*60)/60:Math.ceil((end+.054)*60)/60
     // The star jump normally has its own bias to the left. Let the
     // chosen direction control the entire save instead of adding both.
     if(step.air)step.air.balance=true
     const original={...step,adjusted:true}
     next.balance.arrival={original,cut}
-    if(!step.air)step.jumpLength=step.length
+    if(flight)step.gravity={...flight,save:next.length}
+    else if(!step.air)step.jumpLength=step.length
     step.peak*=step.length/cut
     step.length=cut
    }

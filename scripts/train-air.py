@@ -120,7 +120,9 @@ def fit_captions(families, negatives, trajectories, definitions, flags, joint=Fa
     def embed(text):
         return E[tok.encode(text, add_special_tokens=False).ids].mean(axis=0)
     X = np.vstack([embed(s) for s in texts]).astype(float)
-    F = np.asarray(flags)
+    # Boolean features become binary 0/1. Use BLAS for the product,
+    # preserving the exact integer-valued overlap of the small masks.
+    F = np.asarray(flags, dtype=np.float64)
     assert len(F) == len(texts)
     # All hyperparameter candidates in one fold reuse the same cue
     # vectors. Form their inner products once with the fold's own rows.
@@ -340,9 +342,9 @@ def fit_captions(families, negatives, trajectories, definitions, flags, joint=Fa
                         heads=heads, pool=pool, detectors=selected)
 
 def train(packet, joint=False, pool=False):
-    poses, errors = (None, {}) if packet.get('task') in {'endings', 'reactions', 'signals', 'mime', 'contact', 'character', 'jet', 'sky', 'cast', 'hero', 'waltz', 'music', 'balance'} else fit_poses(packet['poses'])
+    poses, errors = (None, {}) if packet.get('task') in {'endings', 'reactions', 'signals', 'mime', 'contact', 'character', 'jet', 'sky', 'cast', 'hero', 'waltz', 'music', 'balance', 'invert'} else fit_poses(packet['poses'])
     text, tuning = fit_captions(packet['families'], packet['negatives'], packet['trajectories'], packet['definitions'], packet['features'], joint,
-                                pool, blend_detectors=packet.get('task') in {'hero', 'waltz', 'music', 'balance'})
+                                pool, blend_detectors=packet.get('task') in {'hero', 'waltz', 'music', 'balance', 'invert'})
     data = dict(poses=poses, text=text, errors=errors, tuning=tuning)
     path = Path('air-export.json')
     path.write_text(json.dumps(data, separators=(',', ':'), ensure_ascii=False), encoding='utf8')

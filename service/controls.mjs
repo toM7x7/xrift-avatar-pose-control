@@ -42,7 +42,27 @@ export function applyChanges(intent,changes){
  validateMotion(intent)
  const next={...intent}
  if(changes.count===1)delete next.rhythm
- const available=adjustmentFields({...intent,count:changes.count===undefined?intent.count:changes.count})
+ // Role-specific fields must be checked against the resulting role.
+ // Discard only settings from the outgoing shape, never a field from a
+ // neighbouring scene. A leg span is not a height.
+ const switched=new Set()
+ if(intent.motion==='routine')intent.plan.split('-').forEach((id,i)=>{
+  if(id!=='invert')return
+  const j=i+1,role='role'+j
+  // A hover may carry its own leg shape. Set both selectors first,
+  // so a single edit can set direction, pedal count and turn as well.
+  for(const key of [role,'signal'+j]){
+   if(!Object.hasOwn(changes,key)||changes[key]===(intent[key]??null))continue
+   switched.add(String(j))
+   if(changes[key]===null)delete next[key]
+   else next[key]=changes[key]
+   if(key===role&&(intent[key]==='float'||changes[key]==='float'))delete next['size'+j]
+  }
+ })
+ const available=adjustmentFields({...next,count:changes.count===undefined?intent.count:changes.count})
+ if(switched.size)for(const key of Object.keys(next)){
+  if(switched.has(key.at(-1))&&!available.some(f=>f.key===key))delete next[key]
+ }
  for(const [key,value] of Object.entries(changes)){
   const control=available.find(f=>f.key===key)
   if(key==='rhythm'&&changes.count===1&&value===null&&intent.motion==='bounce')continue

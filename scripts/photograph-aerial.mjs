@@ -18,7 +18,11 @@ assert.ok(process.env.AIR_VRM,'Point AIR_VRM at a permitted avatar')
 const character=['character','plop','knock','worry','refuse','comfort'].includes(which)
 const jets=['jet-scenes','jet','airdash','glide','airswim'].includes(which)
 const sky=['sky-scenes','sky','skybeat','floatbeat','spinkick'].includes(which)
-const rows=which==='balance-finales'?(await import('./balance-scenes.mjs')).balanceFinales():
+const rows=which==='invert-flight'?(await import('./invert-flight.mjs')).flightShots():
+ which==='invert-scenes'?(await import('./invert-scenes.mjs')).invertSceneShots():
+ which==='gravity'?(await import('./gravity-gallery.mjs')).gravityShots():
+ which==='invert'?(await import('./invert-gallery.mjs')).invertShots():
+ which==='balance-finales'?(await import('./balance-scenes.mjs')).balanceFinales():
  which==='balance'?(await import('./balance-gallery.mjs')).balanceShots():
  which==='balance-scenes'?(await import('./balance-scenes.mjs')).balanceScenes():
  which==='music-scenes'?(await import('./music-scenes.mjs')).musicScenes():
@@ -36,7 +40,7 @@ const rows=which==='balance-finales'?(await import('./balance-scenes.mjs')).bala
  ]:which==='endings'?endingTakes.map(r=>endShots(r.intent)):
  ['reactions','clap'].includes(which)?JSON.parse(readFileSync('artifacts/air/'+which+'.json','utf8')):
  ({standard:referenceTakes,edges:edgeTakes,kick:kickTakes,hover:hoverTakes,signal:signalTakes})[which]?.map(airShots)
-assert.ok(rows?.length,'Choose standard, edges, kick, hover, signal, endings, finish, links, mime, duck, bump, contact, character, jet, jet-scenes, sky, sky-scenes, cast, hero, hero-scenes, music, music-scenes, balance, balance-scenes, landings, reactions, clap or rig')
+assert.ok(rows?.length,'Choose standard, edges, kick, hover, signal, endings, finish, links, mime, duck, bump, contact, character, jet, jet-scenes, sky, sky-scenes, cast, hero, hero-scenes, music, music-scenes, gravity, invert, invert-scenes, invert-flight, balance, balance-scenes, landings, reactions, clap or rig')
 const out=resolve('artifacts/director-photos',tag)
 mkdirSync(out,{recursive:true})
 // Teacher builds are local and must never overwrite the website or Pages.
@@ -52,6 +56,7 @@ try{
  const url=server.resolvedUrls.local[0]
  browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--ignore-gpu-blocklist','--enable-gpu','--disable-background-networking']})
  const page=await browser.newPage({viewport:{width:1200,height:808},deviceScaleFactor:which==='rig'?1:1.5,serviceWorkers:'block',acceptDownloads:true})
+ page.setDefaultNavigationTimeout(120000)
  const q=id=>page.locator('#'+id)
  await page.context().route('**/*',route=>{
   const req=route.request(),u=req.url()
@@ -102,7 +107,7 @@ try{
   if(character&&process.argv.includes('--fit')){
    assert.equal(await q('body-fit').isVisible(),intent.plan!=='plop','rebuild the current editor before shooting')
   }
-  if((character||jets||sky||which==='music-scenes'||which==='music'||which==='hero'||which==='hero-scenes'||['cast','contact','bump','mime','landings','fall','balance','balance-scenes','balance-finales'].includes(which))&&await q('body-fit').isVisible()){
+  if((character||jets||sky||which==='music-scenes'||which==='music'||which==='hero'||which==='hero-scenes'||['cast','contact','bump','mime','landings','fall','balance','balance-scenes','balance-finales','invert','gravity','invert-scenes','invert-flight'].includes(which))&&await q('body-fit').isVisible()){
    const on=process.argv.includes('--fit')
    await q('fit-flip').setChecked(on)
    assert.equal(await q('fit-badge').isVisible(),on)
