@@ -1,3 +1,4 @@
+import {auditCache,auditVersion} from './audit-cache.mjs'
 import {pulseMoves} from '../src/authoring/pulse.mjs'
 const pulse=r=>r?.plan?.split('-').some(id=>pulseMoves.includes(id))
 import {pulseMeasures,checkPulse} from './pulse-metrics.mjs'
@@ -86,7 +87,15 @@ for(const name of sets){
 const entries=[...queue.values()]
 let primary=entries.filter(r=>r.uses.some(u=>!u[2])).length
 console.log({prompts,alternatives,distinct,primary,recipes:entries.length,part,total})
-const jobs=entries.filter((_,i)=>i%total===part-1)
+const partition=entries.filter((_,i)=>i%total===part-1)
+const limit=Number(args.find(a=>a.startsWith('--limit='))?.slice(8)??Number.MAX_SAFE_INTEGER)
+assert.ok(Number.isSafeInteger(limit)&&limit>0)
+const jobs=partition.slice(0,limit)
+const cache=args.includes('--reuse')?auditCache('artifacts/audit-cache',auditVersion()):null
+const stem=out+'/'+part+(limit<partition.length?'-sample':'')
+const start=performance.now()
+let reused=0
+const quiet=args.includes('--brief')
 let complete=0
 async function inspect({intent,uses}){
  const issues=[]
@@ -231,12 +240,24 @@ async function inspect({intent,uses}){
 }
 const rows=[]
 for(const job of jobs){
- const row=await inspect(job)
+ const hit=cache?.get(job)
+ if(hit){
+  assert.equal(decodeDraft(encodeDraft(job.intent)),describe(job.intent))
+  reused++
+ }
+ const row=hit??await inspect(job)
+ if(!hit)cache?.put(row)
  rows.push(row)
- if(row.issues.length)console.log('REVIEW',JSON.stringify(row.intent),JSON.stringify(row.issues[0]).slice(0,250))
+ if(!quiet&&row.issues.length)console.log('REVIEW',JSON.stringify(row.intent),JSON.stringify(row.issues[0]).slice(0,250))
  if(++complete%10===0||complete===jobs.length){
-  write(out+'/'+part+'.json',JSON.stringify(rows)+'\n')
-  console.log(part,complete,jobs.length)
+  write(stem+'.json',JSON.stringify(rows)+'\n')
+  if(!quiet)console.log(part,complete,jobs.length)
  }
 }
-if(rows.some(row=>row.issues.length))process.exitCode=1
+const failures=rows.filter(r=>r.issues.length)
+const summary={part,total,available:partition.length,checked:rows.length,reused,
+ fresh:rows.length-reused,flagged:failures.length,partial:rows.length<partition.length,
+ seconds:+((performance.now()-start)/1000).toFixed(2)}
+write(stem+'-summary.json',JSON.stringify({...summary,examples:failures.slice(0,6).map(r=>[r.intent,r.issues[0]])})+'\n')
+console.log(summary)
+if(failures.length)process.exitCode=1
