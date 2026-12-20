@@ -58,6 +58,12 @@ def channels(packet):
         blend = [j+i for j in (9, 23) for i in (9, 11, 13)]
         scale = np.full(dim, 100)
         scale[positions] = 25000
+    elif packet.get('kind') == 'pulse':
+        assert set(packet['poses']) == {'lift', 'sink', 'back', 'soften', 'smile', 'breathe',
+                                       'pose', 'stalled', 'rewind', 'land', 'shrug', 'slump'}
+        dim, positions, blend = 42, [6, 7, 8], [17, 20, 27, 30, 36, 41]
+        scale = np.full(dim, 100)
+        scale[positions] = 100000
     elif packet.get('kind') == 'stride':
         assert set(packet['poses']) == {'basic', 'double', 'cross', 'step', 'snag', 'sprint', 'moon', 'alarm', 'windup', 'settle'}
         dim, positions, blend = 41, [6, 7, 8, 16, 17, 18, 28, 29, 30], [22, 34]
@@ -188,7 +194,7 @@ def main():
     parser.add_argument('--result', type=Path)
     parser.add_argument('--out', type=Path)
     parser.add_argument('--fit', type=Path)
-    parser.add_argument('--layer', choices=['mime', 'bump', 'character', 'jet', 'sky', 'hero', 'waltz', 'music', 'balance', 'invert', 'gravity', 'court', 'comeback', 'strings', 'stride'], default='mime')
+    parser.add_argument('--layer', choices=['mime', 'bump', 'character', 'jet', 'sky', 'hero', 'waltz', 'music', 'balance', 'invert', 'gravity', 'court', 'comeback', 'strings', 'stride', 'pulse'], default='mime')
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[1]
     data = repo / 'artifacts' / 'air'
@@ -200,7 +206,7 @@ def main():
     if args.prepare:
         code = Path(__file__).read_text(encoding='utf8').split('def main():', 1)[0]
         encoded = base64.b64encode(zlib.compress(raw, 9))
-        if args.layer in {'music', 'strings', 'stride'}:
+        if args.layer in {'music', 'strings', 'stride', 'pulse'}:
             # These scores contain long rests and smooth trajectories.
             # Delta-code their exact six-decimal samples for the CPU notebook.
             values = np.rint(np.array(list(packet['poses'].values())) * 1e6).astype('<i4')

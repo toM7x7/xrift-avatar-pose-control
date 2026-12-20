@@ -4,6 +4,7 @@
 
 ## 動きを作って撮影し、Colabで学習した記録
 
+- [喜び直す、空中で時間を止める、初見の文で判定を比べる](experiments/pulse-2026-12-21.md)
 - [空中を走る、二重跳び、手足の回転を区別する](experiments/stride-2026-12-20.md) ・ [操り人形、撮影、宙づりと脱力](experiments/strings-2026-12-20.md)
 - [ボールの投げ方と着地](experiments/court-2026-12-20.md) ・ [逆立ちと逆さまの浮遊](experiments/invert-2026-12-20.md) ・ [よろけて踏みとどまる](experiments/balance-2026-12-20.md)
 

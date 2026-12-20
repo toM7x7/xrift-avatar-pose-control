@@ -1,3 +1,4 @@
+import {pulseAction} from './pulse-language.mjs'
 import {strideAction} from './stride-language.mjs'
 import {stringAction} from './strings-language.mjs'
 import {courtAction} from './court-language.mjs'
@@ -48,6 +49,8 @@ const action=s=>Object.keys(actions).find(id=>actions[id]===s)??aliases.find(([,
 // insert a second beat implicitly or write settings into another scene.
 function oneScene(s,consult,resolve){
  if(/→|てから|その後|それから|続いて/.test(s))return
+ const feeling=pulseAction(s)
+ if(feeling?.plan)return feeling
  const steps=strideAction(s)
  if(steps?.plan)return steps
  const mime=stringAction(s)

@@ -230,7 +230,7 @@ dialog::backdrop{background:#15233e66}
 @media(max-width:520px){#options .setting[data-key^=size],#options .setting[data-key^=beats]{font-size:13px}
 #options .step-title button{min-height:36px}
 #options .setting:where([data-key^=turns],[data-key^=rate],[data-key^=flip],[data-key^=hold],[data-key^=hand],[data-key^=spin]){font-size:13px}
-#options .setting:not([data-key^=spin],[data-key^=meet],[data-key^=role],[data-key^=impact],[data-key^=recoil]) .group:not(.slider):not(:has(button:nth-child(4))){width:68%}
+#options .setting:not([data-key^=spin],[data-key^=meet],[data-key^=role],[data-key^=impact],[data-key^=recoil],.pulse-control:is([data-key^=signal],[data-key^=landing])) .group:not(.slider):not(:has(button:nth-child(4))){width:68%}
 #options .setting:is([data-key^=spin],[data-key^=meet]){align-items:flex-start;flex-direction:column}
 #options .setting:is([data-key^=spin],[data-key^=meet]) .group{width:100%}}
 .setting[data-key^=spin] .group{flex-wrap:wrap}
@@ -274,3 +274,15 @@ dialog::backdrop{background:#15233e66}
 #options .setting.ball-control[data-key^=beats] .group:has(button:nth-child(7)){
  display:grid;grid-template-columns:repeat(4,minmax(44px,1fr));min-width:193px
 }
+
+/* The mood selector has six paths, while the freeze has three. Leave
+   space for the direction of a mood change, even at 320px. */
+#options .setting.pulse-control[data-key^=role] .group:has(button:nth-child(6)),
+#options .setting.pulse-control[data-key^=signal] .group{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%
+}
+#options .setting.pulse-control[data-key^=landing]{flex-direction:column;align-items:stretch}
+#options .setting.pulse-control[data-key^=landing] .group:not(.slider){
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%
+}
+#options .setting.pulse-control button{white-space:normal;text-wrap:balance}

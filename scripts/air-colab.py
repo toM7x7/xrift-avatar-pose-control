@@ -21,7 +21,8 @@ HEADS = {'air': ('', 'air-model'), 'endings': ('-endings', 'air-ending-model'),
          'waltz': ('-waltz', 'waltz-model'), 'music': ('-music', 'music-model'),
          'balance': ('-balance', 'balance-model'), 'invert': ('-invert', 'invert-model'),
          'court': ('-court', 'court-model'), 'strings': ('-strings', 'strings-model'),
-         'stride': ('-stride', 'stride-model')}
+         'stride': ('-stride', 'stride-model'), 'pulse': ('-pulse', 'pulse-model'),
+         'episode': ('-episode', 'episode-model')}
 FIELDS = ['families', 'negatives', 'trajectories', 'definitions', 'features']
 
 
@@ -51,7 +52,7 @@ def compare(data, result):
         raise ValueError('Class order changed')
 
 
-def prepare(name, packet, joint, pool):
+def prepare(name, packet, joint, pool, order=False):
     source = (ROOT / 'scripts/train-air.py').read_text(encoding='utf8')
     code, marker, _ = source.partition("if __name__ == '__main__':")
     if not marker:
@@ -59,7 +60,7 @@ def prepare(name, packet, joint, pool):
     payload = json.dumps(packet, ensure_ascii=False, separators=(',', ':')).encode()
     encoded = base64.b64encode(zlib.compress(payload)).decode()
     path = DATA / ('colab-' + name + '.py')
-    code += "\ntrain(json.loads(__import__('zlib').decompress(base64.b64decode('" + encoded + "'))), joint=" + repr(joint) + ", pool=" + repr(pool) + ")\n"
+    code += "\ntrain(json.loads(__import__('zlib').decompress(base64.b64decode('" + encoded + "'))), joint=" + repr(joint) + ", pool=" + repr(pool) + ", order=" + repr(order) + ")\n"
     compile(code, str(path), 'exec')
     path.write_text(code, encoding='utf8')
     print('Prepared locally', path, path.stat().st_size)
@@ -72,11 +73,12 @@ def main():
     parser.add_argument('--joint', action='store_true', help='joint ranker and detector selection during training')
     parser.add_argument('--pool', action='store_true', help='compare averaged linear rankers in addition to single models')
     parser.add_argument('--result', type=Path, help='optional downloaded air-export.json')
+    parser.add_argument('--order', action='store_true', help='learn word order and middle versus ending')
     args = parser.parse_args()
     data = inputs(args.job)
     print(args.job, 'input', digest([data[k] for k in FIELDS]))
     if args.prepare:
-        prepare(args.job, data, args.joint, args.pool)
+        prepare(args.job, data, args.joint, args.pool, args.order)
         return
     _, model = HEADS[args.job]
     published = dict(text=read(ROOT / 'service' / (model + '.json')),

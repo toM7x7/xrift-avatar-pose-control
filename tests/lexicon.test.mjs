@@ -8,7 +8,7 @@ import {packedScorer} from '../service/packed-scorer.mjs'
 test('packed Japanese models recover vocabulary, magnitudes and coefficients without rounding',()=>{
  const {packed,dictionary}=languageBundle()
  const terms=readDictionary(dictionary)
- assert.ok(packed.has('imagination.json')&&packed.has('court-model.json'))
+ assert.ok(packed.has('imagination.json')&&packed.has('court-model.json')&&packed.has('pulse-model.json'))
  assert.equal(new Set(terms).size,terms.length)
  for(const [name,wire] of packed){
   const base=JSON.parse(readFileSync(new URL('../service/'+name,import.meta.url),'utf8'))
@@ -38,4 +38,15 @@ test('different emoji sharing a surrogate prefix, negative deltas and unaligned 
  assert.deepEqual(m.grams,grams)
  assert.deepEqual(m.detail,original.detail)
  assert.equal(Buffer.from(m.scale.buffer).toString('base64'),original.scale)
+})
+
+test('two moment tables have vocabulary size, not n-gram size',()=>{
+ const source={order:2,vocabSize:2,grams:['お'],bias:[0],weights:Buffer.alloc(7).toString('base64'),
+  scale:Buffer.alloc(14).toString('base64')}
+ const run=m=>packLexicon(new Map([['ordered',m]]))
+ const {dictionary,packed}=run({...source})
+ const m=unpackLexicon(readDictionary(dictionary),packed.get('ordered'))
+ assert.equal(m.scale.length,7)
+ assert.throws(()=>run({...source,scale:Buffer.alloc(6).toString('base64')}))
+ assert.throws(()=>run({...source,weights:Buffer.alloc(5).toString('base64')}))
 })

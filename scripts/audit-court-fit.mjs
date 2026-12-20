@@ -20,7 +20,9 @@ const profile=flipProfile(vrm,height)
 const args=process.argv.slice(2)
 const cfg=k=>args.find(x=>x.startsWith('--'+k+'='))?.split('=')[1]
 if(args.includes('--teacher'))globalThis.__AIR_TEACHERS__=true
-const scenes=args.includes('--stride-scenes')?(await import('./stride-scenes.mjs')).strideSceneShots():
+const scenes=args.includes('--pulse-scenes')?(await import('./pulse-scenes.mjs')).pulseSceneShots():
+ args.includes('--pulse')?(await import('./pulse-gallery.mjs')).pulseShots():
+ args.includes('--stride-scenes')?(await import('./stride-scenes.mjs')).strideSceneShots():
  args.includes('--stride')?(await import('./stride-gallery.mjs')).strideShots():
  args.includes('--kneel')?(await import('./kneel-gallery.mjs')).kneelShots():args.includes('--string-scenes')?(await import('./strings-scenes.mjs')).stringSceneShots():args.includes('--strings')?(await import('./strings-gallery.mjs')).stringShots():
  args.includes('--scenes')?(await import('./court-scenes.mjs')).gameShots():null

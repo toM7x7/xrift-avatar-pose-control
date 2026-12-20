@@ -1,3 +1,6 @@
+import {omitTimeEffects} from './time-effects.mjs'
+import {choosePerformance} from './pulse-context.mjs'
+import {directPulse} from './pulse-director.mjs'
 import {directStride} from './stride-director.mjs'
 import {lensRole} from './lens-role.mjs'
 import {directStrings} from './strings-director.mjs'
@@ -152,45 +155,56 @@ export function readRequest(text,current,learner){
    return readLiteral(mine,current,learner)
   }
   if(lens?.other)return {error:'撮る人を見て、あなたはどう動きますか？　「レンズに向かって手を振る」などと書けます。',choices:[]}
-  const steps=directStride(scene)
-  if(steps)return steps
-  const performance=directStrings(scene)
-  if(performance)return performance
-  const reaction=eventRole(scene)??courtSubject(courtWords(scene))
-  if(reaction)return reaction.only?planPerformance(reaction.only,reaction.only,current,learner,true):reaction
-  const responseAfter=afterAct(scene,prefix=>{
-   const game=directCourt(prefix)
-   if(game)return game.intent
-   const trick=directInvert(prefix)
-   if(trick)return trick.intent
-   const music=directMusic(prefix)
-   if(music?.intent)return music.intent
-   return planPerformance(prefix,prefix,undefined,learner,true)?.intent
-  })
-  if(responseAfter)return responseAfter
-  const game=directCourt(scene)
-  if(game)return game
-  const trick=directInvert(scene)
-  if(trick)return trick
-  const recovery=directBalance(scene)
-  if(recovery)return recovery
-  const music=directMusic(scene)
-  if(music)return music
-  const response=offStage(scene)
-  if(response&&!response.only)return response
-  const own=response?.only??heroSubject(scene)?.only
-  if(own&&!blocksMotion(own)&&learner?.lookup(own)!=='reject')return planPerformance(own,own,current,learner,true)
-  const dance=directWaltz(scene)
-  if(dance)return dance
-  const hero=directHero(scene)
-  if(hero)return hero
-  const cast=directCast(scene)
-  if(cast)return cast
-  const subject=stageSubject(scene.replace(/^(?:ジャンプ|跳躍)からの(?=(?:空中|[飛跳]び)(?:キック|けり|蹴り))/,''))
-  if(subject!==scene&&learner?.lookup(subject)!=='reject')return planPerformance(subject,subject,current,learner,true)
-  return planPerformance(value,scene,current,learner,true)
+  const simpler=omitTimeEffects(scene)
+  if(simpler&&learner?.lookup(simpler)!=='reject'){
+   const natural=readEstablished(simpler,simpler,current,learner)
+   if(natural?.intent)return natural
+  }
+  const feeling=directPulse(scene)
+  const previous=readEstablished(value,scene,current,learner)
+  return feeling?choosePerformance(scene,feeling,previous):previous
  }
  return planPerformance(value,scene,current,learner,false)
+}
+
+function readEstablished(value,scene,current,learner){
+ const steps=directStride(scene)
+ if(steps)return steps
+ const performance=directStrings(scene)
+ if(performance)return performance
+ const reaction=eventRole(scene)??courtSubject(courtWords(scene))
+ if(reaction)return reaction.only?planPerformance(reaction.only,reaction.only,current,learner,true):reaction
+ const responseAfter=afterAct(scene,prefix=>{
+  const game=directCourt(prefix)
+  if(game)return game.intent
+  const trick=directInvert(prefix)
+  if(trick)return trick.intent
+  const music=directMusic(prefix)
+  if(music?.intent)return music.intent
+  return planPerformance(prefix,prefix,undefined,learner,true)?.intent
+ })
+ if(responseAfter)return responseAfter
+ const game=directCourt(scene)
+ if(game)return game
+ const trick=directInvert(scene)
+ if(trick)return trick
+ const recovery=directBalance(scene)
+ if(recovery)return recovery
+ const music=directMusic(scene)
+ if(music)return music
+ const response=offStage(scene)
+ if(response&&!response.only)return response
+ const own=response?.only??heroSubject(scene)?.only
+ if(own&&!blocksMotion(own)&&learner?.lookup(own)!=='reject')return planPerformance(own,own,current,learner,true)
+ const dance=directWaltz(scene)
+ if(dance)return dance
+ const hero=directHero(scene)
+ if(hero)return hero
+ const cast=directCast(scene)
+ if(cast)return cast
+ const subject=stageSubject(scene.replace(/^(?:ジャンプ|跳躍)からの(?=(?:空中|[飛跳]び)(?:キック|けり|蹴り))/,''))
+ if(subject!==scene&&learner?.lookup(subject)!=='reject')return planPerformance(subject,subject,current,learner,true)
+ return planPerformance(value,scene,current,learner,true)
 }
 function planPerformance(value,scene,current,learner,enabled){
  if(enabled){

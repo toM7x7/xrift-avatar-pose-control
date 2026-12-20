@@ -1,3 +1,7 @@
+import {pulseDefaults,pulseStory} from './pulse-expected.mjs'
+import {pulseMoves} from '../src/authoring/pulse.mjs'
+const pulse=r=>r?.plan?.split('-').some(id=>pulseMoves.includes(id))
+let pulseCount=0,pulseChoices=0,pulseNeg=0
 import {strideDefaults} from './stride-expected.mjs'
 import {strideMoves} from '../src/authoring/stride.mjs'
 const stride=r=>r?.plan?.split('-').some(id=>strideMoves.includes(id))
@@ -89,6 +93,11 @@ for(const name of names){
   const id=name+' '+i
   const {intent,takes=[]}=readRequest(text)
   const variants=[...new Map([intent,...takes.map(t=>t.intent)].filter(Boolean).map(r=>[key(r),r])).values()]
+  if(want==='!pulse'){
+   pulseNeg++
+   for(const r of variants)assert.ok(!pulse(r),id+' unexpected switch of emotion or time hold')
+   continue
+  }
   if(want==='!stride'){
    strideNeg++
    for(const r of variants)assert.ok(!stride(r),id+' unexpected jump rope or sky run')
@@ -158,7 +167,7 @@ for(const name of names){
   }
   positives++
   assert.ok(intent?.plan,id+' missing routine')
-  if(intent.plan!==want||Object.entries(strideDefaults(want,opts)).some(([k,v])=>(intent[k]??null)!==v))
+  if(intent.plan!==want||Object.entries(pulseDefaults(want,strideDefaults(want,opts))).some(([k,v])=>(intent[k]??null)!==v))
    disagreements.push({id,want,opts,intent})
   main.add(key(intent))
   alternatives+=variants.length-1
@@ -178,6 +187,25 @@ for(const name of names){
    heroes++
    if((intent.plan.split('-').length===6||plans.size===3)&&variants.every(v=>includesPerformance(intent,v)))heroAlt++
    else console.log('Landing variation changed',id,variants.map(v=>v.plan))
+  }
+  if(pulse(intent)){
+   pulseCount++
+   const scenes=intent.plan.split('-')
+   const stories=new Set(variants.map(pulseStory))
+   const short=scenes.length===6||/(?:だけ|のみ|以上|おしまい|他はなし|オチなし|追加なし|余計な動き)(?:で|にして|お願い|ください|ね|は不要)?[。!！.]*$/.test(text)
+   assert.equal(stories.size,variants.length,id+' parameters do not count as stories')
+   if(stories.size>=3)pulseChoices++
+   else assert.ok(short,id+' expected three different stories')
+   for(const v of variants){
+    const turn=scenes.length===1&&intent.plan==='pulse'&&v.plan==='pulse'&&
+     ['swing','dip'].includes(v.role1)&&['swing','dip'].includes(intent.role1)&&
+     !/最後|ラスト|結末|オチ|で終|に終|締め|結局/.test(text)
+    const base=turn?{...intent,role1:v.role1}:intent
+    assert.ok(includesPerformance(base,v),id+' lost action, order or controls')
+    if(scenes.length===1&&/最後|ラスト|結末|で終|に終|締め|結局/.test(text)){
+     assert.equal(v.plan.split('-').at(-1),intent.plan,id+' changed explicit ending')
+    }
+   }
   }
   if(stride(intent)){
    strideCount++
@@ -310,7 +338,7 @@ for(const name of names){
   }
  }
 }
-console.log({positives,alternatives,main:main.size,recipes:all.size,moves:moves.size,distinct,triples,airNeg,reactNeg,mimeNeg,contactNeg,characterNeg,jetNeg,stories,storyControls,flights,flightChoices,sky,skyChoices,skyNeg,heroes,heroAlt,heroNeg,helpAsAlternative,dances,waltzNeg,concerts,musicNeg,saves,savedVariants,balanceNeg,inversions,invertChoices,invertNeg,throws,courtChoices,courtNeg,stringCount,stringChoices,stringNeg,strideCount,strideChoices,strideNeg})
+console.log({pulseCount,pulseChoices,pulseNeg,positives,alternatives,main:main.size,recipes:all.size,moves:moves.size,distinct,triples,airNeg,reactNeg,mimeNeg,contactNeg,characterNeg,jetNeg,stories,storyControls,flights,flightChoices,sky,skyChoices,skyNeg,heroes,heroAlt,heroNeg,helpAsAlternative,dances,waltzNeg,concerts,musicNeg,saves,savedVariants,balanceNeg,inversions,invertChoices,invertNeg,throws,courtChoices,courtNeg,stringCount,stringChoices,stringNeg,strideCount,strideChoices,strideNeg})
 assert.equal(heroes,heroAlt,'preserve the type of landing or kneel')
 assert.equal(skyChoices,sky,'alternatives must keep the airborne event')
 assert.equal(flightChoices,flights,'flight alternatives must preserve the request')

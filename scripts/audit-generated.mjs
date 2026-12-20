@@ -1,3 +1,6 @@
+import {pulseMoves} from '../src/authoring/pulse.mjs'
+const pulse=r=>r?.plan?.split('-').some(id=>pulseMoves.includes(id))
+import {pulseMeasures,checkPulse} from './pulse-metrics.mjs'
 import {strideMoves} from '../src/authoring/stride.mjs'
 const stride=r=>r?.plan?.split('-').some(id=>strideMoves.includes(id))
 import {strideMeasures,checkStride} from './stride-metrics.mjs'
@@ -44,12 +47,14 @@ const queue=new Map()
 const code=entry=>JSON.stringify(Object.entries(entry).sort(([a],[b])=>a.localeCompare(b,'en')))
 const sets=args.filter(a=>!a.startsWith('--'))
 const gallery=args.find(a=>a.startsWith('--gallery='))?.slice(10)
-const galleries=['stride','stride-links','strings','invert','court']
+const galleries=['pulse','pulse-links','stride','stride-links','strings','invert','court']
 assert.ok(sets.length||galleries.includes(gallery))
 let prompts=0,alternatives=0,distinct=0
 if(gallery){
  assert.ok(galleries.includes(gallery))
- const scenes=gallery==='stride-links'?(await import('./stride-scenes.mjs')).strideLinks():
+ const scenes=gallery==='pulse-links'?(await import('./pulse-scenes.mjs')).pulseLinks():
+  gallery==='pulse'?(await import('./pulse-scenes.mjs')).pulseScenes:
+  gallery==='stride-links'?(await import('./stride-scenes.mjs')).strideLinks():
   gallery==='stride'?(await import('./stride-scenes.mjs')).strideScenes:
   gallery==='strings'?(await import('./strings-scenes.mjs')).stringScenes:gallery==='court'?(await import('./court-scenes.mjs')).gameScenes:(await import('./invert-scenes.mjs')).invertScenes
  for(const [i,intent] of scenes.entries()){
@@ -95,8 +100,8 @@ async function inspect({intent,uses}){
   const bytes=bakeVrma(clip)
   const digest=createHash('sha256').update(bytes).digest('hex')
   const upside=intent.plan.split('-').some(id=>id==='gravity'||id==='invert')
-  const balance=upside||game(intent)||strings(intent)||stride(intent)||intent.plan.split('-').includes('balance')
-  const music=upside||game(intent)||strings(intent)||stride(intent)||intent.plan.split('-').some(id=>id==='violin'||id==='conduct')
+  const balance=upside||game(intent)||strings(intent)||stride(intent)||pulse(intent)||intent.plan.split('-').includes('balance')
+  const music=upside||game(intent)||strings(intent)||stride(intent)||pulse(intent)||intent.plan.split('-').some(id=>id==='violin'||id==='conduct')
   const {frames,traits}=await readAir(bytes,{balance,music,gestures:balance||music||hasCharacter(intent.plan)||intent.plan.split('-').some(id=>id==='hero'||id==='kneel'||isJet(id)||onStage(id)),glides:glides(clip.idle.routine)})
   const {maxStep,seam,minHead,minHands,yaw,pitch,roll}=traits
   const slide=Math.max(...bodies.map(b=>b.maxSlide))
@@ -156,6 +161,11 @@ async function inspect({intent,uses}){
     turns+=step.hero.spin
     if(m.flights)jumps.push([m.peak])
    }
+   if(step.pulse){
+    const m=pulseMeasures(frames,step)
+    checkPulse({traits},step,m)
+    ;(result.pulses??=[]).push({scene:idx+1,...m})
+   }
    if(step.strides){
     const m=strideMeasures(frames,step)
     checkStride({traits},step,m)
@@ -207,7 +217,7 @@ async function inspect({intent,uses}){
     if(!(peak>.06))issues.push({scene:idx+1,height:peak})
     // A rebound loses height. A fresh push into the next skip
     // must instead reach the same height, verified by checkStride.
-    if(!step.strides&&peaks.length&&peak>=peaks.at(-1)-.015)issues.push({scene:idx+1,damping:peak})
+    if(!step.strides&&!step.pulse&&peaks.length&&peak>=peaks.at(-1)-.015)issues.push({scene:idx+1,damping:peak})
     peaks.push(peak)
    }
    jumps.push(peaks)

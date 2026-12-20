@@ -213,7 +213,8 @@ function authoredPose(rig,pose,options={}){
    f.ankle.lerp(target,weight)
    // Abduct a lifted leg about the hip as a unit. Carry the hinge and
    // the pointed foot with it so that a side split never twists a knee.
-   const opening=inverted&&weight===1&&pose.feet[side].opening
+   // A head-down pose and an upright jump have opposite vertical axes.
+   const opening=inverted?weight===1&&pose.feet[side].opening:flight&&-(pose.feet[side].opening??0)
    if(opening){
     const roll=new Quaternion().setFromAxisAngle(f.forward,-sign*opening*DEG)
     f.ankle.sub(hip).applyQuaternion(roll).add(hip)

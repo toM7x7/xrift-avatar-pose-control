@@ -80,7 +80,7 @@ def fit_poses(poses):
             print('curve', name, spans, 'max deg/mm', round(deg, 5), round(mm, 5))
     return dict(version=1, checksum=digest(poses), curves=curves), validation
 
-def fit_captions(families, negatives, trajectories, definitions, flags, joint=False, pool=False, blend_detectors=False):
+def fit_captions(families, negatives, trajectories, definitions, flags, joint=False, pool=False, blend_detectors=False, use_order=False):
     revision = '95b3d9c80a7ccf604e2b5daee7b1b3eed6b1a9d3'
     def get(name):
         return hf_hub_download('hotchpotch/static-embedding-japanese',
@@ -110,7 +110,7 @@ def fit_captions(families, negatives, trajectories, definitions, flags, joint=Fa
     target = np.array(target + [negative]*len(negatives))
     # Relate the physical techniques (or different outcomes, with three takes
     # apiece) by their sampled motion. Preserve the accumulated rotation.
-    paths = np.array(list(trajectories.values())).reshape(negative, -1)
+    paths = np.array(list(trajectories.values()), dtype=np.float64).reshape(negative, -1)
     paths -= paths.mean(axis=0)
     lengths = np.linalg.norm(paths, axis=1)
     unit = paths/lengths[:, None]
@@ -118,7 +118,15 @@ def fit_captions(families, negatives, trajectories, definitions, flags, joint=Fa
     affinity[:negative, :negative] = unit @ unit.T
     Y = (.8*np.eye(width) + .2*affinity)[target]
     def embed(text):
-        return E[tok.encode(text, add_special_tokens=False).ids].mean(axis=0)
+        tokens = E[tok.encode(text, add_special_tokens=False).ids]
+        if not use_order:
+            return tokens.mean(axis=0)
+        # Project the same token vectors three times: whole phrase,
+        # ending minus opening, and edges minus middle. The last two
+        # have zero mean for every length, including one token.
+        x = (2*np.arange(len(tokens)) + 1)/len(tokens) - 1
+        time = np.stack((np.ones_like(x), 1.5*x, 2*(x*x - np.mean(x*x))))
+        return (time @ tokens / len(tokens)).ravel()
     X = np.vstack([embed(s) for s in texts]).astype(float)
     # Boolean features become binary 0/1. Use BLAS for the product,
     # preserving the exact integer-valued overlap of the small masks.
@@ -290,11 +298,17 @@ def fit_captions(families, negatives, trajectories, definitions, flags, joint=Fa
     print('family CV for selection: top1 top3 grounded ungated-top1 recall', np.round(scores, 4))
     allrows = np.arange(len(texts))
     vec, M, avg, scale, A, B, cue_kernel = features(allrows)
+    def project(linear, lexical):
+        if not use_order:
+            return np.concatenate((E @ linear, lexical), axis=0)
+        whole, direction, middle = np.split(linear, 3, axis=0)
+        return np.concatenate((E @ whole, lexical, E @ direction, E @ middle), axis=0)
+
     def parameters(settings):
         sem, reg, balance, physical = settings
         _, center, d = predict(allrows, A, B, cue_kernel, *settings)
         linear = (X-avg).T@d*sem/scale
-        W = np.vstack((E@linear, (M.T@d)*(1-sem)))
+        W = project(linear, (M.T@d)*(1-sem))
         return W, center - avg@linear, (F.T@d)*physical
     # These linear models share the feature space. Average their weights
     # before quantization to keep a single pass at runtime.
@@ -314,7 +328,7 @@ def fit_captions(families, negatives, trajectories, definitions, flags, joint=Fa
         _, sem, _, _, physical = key
         _, center, d = separate(allrows, A, B, cue_kernel, *key[1:])
         linear = (X-avg).T@d*sem/scale
-        return np.r_[E@linear, (M.T@d)*(1-sem)], center - avg@linear, (F.T@d)*physical
+        return project(linear, (M.T@d)*(1-sem)), center - avg@linear, (F.T@d)*physical
     selected = gate_sets.get(gate, [gate])
     vectors = [detector_weights(m) for m in selected]
     W[:, negative], bias[negative], detail[:, negative] = (
@@ -334,6 +348,8 @@ def fit_captions(families, negatives, trajectories, definitions, flags, joint=Fa
                   vocabSize=len(vocab), grams=vec.get_feature_names_out().tolist(),
                   idf=pack(np.round(vec.idf_*4096).astype('<u2')),
                   scale=pack(peak.astype('<u2')), weights=pack(packed))
+    if use_order:
+        result['order'] = 2
     result['margin'] = margin
     # Keep the held-out class indices in the training output only, so
     # we can audit false positives separately from the runtime heuristics.
@@ -341,10 +357,11 @@ def fit_captions(families, negatives, trajectories, definitions, flags, joint=Fa
     return result, dict(development=decisions, head=head, gate=gate, selection=scores, perClass=per_class, joint=joint,
                         heads=heads, pool=pool, detectors=selected)
 
-def train(packet, joint=False, pool=False):
-    poses, errors = (None, {}) if packet.get('task') in {'endings', 'reactions', 'signals', 'mime', 'contact', 'character', 'jet', 'sky', 'cast', 'hero', 'waltz', 'music', 'balance', 'invert', 'court', 'strings', 'stride'} else fit_poses(packet['poses'])
+def train(packet, joint=False, pool=False, order=False):
+    poses, errors = (None, {}) if packet.get('task') in {'endings', 'reactions', 'signals', 'mime', 'contact', 'character', 'jet', 'sky', 'cast', 'hero', 'waltz', 'music', 'balance', 'invert', 'court', 'strings', 'stride', 'pulse', 'episode'} else fit_poses(packet['poses'])
     text, tuning = fit_captions(packet['families'], packet['negatives'], packet['trajectories'], packet['definitions'], packet['features'], joint,
-                                pool, blend_detectors=packet.get('task') in {'hero', 'waltz', 'music', 'balance', 'invert', 'court', 'strings', 'stride'})
+                                pool, blend_detectors=packet.get('task') in {'hero', 'waltz', 'music', 'balance', 'invert', 'court', 'strings', 'stride', 'pulse', 'episode'},
+                                use_order=order)
     data = dict(poses=poses, text=text, errors=errors, tuning=tuning)
     path = Path('air-export.json')
     path.write_text(json.dumps(data, separators=(',', ':'), ensure_ascii=False), encoding='utf8')
@@ -356,5 +373,6 @@ if __name__ == '__main__':
     cli.add_argument('source', type=Path, nargs='?', default=Path('artifacts/air/approved.json'))
     cli.add_argument('--joint', action='store_true')
     cli.add_argument('--pool', action='store_true')
+    cli.add_argument('--order', action='store_true', help='learn two additional position-weighted token projections')
     args = cli.parse_args()
-    train(json.loads(args.source.read_text(encoding='utf8')), joint=args.joint, pool=args.pool)
+    train(json.loads(args.source.read_text(encoding='utf8')), joint=args.joint, pool=args.pool, order=args.order)

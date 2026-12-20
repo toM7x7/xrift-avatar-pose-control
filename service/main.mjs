@@ -1,3 +1,5 @@
+import {pulseGuide} from './pulse-controls.mjs'
+import {pulseMoves} from '../src/authoring/pulse.mjs'
 import {strideMoves} from '../src/authoring/stride.mjs'
 import {strideGuide} from './stride-controls.mjs'
 import {stringMoves} from '../src/authoring/strings.mjs'
@@ -14,7 +16,7 @@ import {endingReply} from './air-story.mjs'
 import {reactionNames} from '../src/authoring/reactions.mjs'
 import {characterExamples} from './character-examples.mjs'
 import {mimeExamples} from './mime-examples.mjs'
-import {stageExamples,musicExamples,balanceExamples,invertExamples,courtExamples,stringExamples,strideExamples} from './stage-examples.mjs'
+import {stageExamples,musicExamples,balanceExamples,invertExamples,courtExamples,stringExamples,strideExamples,pulseExamples} from './stage-examples.mjs'
 import {airExamples,endingExamples} from './air-examples.mjs'
 import {aerialNames} from '../src/authoring/aerial.mjs'
 import {hasAerial} from './air-directives.mjs'
@@ -271,7 +273,7 @@ function adjust(){
  $('options').replaceChildren()
  $('review-tip').textContent=duet?
   '保存するのは1人分です。2人で踊るには、前進役と後退役で速さ・歩幅・回数を合わせ、向かい合って同時に再生してください。体型によって手が合う距離は変わります。':
-  intent?strideGuide(intent)??stringGuide(intent)??courtGuide(intent)??invertGuide(intent)??balanceGuide(intent)??musicGuide(intent)??tips[intent.motion]:''
+  intent?pulseGuide(intent)??strideGuide(intent)??stringGuide(intent)??courtGuide(intent)??invertGuide(intent)??balanceGuide(intent)??musicGuide(intent)??tips[intent.motion]:''
  if(!intent)return
  if(intent.motion==='wave'||intent.motion==='present'){
   const side=intent.side==='left'?'左':'右'
@@ -314,7 +316,9 @@ function adjust(){
   const line=document.createElement('div'),group=document.createElement('div')
   line.className='setting'+(mentioned?' mentioned':'')
   line.dataset.key=key
-  if(index&&[...courtMoves,...stringMoves,...strideMoves].includes(intent.plan.split('-')[index-1]))line.classList.add('ball-control')
+  const action=index&&intent.plan.split('-')[index-1],pulse=pulseMoves.includes(action)
+  if(pulse||index&&[...courtMoves,...stringMoves,...strideMoves].includes(action))line.classList.add('ball-control')
+  if(pulse)line.classList.add('pulse-control')
   line.textContent=label
   group.className='group';group.role='group';group.setAttribute('aria-label',label)
   const change=value=>{
@@ -347,7 +351,8 @@ function adjust(){
    const button=document.createElement('button')
    button.textContent=title
    button.setAttribute('aria-pressed',(intent[key]??defaultValue)===value)
-   button.onclick=()=>change(value)
+   // Return to the same draft link as the default generated take.
+   button.onclick=()=>change(pulse&&value===defaultValue?null:value)
    group.append(button)
   }
   line.append(group);$('options').append(line)
@@ -419,7 +424,7 @@ function renderConsult(){
  replies.replaceChildren()
  const intent=generated.intent
  const prompts=suggestions(intent)
- const recovery=intent.plan?.split('-').some(id=>strideMoves.includes(id)||stringMoves.includes(id)||courtMoves.includes(id)||id==='balance'||id==='invert'||id==='gravity')
+ const recovery=intent.plan?.split('-').some(id=>pulseMoves.includes(id)||strideMoves.includes(id)||stringMoves.includes(id)||courtMoves.includes(id)||id==='balance'||id==='invert'||id==='gravity')
  if(!recovery&&intent.plan?.includes('-')){
   const beats=intent.plan.split('-')
   const canAdd=beats.length<3||beats.length<6&&(hasAerial(intent.plan)||beats.some(r=>/jump|stomp|collapse|wild|dogeza|lie/.test(r)))
@@ -589,7 +594,7 @@ for(const [motion,name] of Object.entries({
  $('samples').append(b)
 }
 const examples=new Set()
-for(const [group,rows] of [['stage',stageExamples],['music',musicExamples],['balance',balanceExamples],['invert',invertExamples],['court',courtExamples],['stride',strideExamples],['strings',stringExamples],['air',airExamples],['mime',mimeExamples],['character',characterExamples],['ending',endingExamples]])for(const [label,text,pick] of rows){
+for(const [group,rows] of [['stage',stageExamples],['music',musicExamples],['balance',balanceExamples],['invert',invertExamples],['court',courtExamples],['pulse',pulseExamples],['stride',strideExamples],['strings',stringExamples],['air',airExamples],['mime',mimeExamples],['character',characterExamples],['ending',endingExamples]])for(const [label,text,pick] of rows){
  const b=document.createElement('button')
  b.type='button'
  if(pick)b.dataset.pick='1'

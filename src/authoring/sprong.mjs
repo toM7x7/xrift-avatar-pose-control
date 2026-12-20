@@ -1,3 +1,4 @@
+import {pulseMoves} from './pulse.mjs'
 import {strideMoves} from './stride.mjs'
 import {stringMoves} from './strings.mjs'
 import {courtMoves} from './court.mjs'
@@ -9,7 +10,7 @@ import {aerialMoves} from './aerial.mjs'
 import {reactionMoves} from './reactions.mjs'
 import {mimeMoves} from './mime.mjs'
 import {characterMoves} from './character-actions.mjs'
-const fixed=[...strideMoves,...stringMoves,...courtMoves,...characterMoves,...mimeMoves,...aerialMoves,...reactionMoves,'dogeza','lie','collapse','release','approach','bow','hero','kneel','violin','conduct','balance','invert','gravity']
+const fixed=[...pulseMoves,...strideMoves,...stringMoves,...courtMoves,...characterMoves,...mimeMoves,...aerialMoves,...reactionMoves,'dogeza','lie','collapse','release','approach','bow','hero','kneel','violin','conduct','balance','invert','gravity']
 export function canAnimate(intent){
  return intent?.motion==='routine'&&typeof intent.plan==='string'&&intent.plan.split('-').some((r,i)=>
   !fixed.includes(r)&&!(r==='dance'&&intent['role'+(i+1)])&&!intent['impact'+(i+1)]&&!(r==='shock'&&intent['impact'+i]==='linked'))

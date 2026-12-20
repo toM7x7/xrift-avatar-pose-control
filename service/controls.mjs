@@ -79,6 +79,18 @@ export function applyChanges(intent,changes){
    }
    return
   }
+  if(id==='pulse'){
+   const j=i+1
+   // Choosing a grounded or disheartened reaction also hides any
+   // airborne modifiers, even if both selectors were changed at once.
+   for(const key of ['role'+j,'signal'+j]){
+    if(!Object.hasOwn(changes,key)||changes[key]===(intent[key]??null))continue
+    switched.add(String(j))
+    if(changes[key]===null)delete next[key]
+    else next[key]=changes[key]
+   }
+   return
+  }
   if(id!=='invert')return
   const j=i+1,role='role'+j
   // A hover may carry its own leg shape. Set both selectors first,

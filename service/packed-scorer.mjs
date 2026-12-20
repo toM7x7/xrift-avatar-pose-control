@@ -26,6 +26,18 @@ export function packedScorer(model){
   const normalized=text.normalize('NFKC').trim().toLowerCase()
   const tokens=tokenize(normalized)
   for(const id of tokens)add(id,1/tokens.length)
+  // Two centred moments distinguish "win then lose" from "lose
+  // then win", and either from a reversal in the middle. No second
+  // tokenizer or embedding network on the client.
+  if(model.order===2&&tokens.length>1){
+   const n=tokens.length,offset=model.vocabSize+lookup.size
+   const meanSquare=(1-1/(n*n))/3
+   tokens.forEach((id,i)=>{
+    const t=(2*i+1)/n-1
+    add(offset+id,1.5*t/n)
+    add(offset+model.vocabSize+id,2*(t*t-meanSquare)/n)
+   })
+  }
   const chars=Array.from(normalized),grams=new Set()
   for(let i=0;i<chars.length;i++)for(let len=1;len<=3&&i+len<=chars.length;len++){
    const id=lookup.get(chars.slice(i,i+len).join(''))

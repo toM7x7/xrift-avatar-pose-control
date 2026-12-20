@@ -51,7 +51,11 @@ export function packLexicon(models){
   const ids=grams.map(g=>index.get(g))
   const deltas=ids.map((id,i)=>id-(ids[i-1]??0))
   const raw=Buffer.from(scale,'base64')
-  assert.equal(raw.length,2*((model.vocabSize??model.tokens.length)+grams.length),name)
+  assert.ok(model.order===undefined||model.order===2,name+' unknown token layout')
+  const vectors=(model.vocabSize??model.tokens.length)*(1+(model.order??0))
+  assert.equal(raw.length,2*(vectors+grams.length),name)
+  if(model.order===2)assert.equal(Buffer.from(model.weights,'base64').length,
+   (vectors+grams.length)*Math.ceil(model.bias.length/2),name+' ordered weights')
   // Adjacent magnitudes have many more equal high bytes than low bytes.
   const halves=Buffer.allocUnsafe(raw.length)
   for(let i=0;i<raw.length/2;i++){

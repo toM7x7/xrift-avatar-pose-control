@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {revise} from '../service/consultation.mjs'
 import {describe,encodeDraft,decodeDraft} from '../service/draft.mjs'
-import {actions,makeRoutine,routineFields} from '../src/authoring/routine.mjs'
+import {actions,makeRoutine,routineFields,validateRoutine} from '../src/authoring/routine.mjs'
 
 const current=Object.freeze({motion:'routine',plan:'approach-jump-release',
  hand1:'left',role1:'reply',beats2:'2',landing2:'softEnd',swing2:'left',
@@ -39,13 +39,19 @@ test('inserting, replacing and removing beats keeps unrelated edits attached to 
 
 test('inserting then removing a beat restores all control values at both extremes',()=>{
  const plans=[...Object.keys(actions),'wave.sad','open.dip','scratch.turn','sway.tilt.wave','cheer.jump','reach.nod.dance']
- for(const plan of plans)for(const idx of [null,0,-1]){
+ for(const plan of plans)for(const idx of [null,0,-1,...(plan==='pulse'?['air','ground']:[])]){
   const source={motion:'routine',plan}
-  if(idx!==null)for(const field of routineFields(source)){
-   // The UI unsets a field when the default option is selected.
-   const value=field.options.at(idx).value
-   if(value!==null)source[field.key]=value
+  // An earlier selection may hide later controls. Walk the same
+  // dependent menu as the editor. Cover both ends of air controls
+  // in addition to the last mood (no jump) and the grounded variant.
+  if(idx!==null)for(const {key} of routineFields(source)){
+   const field=routineFields(source).find(f=>f.key===key)
+   if(!field)continue
+   const first=idx==='air'&&/^(?:role|signal)/.test(key)||idx==='ground'&&key==='role1'
+   const value=field.options.at(first?0:idx==='air'||idx==='ground'?-1:idx).value
+   if(value!==null)source[key]=value
   }
+  validateRoutine(source)
   Object.freeze(source)
   for(const [insert,remove] of [
    ['最初に驚きを追加','最初を削除'],['最後に土下座を追加','最後を削除'],['最初の後に会釈を追加','2場面目を削除']

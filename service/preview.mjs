@@ -1,3 +1,4 @@
+import {pulseMoves} from '../src/authoring/pulse.mjs'
 import {strideMoves} from '../src/authoring/stride.mjs'
 import {stringMoves} from '../src/authoring/strings.mjs'
 import * as T from 'three'
@@ -129,6 +130,29 @@ export function preview($){
   $('seek').value=t;$('current').textContent=t.toFixed(2)
  }
  $('seek').oninput=()=>{atPeak=false;if(action)seek(Number($('seek').value))}
+ function preferSide(intent){
+  // A flight towards the camera hides both legs. Prefer the leading
+  // side until the viewer chooses a preset or moves the camera.
+  if(!chosenView){
+   const inversion=intent.plan?.split('-').findIndex(id=>id==='invert'||id==='gravity')??-1
+   const jumper=intent.plan?.split('-').findIndex(id=>pulseMoves.includes(id)||strideMoves.includes(id)||courtMoves.includes(id)||stringMoves.includes(id))??-1
+   const glide=intent.plan?.split('-').indexOf('glide')??-1
+   const support=intent.plan?.split('-').findIndex(id=>id==='hero'||id==='kneel')??-1
+   if(inversion>=0){
+    const role=intent['role'+(inversion+1)]
+    angle=intent.plan.split('-')[inversion]==='gravity'||role==='straddle'?0:role==='split'?90:intent['look'+(inversion+1)]==='left'?35:-35
+   }else if(jumper>=0){
+    // Look across the supporting palm. The shutter elbow near the
+    // observer would otherwise hide the face and the index finger.
+    const id=intent.plan.split('-')[jumper]
+    // The glove also crosses the eye line on a human during the
+    // small after-pose. Use the open side of the silhouette.
+    const across=id==='shutter'||pulseMoves.includes(id)
+    angle=(intent['hand'+(jumper+1)]==='left')!==across?35:-35
+   }
+   else angle=support>=0?(intent['hand'+(support+1)]==='left'?35:-35):glide>=0?(intent['hand'+(glide+1)]==='left'?35:-35):intent.plan?.split('-').includes('airswim')?35:0
+  }
+ }
  function bind(next,anim,input=source){
   const clip=createVRMAnimationClip(anim,next)
   if(!clip.tracks.length||!(clip.duration>0))throw Error('再生できる動きがありません')
@@ -153,6 +177,7 @@ export function preview($){
    largeHead=!robotLight&&!!head&&head.getWorldPosition(new T.Vector3()).y/height<.75
    profile=robotLight?undefined:flipProfile(actor,height)
    tail=robotLight?0:framingProfile(actor,height)
+   if(input?.intent)preferSide(input.intent)
    view(angle)
   }
   animation=anim
@@ -221,26 +246,9 @@ export function preview($){
   const compare=focus?!playing:!fresh&&atPeak&&motion===intent.motion
   // A deep bow in a longer standing performance can leave the frame
   // on a large-headed avatar. Include the whole retargeted trajectory.
-  aerial=intent.motion==='routine'&&intent.plan.split('-').some(id=>id==='hero'||id==='dogeza'||id==='invert'||id==='gravity'||id==='balance'||strideMoves.includes(id)||stringMoves.includes(id)||courtMoves.includes(id)||aerialMoves.includes(id))
+  aerial=intent.motion==='routine'&&intent.plan.split('-').some(id=>id==='hero'||id==='dogeza'||id==='invert'||id==='gravity'||id==='balance'||pulseMoves.includes(id)||strideMoves.includes(id)||stringMoves.includes(id)||courtMoves.includes(id)||aerialMoves.includes(id))
   spinning=aerial&&(/\b(?:flip|airspin)\b/.test(intent.plan)||Object.keys(intent).some(k=>/^spin[1-6]$/.test(k)))
-  // A flight towards the camera hides both legs. Prefer the leading
-  // side until the viewer chooses a preset or moves the camera.
-  if(!chosenView){
-   const inversion=intent.plan?.split('-').findIndex(id=>id==='invert'||id==='gravity')??-1
-   const jumper=intent.plan?.split('-').findIndex(id=>strideMoves.includes(id)||courtMoves.includes(id)||stringMoves.includes(id))??-1
-   const glide=intent.plan?.split('-').indexOf('glide')??-1
-   const support=intent.plan?.split('-').findIndex(id=>id==='hero'||id==='kneel')??-1
-   if(inversion>=0){
-    const role=intent['role'+(inversion+1)]
-    angle=intent.plan.split('-')[inversion]==='gravity'||role==='straddle'?0:role==='split'?90:intent['look'+(inversion+1)]==='left'?35:-35
-   }else if(jumper>=0){
-    // Look across the supporting palm. The shutter elbow near the
-    // observer would otherwise hide the face and the index finger.
-    const shutter=intent.plan.split('-')[jumper]==='shutter'
-    angle=(intent['hand'+(jumper+1)]==='left')!==shutter?35:-35
-   }
-   else angle=support>=0?(intent['hand'+(support+1)]==='left'?35:-35):glide>=0?(intent['hand'+(glide+1)]==='left'?35:-35):intent.plan?.split('-').includes('airswim')?35:0
-  }
+  preferSide(intent)
   bind(actor,anim,{bytes,intent})
   motion=intent.motion
   // While playing, include the approach. If stopped for comparison,
