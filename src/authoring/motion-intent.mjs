@@ -17,6 +17,7 @@ import {makeComposedPose} from './composed-pose.mjs'
 
 import {makeRoutine,validateRoutine} from './routine.mjs'
 const presets={standing,crouch,walk,bounce}
+const WALK_ARMS_OPEN=38
 const words=[
  ['motion','bounce',/煽り屈伸|煽りしゃがみ|しゃがみ連打|連続屈伸|屈伸(?:する|して)?|煽る|あおる|煽り|あおり|しゃがんで立つ/],
  ['motion','walk',/しゃがみ歩き|しゃがんで歩く|しゃがみながら歩く|忍び足/],
@@ -75,7 +76,7 @@ export function validateMotion(intent){
  if(breath!==undefined&&(!['subtle','full'].includes(breath)||!['standing','crouch'].includes(motion)))throw new Error('呼吸は立ち待機としゃがみ待機で指定できます')
  if(lift!==undefined&&(!['low','high'].includes(lift)||motion!=='walk'))throw new Error('足の高さはしゃがみ歩きで指定できます')
  if(rhythm!==undefined&&(!['even','accent'].includes(rhythm)||motion!=='bounce'||count===1))throw new Error('強弱は2回以上の屈伸で指定できます')
- if(arms&&!presets[motion].keys.base.hands?.left?.position)throw Error('この動作は腕の調整に未対応です')
+ if(arms&&!presets[motion].idle.engine&&!presets[motion].keys.base.hands?.left?.position)throw Error('この動作は腕の調整に未対応です')
 }
 
 export function makeMotion(intent){
@@ -100,11 +101,12 @@ export function makeMotion(intent){
   if(depth)keys.dip.pelvis.offset[1]=depth==='high'?-.24:-.38
  }
  if(breath)idle.breath.depths=idle.breath.depths.map(d=>d*(breath==='full'?1.5:.5))
- if(lift)idle.gait.lift=lift==='high'?.08:.045
+ // The walk is planned from the ground up: its controls are words the body engine knows, in degrees and leg lengths.
+ if(motion==='walk')Object.assign(idle.engine.set,lift&&{clear:lift==='high'?.05:.01},arms&&{armOut:WALK_ARMS_OPEN})
  if(motion==='crouch'&&depth){
   for(const k of Object.values(keys))k.pelvis.offset[1]+=depth==='high'?.065:-.035
  }
- if(arms){
+ if(arms&&motion!=='walk'){
   for(const [side,sign] of [['left',1],['right',-1]]){
    const hand=keys.base.hands?.[side]
    if(!hand?.position)throw new Error('この動作は腕の調整に未対応です')

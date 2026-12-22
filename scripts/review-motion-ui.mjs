@@ -1,4 +1,4 @@
-// Usage: node scripts/review-motion-ui.mjs [--url http://127.0.0.1:5231/service/] [--vrm path ...]
+// Usage: node scripts/review-motion-ui.mjs [--url http://127.0.0.1:5231/service/] [--only walk] [--vrm path ...]
 // Run against the local Motion Note editor. All screenshots and downloads stay git-ignored.
 import {chromium} from 'playwright'
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
@@ -9,6 +9,7 @@ import {parseArgs} from 'node:util'
 const {values}=parseArgs({options:{
  url:{type:'string',default:'http://127.0.0.1:5231/service/'},
  gesturesOnly:{type:'boolean',default:false},
+ only:{type:'string'},
  vrm:{type:'string',multiple:true,default:[]},
  sheetOnly:{type:'boolean',default:false},
  photosOnly:{type:'boolean',default:false}
@@ -72,6 +73,7 @@ async function save(button,path){
 async function select(id){
  const more=$('#more-samples:not([open]) > summary')
  if(await more.count())await more.click()
+ if(await $('#sample-filter').count())await $('#sample-filter').selectOption('base')
  await $('#samples [data-motion="'+id+'"]').click()
  await ready()
  assert.equal(state().get('motion'),id)
@@ -153,6 +155,7 @@ try{
    await page.setViewportSize(viewport)
    for(const [motion,prompt,fields,expected] of cases){
     if(values.gesturesOnly&&!['push','alternate','ride'].includes(motion))continue
+    if(values.only&&values.only!==motion)continue
     await select(motion)
     await verifyFields(fields)
     await $('#prompt').fill(prompt)
@@ -202,7 +205,7 @@ try{
     checks.push({motion,width:viewport.width,t})
     console.log('ok',motion,viewport.width,t)
    }
-   if(values.gesturesOnly)continue
+   if(values.gesturesOnly||values.only)continue
    await $('#options [data-key=count] button').first().click()
    await ready()
    assert.equal(await $('[data-key=rhythm]').count(),0)

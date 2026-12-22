@@ -12,16 +12,9 @@ import {inspectHumanoidRigs,prepareRig,captureBones,restoreBones} from '../vendo
 import {authoringRig} from './rig.mjs'
 import {applyAuthoredPose} from './solve.mjs'
 import {sampleIdle,idleLoopErrors} from './idle.mjs'
-
-// VRM 1.0 humanoid bone → fixture bone. The fixture's thumb has three segments named like VRM 0.x
-// (Proximal/Intermediate/Distal); VRM 1.0 calls them Metacarpal/Proximal/Distal.
-const CENTER=['hips','spine','chest','upperChest','neck','head']
-const LIMB=['Shoulder','UpperArm','LowerArm','Hand','UpperLeg','LowerLeg','Foot','Toes']
-const FINGER={Thumb:[['Metacarpal','Proximal'],['Proximal','Intermediate'],['Distal','Distal']]}
-for(const f of ['Index','Middle','Ring','Little'])FINGER[f]=[['Proximal','Proximal'],['Intermediate','Intermediate'],['Distal','Distal']]
-const MAP=[...CENTER.map(n=>[n,n])]
-for(const s of ['left','right']){for(const p of LIMB)MAP.push([s+p,s+p]);for(const [f,segs] of Object.entries(FINGER))for(const [vrm,fix] of segs)MAP.push([s+f+vrm,s+f+fix])}
-
+import {planEngineClip} from './engine-clip.mjs'
+import {sample} from '../body/gait.mjs'
+import {MAP} from './vrm-names.mjs'
 
 /** Bake a trusted lab spec in Node or a browser worker. No input avatar is required. */
 export function bakeVrma(clip,log=null){
@@ -49,9 +42,12 @@ export function bakeVrma(clip,log=null){
  const seq=clip.idle.routine
  const warm=seq?.some(changesSide)?{...clip,idle:{...clip.idle,
   routine:seq.map(s=>changesSide(s)?{...s,air:{...s.air,replySide:s.air.side}}:s)}}:clip
- for(let i=0;i<N;i++)solveAt(i/fps,warm)
  const samples=[]
- for(let i=0;i<=N;i++){
+ // A planned loop already is joint rotations on this body: nothing to solve, only to sample.
+ const plan=clip.idle.engine&&planEngineClip(clip)
+ if(plan)for(let i=0;i<=N;i++){const p=sample(plan,i===N?0:i/fps);samples.push({t:i===N?D:i/fps,q:bones.map(({vrm})=>(p.q[vrm]??new Quaternion()).clone()),hips:p.hips.clone()})}
+ else for(let i=0;i<N;i++)solveAt(i/fps,warm)
+ if(!plan)for(let i=0;i<=N;i++){
   if(i===N&&(clip.idle.gait||clip.idle.repeatFirstFrame)){
    // The solver can retain IK history. Close on the recorded pose, allowing
    // independent quaternion signs for the shortest path into the final key.
@@ -109,7 +105,8 @@ export function bakeVrma(clip,log=null){
  word(20+padded,byteLength);word(24+padded,0x004E4942)
  let cursor=28+padded
  for(const chunk of chunks){bytes.set(chunk,cursor);cursor+=chunk.byteLength}
- if(log){
+ if(log&&plan)log(`${total} bytes  ${samples.length} samples @${fps}fps  ${D}s  ${bones.length} bones, planned by the body engine (${clip.idle.engine.move})`)
+ else if(log){
   // ---- what went in --------------------------------------------------------------------
   const deg=r=>r*180/Math.PI
   const armAngles=s=>{const P=n=>byName.get(n).getWorldPosition(new Vector3());const sh=P(s+'UpperArm'),el=P(s+'LowerArm'),ha=P(s+'Hand'),out=s==='left'?1:-1,up=el.clone().sub(sh),fo=ha.clone().sub(el);return {abd:deg(Math.atan2(up.x*out,-up.y)),flex:deg(Math.atan2(up.z,-up.y)),elbow:deg(up.angleTo(fo))}}

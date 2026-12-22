@@ -66,7 +66,7 @@ Node 22以上。初回は `npm ci`。画面は `npm run dev`（通常5228、別�
 ### ループを直す
 
 1. `npm run -s pose -- crouch --json` で要約を取得。自作骨格の判定。失敗は終了値1、警告は0。詳細は該当する `review`（関節と時刻）か `detail`（読み戻しと体型差）だけを開く。
-2. 共通の姿勢は両方の `keys.base`、呼吸は待機の部分キー、歩幅と足運びは歩きの `idle.gait` を調整。再実行で `artifacts/` に出力。配布物は変更しない。
+2. 共通の姿勢は両方の `keys.base`、呼吸は待機の部分キー、歩きは `idle.engine`（`src/body` の計算）の `set` で調整し、姿勢のキーは持たない。再実行で `artifacts/` に出力。配布物は変更しない。
 3. 比較ページを再読み込み。左は待機、右は歩き。着地・足運びの4時点で止め、正面と横から指・袖・膝を見る。「止まる / 歩く」はラボ内の0.3秒補間。既定の立ち比較の左側は手元に公式ファイルが必要。
 4. [実験結果と残件](experiments/crouch-2026-12-12.md)を参照。品質を確かめる時は `npm run verify` と `npm run replay:n02`。履歴は [STATUS](STATUS.md)、引き継ぎは [NEXT_THREAD](NEXT_THREAD.md)、乗り姿勢の検証は [EXPERIMENTS](EXPERIMENTS.md)。
 

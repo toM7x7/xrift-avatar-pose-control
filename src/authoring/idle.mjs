@@ -6,6 +6,7 @@ import {Quaternion} from 'three'
 import {clamp,finite} from './math.mjs'
 import {lerpFrame,resolveKey} from './clip.mjs'
 import {sampleGait,gaitLoopErrors} from './gait.mjs'
+import {engineClipErrors} from './engine-clip.mjs'
 import {mergeKey} from './merge-key.mjs'
 import {dogezaWeight,sampleDogeza} from './dogeza.mjs'
 import {applyTrajectory,predictTrajectory} from './trajectory.mjs'
@@ -51,6 +52,7 @@ export function idleWeights(clip,t){
 /** Check that every layer closes on the loop (periods divide the duration, breath depths fit). */
 export function idleLoopErrors(clip){
  if(clip.idle?.dogeza&&(clip.idle.gait||clip.idle.sway||!clip.idle.breath?.key))return ['dogeza needs a bow key, without gait or sway']
+ if(clip.idle?.engine!==undefined)return engineClipErrors(clip)  // planned by the body engine, not from keys
  if(clip.idle?.gait!==undefined)return gaitLoopErrors(clip)  // a walk cycle (see gait.mjs)
  const I=clip.idle,D=finite(I?.duration,0),errors=[]
  if(!(D>0))errors.push('idle.duration must be > 0')
@@ -100,6 +102,7 @@ export function sampleIdle(clip,info,t){
   if(clip.idle.masterDance)return sampleDance(clip,info,t)
   if(clip.idle.masterFloor)return sampleFloor(clip,info,t)
  }
+ if(clip.idle.engine)throw new Error('an engine clip has no pose keys: use planEngineClip')
  if(clip.idle.gait)return sampleGait(clip,info,t)
  const k=idleKeys(clip,info),w=idleWeights(clip,t)
  if(clip.idle.routine)return sampleRoutine(clip.idle.routine,k.base,w,info)

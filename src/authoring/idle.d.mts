@@ -19,11 +19,14 @@ export interface IdleSpec{
  exercise?:{motion:'stretch'|'swing'|'sidebend'|'fold'|'hoist'|'push'|'alternate'|'ride';power:number;peak:number;side?:'left'|'right'}
  /** Learned shoulder-frame motion for a four-beat composition. */
  trajectory?:{style:'groove'|'wave'|'robot'|'circle';leftArm?:string;rightArm?:string;sway:number;dip:number;bpm:number}
- base:string
+ /** Key that carries the posture. Every loop has one except an engine loop. */
+ base?:string
  breath?:{key:string;period?:number;inhaleShare?:number;depths?:number[]}
  sway?:{from:string;to:string;period?:number;amount?:number;phase?:number}
  /** One full stride in place. Do not combine with breath or sway. */
  gait?:import('./gait.d.mts').GaitSpec
+ /** One stride planned by the body engine. Has no keys, and stands alone. */
+ engine?:{move:'walk'|'crouchRun'|'sneak';speed:number;duty?:number;set?:Record<string,number>}
 }
 export interface IdleClip{id:string;version:string;title?:string;keys:Record<string,PoseKey>;idle:IdleSpec}
 export interface IdleLayers{time:number;breath:number;sway:number}

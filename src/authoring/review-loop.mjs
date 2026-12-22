@@ -9,10 +9,12 @@ import {gaitParams} from './gait.mjs'
 import {sceneContact} from './scene-contact.mjs'
 import {floorMoves} from './body-scenes.mjs'
 import {dogezaContact} from './dogeza-contact.mjs'
+import {reviewEngineClip} from './engine-clip.mjs'
 
 export function reviewLoop(clip,log=null,observeStandard=null){
  const errors=idleLoopErrors(clip)
  if(errors.length)throw new Error(errors.join('\n'))
+ if(clip.idle.engine)return reviewEngineClip(clip,log)
  const out={clip:{id:clip.id,version:clip.version},bodies:{}}
  let failed=false
  for(const [label,scale] of [['small-0.75',.75],['standard',1],['tall-1.3',1.3]]){

@@ -188,7 +188,7 @@ function seek(t){
  $('t').value=String(t);$('tv').textContent=t.toFixed(2)
  apply();renderer.render(scene,camera);drawLabels()
 }
-if(crouch)for(const [name,t] of [['左足着地',0],['右足を運ぶ',.175],['右足着地',.35],['左足を運ぶ',.525]]){
+if(crouch)for(const [name,t] of [['左足着地',0],['右足を運ぶ',.163],['右足着地',.325],['左足を運ぶ',.488]]){
  const button=document.createElement('button')
  button.textContent=name;button.onclick=()=>{if($('mix'))blend(0);seek(t)};$('steps').append(button)
 }

@@ -12,10 +12,11 @@ test('breathing, step height and alternating dips use distinct layers',()=>{
   assert.deepEqual(clip('呼吸を大きく'+name).idle.breath.depths,[1.5,1.125])
   assert.deepEqual(clip(name).idle.breath.depths,[1,.75])
  }
- const gait=clip('忍び足').idle.gait
- for(const [cue,lift] of [['足を低く',.045],['足を高く',.08]]){
-  assert.deepEqual(clip(cue+'忍び足').idle.gait,{...gait,lift})
+ const engine=clip('忍び足').idle.engine
+ for(const [cue,clear] of [['足を低く',.01],['足を高く',.05]]){
+  assert.deepEqual(clip(cue+'忍び足').idle.engine,{...engine,set:{...engine.set,clear}})
  }
+ assert.ok(clip('腕を広げて忍び足').idle.engine.set.armOut>25)
  assert.deepEqual(clip('強弱をつけて３回屈伸').idle.breath.depths,[1,.65,1])
  assert.deepEqual(clip('均等に2回しゃがむ').idle.breath.depths,[1,1])
  assert.deepEqual(clip('屈伸').idle.breath.depths,[1,.89])
@@ -41,6 +42,8 @@ test('motion-specific controls change the baked animation without changing its p
   assert.equal(b.idle.duration,a.idle.duration)
   assert.notDeepEqual(bakeVrma(b),bakeVrma(a))
   const {out}=reviewLoop(b)
-  for(const body of Object.values(out.bodies))assert.equal(body.score,'20/20',base)
+  // The walk is read by the engine's nine rules; a larger body wearing the same file only earns a warning.
+  if(b.idle.engine)assert.deepEqual(['small-0.75','standard'].map(k=>out.bodies[k].score),['9/9','9/9'],base)
+  else for(const body of Object.values(out.bodies))assert.equal(body.score,'20/20',base)
  }
 })

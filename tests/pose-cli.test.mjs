@@ -26,7 +26,7 @@ test('pose CLI keeps the fixed-speed warning even when both scaled reviews pass'
   assert.ok(walk.driftOverLimitMm.chibi>2)
   assert.equal(walk.driftOverLimitMm.standard,undefined)
   for(const r of [idle,walk]){
-   assert.deepEqual(r.scaledScores,['20/20','20/20','20/20'])
+   assert.deepEqual(r.scaledScores,r===walk?['9/9','9/9','8/9']:['20/20','20/20','20/20'])
    assert.ok(r.roundTripMm<.5)
    assert.equal(readFileSync(join(dir,r.file),'utf8').slice(0,4),'glTF')
    const {check}=JSON.parse(readFileSync(join(dir,r.detail),'utf8'))

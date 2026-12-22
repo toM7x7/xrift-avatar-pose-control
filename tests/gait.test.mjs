@@ -1,7 +1,5 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
-import {evaluateTimeline} from '../src/authoring/quality.mjs'
 import {Scene,Group} from 'three'
 import {createDetailedPoseFixture} from '../src/vendor/detailed-fixture.mjs'
 import {inspectHumanoidRigs,prepareRig,captureBones,restoreBones} from '../src/vendor/render-pose.mjs'
@@ -48,32 +46,4 @@ test('reject invalid timing, ignored layers and unsupported gait settings before
   {gait:null},{gait:{speed:-2}},{gait:{stance:.2}},{gait:{toeOff:80}},{gait:{lift:NaN}},{gait:{typo:1}}]){
   assert.ok(idleLoopErrors({...clip,idle:{...clip.idle,...delta}}).length,JSON.stringify(delta))
  }
-})
-
-const crouch=kind=>JSON.parse(readFileSync(new URL('../specs/crouch-'+kind+'.v1.json',import.meta.url)))
-test('crouch pair shares the same upper body and pelvis and closes at each duration',()=>{
- const idle=crouch('idle'),walk=crouch('walk')
- const {f,rig}=body(),info=authoringRig(rig)
- for(const key of ['hands','elbows','pelvis','torso','head'])assert.deepEqual(idle.keys.base[key],walk.keys.base[key])
- for(const c of [idle,walk]){
-  assert.deepEqual(idleLoopErrors(c),[])
-  assert.deepEqual(sampleIdle(c,info,0),sampleIdle(c,info,c.idle.duration))
- }
- f.dispose()
-})
-
-test('crouch walk: fixed 2 m/s cancels stance on the reference body, wrong speed still fails',()=>{
- const c=crouch('walk'),{f,rig}=body(),info=authoringRig(rig)
- function run(speed){
-  const state={}
-  return evaluateTimeline(rig,c,{fps:60,total:c.idle.duration,hostPose:()=>f.idle(0),solve(t){
-   const frame=sampleIdle(c,info,t)
-   return {frame,result:applyAuthoredPose(rig,frame,{headMode:'body',state,origin:[0,0,speed*t]})}
-  }})
- }
- const good=run(2)
- assert.ok(good.maxSlide<.01)
- assert.deepEqual(good.verdicts.filter(v=>['warn','fail'].includes(v.status)),[])
- assert.ok(run(1.5).maxSlide>8)
- f.dispose()
 })

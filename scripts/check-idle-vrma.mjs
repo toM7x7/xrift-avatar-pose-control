@@ -14,6 +14,9 @@ import {authoringRig} from '../src/authoring/rig.mjs'
 import {applyAuthoredPose} from '../src/authoring/solve.mjs'
 import {sampleIdle} from '../src/authoring/idle.mjs'
 import {footAt,gaitParams} from '../src/authoring/gait.mjs'
+import {planEngineClip} from '../src/authoring/engine-clip.mjs'
+import {sample} from '../src/body/gait.mjs'
+import {forward} from '../src/body/body.mjs'
 import {danceStep} from '../src/authoring/master-dance.mjs'
 
 const args=process.argv.slice(2)
@@ -50,7 +53,13 @@ const A=body(1)
 const rig=prepareRig(inspectHumanoidRigs(A.scene)[0]),info=authoringRig(rig)
 const POINTS=['leftHand','rightHand','leftFoot','rightFoot','head','leftLowerArm','rightLowerArm','leftIndexDistal','rightLittleDistal','hips']
 const D=clipSpec.idle.duration,fps=clipSpec.idle.fps??30,N=Math.round(D*fps)
-const gait=clipSpec.idle.gait?gaitParams(clipSpec):null
+const plan=clipSpec.idle.engine?planEngineClip(clipSpec):null
+const gait=clipSpec.idle.gait?gaitParams(clipSpec):plan?{speed:clipSpec.idle.engine.speed}:null
+// The whole time the plan keeps this foot down, landing and push-off included.
+const stands=(u,j)=>{
+ if(!plan)return footAt(u+j*.5,gait,D).phase==='stance'
+ return sample(plan,u*D).tag[['left','right'][j]].on
+}
 const balance=clipSpec.idle.masterBalance??clipSpec.idle.learned
 const oneLeg=['R62','R64','R67','R70','R75','R78'].includes(balance)
 const stepTouch=clipSpec.idle.masterDance==='A71'
@@ -59,11 +68,12 @@ const json=args.includes('--json')
 const log=(...args)=>{if(!json)console.log(...args)}
 let worst=0,worstAt=null
 const rest=captureBones(rig.skeleton),state={}
-for(let i=0;i<N;i++){restoreBones(rest);applyAuthoredPose(rig,sampleIdle(clipSpec,info,i/fps),{origin:[0,0,0],headMode:'body',state})} // warm continuity like the bake
+if(!plan)for(let i=0;i<N;i++){restoreBones(rest);applyAuthoredPose(rig,sampleIdle(clipSpec,info,i/fps),{origin:[0,0,0],headMode:'body',state})} // warm continuity like the bake
 for(let i=0;i<=N;i++){
  const t=i===N?D:i/fps
- restoreBones(rest);applyAuthoredPose(rig,sampleIdle(clipSpec,info,t%D),{origin:[0,0,0],headMode:'body',state});A.scene.updateMatrixWorld(true)
- const solved=Object.fromEntries(POINTS.map(n=>[n,A.P(n)]))
+ let solved
+ if(plan){const {p}=forward(plan.body,sample(plan,t%D));solved=Object.fromEntries(POINTS.map(n=>[n,p[n]]))}
+ else{restoreBones(rest);applyAuthoredPose(rig,sampleIdle(clipSpec,info,t%D),{origin:[0,0,0],headMode:'body',state});A.scene.updateMatrixWorld(true);solved=Object.fromEntries(POINTS.map(n=>[n,A.P(n)]))}
  restoreBones(rest);A.at(i===N?A.clip.duration:t)
  for(const n of POINTS){const d=solved[n].distanceTo(A.P(n))*1000;if(!Number.isFinite(d))throw new Error('non-finite joint position');if(d>worst){worst=d;worstAt=`${n} t=${t.toFixed(2)}`}}
 }
@@ -133,8 +143,9 @@ for(const [label,shape] of Object.entries(SHAPES)){
    }
   }else if(!gait)slide.push(Math.max(...fp.map((p,j)=>Math.hypot(p.x-feet0[j].x,p.z-feet0[j].z)*1000)))
   else for(const [j,name] of ['leftToes','rightToes'].entries()){
-   if(footAt(i/steps+j*.5,gait,D).phase!=='stance'){planted[j]=null;continue}
-   const toe=B.P(name)
+   if(!stands(i/steps%1,j)){planted[j]=null;continue}
+   // Planned feet roll on the sole, so follow the point of the sole under the ball; authored ones turn about the toe joint.
+   const side=['left','right'][j],toe=plan?B.byName.get(side+'Foot').localToWorld(plan.body.legs[side].ball.clone().multiplyScalar(typeof shape==='number'?shape:shape.legs)):B.P(name)
    toe.z+=gait.speed*t
    planted[j]??=toe
    slide.push(Math.hypot(toe.x-planted[j].x,toe.z-planted[j].z)*1000)
