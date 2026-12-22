@@ -102,8 +102,9 @@ export function keepWritten(said,result,current){
  const part=intent&&steps.length>1&&!list.some((m,i)=>i&&m.row!==list[0].row)&&!result.takes?.some(t=>follow(steps,moments(t.intent)))&&covered(steps,left)
  const theirs=others.length&&list.some(m=>others.some(t=>says(m,t)))
  // A line that is nothing but the movement's name is no figure of speech.
- // While a performance is being edited, it may be an adjustment of that instead.
- const bare=!current&&steps.length===1&&left.replace(/[／、。!?\s]|(?:し|やっ)て|する|して|ください|下さい|お願い|おねがい/g,'').length<3
+ // The page always knows the movement before this one, so only an actual adjustment of that takes precedence.
+ const adjusts=current&&intent&&intent.motion===current.motion&&intent.plan===current.plan
+ const bare=!adjusts&&steps.length===1&&left.replace(/[／、。!?\s]|(?:し|やっ)て|する|して|ください|下さい|お願い|おねがい/g,'').length<3
  if(intent&&steps.length===1&&!theirs&&!weak&&!bare)return result
  // A longer performance already contains more than the words do.
  if(intent&&!theirs&&!weak&&!part&&new Set(list.map(m=>m.row)).size>steps.length)return result

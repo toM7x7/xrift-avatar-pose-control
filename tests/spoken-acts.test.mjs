@@ -86,6 +86,11 @@ test('grammar tells who gained and who suffered',()=>{
   ['新聞ならもう取ってますので、けっこうです','refuse'],['誰も遊んでくれない','sad'],['出番まであと3分、手のふるえ止まらん','worry']])assert.equal(plan(text),want,text)
  assert.equal(readRequest('手を振ってくれませんか').intent.motion,'wave')
 })
+test('the movement made just before does not change how a new line is read',()=>{
+ for(const current of [undefined,{motion:'cheer'},{motion:'routine',plan:'dance'},{motion:'routine',plan:'bow-wave'}])
+  assert.deepEqual(readRequest('時間を巻き戻す',current).intent,{motion:'routine',plan:'lag',role1:'retry'})
+ assert.deepEqual(readRequest('腕を広げて',{motion:'cheer'}).intent,{motion:'cheer',width:'wide'})
+})
 test('feet on the ground is a condition, not a movement to leave out',()=>{
  for(const text of ['足を床から離さないで、おどってほしい','とばなくていいから地面に足つけてダンスして'])assert.equal(plan(text),'dance',text)
 })
