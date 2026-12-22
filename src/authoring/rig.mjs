@@ -3,7 +3,7 @@
 // rest frames for limbs/hands, palm geometry and skin cross-section radii.
 // Everything is measured once from inverse bind matrices (never from the
 // host's current animation) and cached per rig.
-import {Quaternion,Vector3} from 'three'
+import {Matrix4,Quaternion,Vector3} from 'three'
 import {frameYZ,restPoint} from './math.mjs'
 
 const cache=new WeakMap()
@@ -40,7 +40,10 @@ function measure(rig){
  // Sole height in bind space. VRM exports stand on y=0; otherwise estimate from the ankle.
  const legLength=rp(b.leftUpperLeg).distanceTo(rp(b.leftLowerLeg))+rp(b.leftLowerLeg).distanceTo(rp(b.leftFoot))
  const lowest=Math.min(...SIDES.flatMap(([s])=>[rp(b[s+'Foot']).y,toes[s]?rp(toes[s]).y:Infinity]))
- const soleY=lowest>=-1e-4&&lowest<legLength*.25?0:rp(b.leftFoot).y-legLength*.09
+ const guess=lowest>=-1e-4&&lowest<legLength*.25?0:rp(b.leftFoot).y-legLength*.09
+ // Thick feet, or an avatar not bound standing on y=0: where the feet's own skin ends clearly elsewhere, believe it.
+ const skinSole=measureSole(rig,SIDES.flatMap(([s])=>[b[s+'Foot'],toes[s]]).filter(Boolean))
+ const soleY=skinSole!=null&&skinSole<=lowest&&lowest-skinSole<legLength&&(skinSole<guess||guess!==0)&&Math.abs(skinSole-guess)>legLength*.06?skinSole:guess
  const ankleHeight=Math.max(.01*legLength,Math.min(rp(b.leftFoot).y,rp(b.rightFoot).y)-soleY)
  const hipHeight=hipsRest.y-soleY
 
@@ -94,12 +97,25 @@ function measure(rig){
   })
   // Points on the hand in the hand's rest frame coordinates (x = y×z, y = fingers, z = palm normal).
   const toHand=v=>v.clone().applyQuaternion(handRest.clone().invert())
-  const thickness=palmLength*.30
-  const palmCenter=toHand(fingerDir.clone().multiplyScalar(palmLength*.55).addScaledVector(palm,thickness*.5))
-  const heel=toHand(fingerDir.clone().multiplyScalar(palmLength*.14).addScaledVector(palm,thickness*.55))
-  const pinkyHeel=toHand(fingerDir.clone().multiplyScalar(palmLength*.16).addScaledVector(palm,thickness*.45).addScaledVector(thumbSide,-palmWidth*.40))
-  const thumbHeel=toHand(fingerDir.clone().multiplyScalar(palmLength*.18).addScaledVector(palm,thickness*.45).addScaledVector(thumbSide,palmWidth*.38))
-  hands[side]={fingers:fingerInfo,rest:handRest,fingerDir,palm,thumbSide,palmLength,palmWidth,thickness,points:{palmCenter,heel,pinkyHeel,thumbHeel},toForearm:foreRest.clone().invert().multiply(handRest)}
+  let thickness=palmLength*.30,palmL=palmLength,palmW=palmWidth,shape='proportion'
+  let palmCenter=toHand(fingerDir.clone().multiplyScalar(palmLength*.55).addScaledVector(palm,thickness*.5))
+  let heel=toHand(fingerDir.clone().multiplyScalar(palmLength*.14).addScaledVector(palm,thickness*.55))
+  let pinkyHeel=toHand(fingerDir.clone().multiplyScalar(palmLength*.16).addScaledVector(palm,thickness*.45).addScaledVector(thumbSide,-palmWidth*.40))
+  let thumbHeel=toHand(fingerDir.clone().multiplyScalar(palmLength*.18).addScaledVector(palm,thickness*.45).addScaledVector(thumbSide,palmWidth*.38))
+  // A block / mitten hand (no finger bones, or finger bones that move almost no skin) is sized from its skin: the
+  // proportions above assume a human palm and can be far smaller than the mesh, and two such hands then sink into
+  // each other. Hands whose fingers carry their own skin keep the proportions.
+  const skin=measureHandSkin(rig,b[side+'Hand'],wr,{anat,fingerDir,palm,thumbSide})
+  if(skin&&(roots.length<2||skin.fingerShare<.15)){
+   const span=skin.alongMax-skin.alongMin,at=(along,lateral,depth)=>toHand(fingerDir.clone().multiplyScalar(along).addScaledVector(palm,depth).addScaledVector(thumbSide,lateral))
+   palmL=Math.max(palmLength,skin.alongMax);thickness=Math.max(thickness,skin.front-skin.back);palmW=Math.max(palmWidth,skin.half*2);shape='skin'
+   const heelAt=skin.alongMin+span*.08
+   palmCenter=at(Math.max(heelAt,0)+(skin.alongMax-Math.max(heelAt,0))*.5,0,skin.front)
+   heel=at(heelAt,0,skin.front)
+   pinkyHeel=at(heelAt+span*.04,-skin.half*.85,skin.front*.95)
+   thumbHeel=at(heelAt+span*.04,skin.half*.85,skin.front*.95)
+  }
+  hands[side]={skin,fingers:fingerInfo,rest:handRest,fingerDir,palm,thumbSide,palmLength:palmL,palmWidth:palmW,thickness,shape,points:{palmCenter,heel,pinkyHeel,thumbHeel},toForearm:foreRest.clone().invert().multiply(handRest)}
   limbs[side]={upperRest,foreRest,hinge,upperLength:sh.distanceTo(el),foreLength:el.distanceTo(wr),shoulderLocal:local(b[side+'UpperArm']),clavicleRest:shoulders[side]?{local:local(shoulders[side])}:null}
   // Legs: knee flexes the shank backward; the thigh's anterior (z) is the anatomical front.
   const hp=rp(b[side+'UpperLeg']),kn=rp(b[side+'LowerLeg']),an=rp(b[side+'Foot'])
@@ -111,11 +127,115 @@ function measure(rig){
  }
  const shoulderWidth=rp(b.leftUpperArm).distanceTo(rp(b.rightUpperArm)),hipWidth=rp(b.leftUpperLeg).distanceTo(rp(b.rightUpperLeg))
  const radii=measureRadii(rig,{torso,shoulderWidth,hipWidth,legLength,anat,rp})
- return {torso,shoulders,toes,limbs,hands,legs,radii,soleY,ankleHeight,hipHeight,legLength,shoulderWidth,hipWidth,
+ const torsoLength=rp(top).distanceTo(hipsRest)
+ return {torso,shoulders,toes,limbs,hands,legs,radii,trunk:measureTrunk(rig,{torso,hipsRest,soleY,hipHeight,torsoLength}),soleY,ankleHeight,hipHeight,legLength,shoulderWidth,hipWidth,
   armLength:limbs.left.upperLength+limbs.left.foreLength,
-  torsoLength:rp(top).distanceTo(hipsRest),
+  torsoLength,
   restHeadLocal:local(b.head),
   basisInv,rig}
+}
+
+/**
+ * Extent of the skin that follows a hand bone (bind units, in the hand's directions from the wrist): along the
+ * fingers (alongMin..alongMax), the palm side (front, positive) and the back (back, negative), and half the width.
+ * Percentiles keep a stray vertex from deciding; a sleeve end behind the wrist is left out. fingerShare: the part of the hand's skin that
+ * follows finger bones. null with too few vertices.
+ */
+function measureHandSkin(rig,hand,wrist,{anat,fingerDir,palm,thumbSide}){
+ const meshes=skinnedMeshes(rig),along=[],depth=[],side=[],v=new Vector3(),d=new Vector3(),seen=new Set()
+ let fingerVertices=0
+ for(const mesh of meshes){
+  const g=mesh.geometry,pos=g.getAttribute('position'),idx=g.getAttribute('skinIndex'),wt=g.getAttribute('skinWeight')
+  if(!pos||!idx||!wt||seen.has(g.uuid))continue
+  seen.add(g.uuid)
+  const skin=bindSpace(rig,mesh)
+  const bones=mesh.skeleton.bones,target=bones.indexOf(hand);if(target<0)continue
+  const finger=new Set();bones.forEach((bone,i)=>{if(i!==target&&isAncestor(hand,bone))finger.add(i)})
+  for(let i=0;i<pos.count;i++){
+   let best=-1,bw=0
+   for(let j=0;j<4;j++){const w=wt.getComponent(i,j);if(w>bw){bw=w;best=idx.getComponent(i,j)}}
+   if(finger.has(best)){fingerVertices++;continue}
+   if(best!==target||bw<.6)continue
+   v.fromBufferAttribute(pos,i).applyMatrix4(skin(best))
+   d.copy(anat(v.sub(wrist)))
+   along.push(d.dot(fingerDir));depth.push(d.dot(palm));side.push(Math.abs(d.dot(thumbSide)))
+  }
+ }
+ if(along.length<16)return null
+ const pct=(list,q)=>{const s=[...list].sort((a,b)=>a-b);return s[Math.min(s.length-1,Math.floor(q*s.length))]}
+ // A sleeve end can follow the hand bone too; it lies behind the wrist. Only skin from a little behind the wrist
+ // forward counts.
+ const alongMax=pct(along,.96),keep=along.map((a,i)=>a>=-alongMax*.2?i:-1).filter(i=>i>=0)
+ if(keep.length<8)return null
+ const at=list=>keep.map(i=>list[i])
+ const out={alongMin:pct(at(along),.04),alongMax,front:pct(at(depth),.96),back:pct(at(depth),.04),half:pct(at(side),.92),vertices:keep.length,fingerShare:fingerVertices/(fingerVertices+along.length)}
+ return out.alongMax>out.alongMin&&out.front>0?out:null
+}
+
+/** Height (rest space) where the skin of the feet ends, or null when the feet carry next to no skin of their own. */
+function measureSole(rig,feet){
+ const own=new Set(feet),low=[],v=new Vector3(),seen=new Set()
+ for(const mesh of skinnedMeshes(rig)){
+  const g=mesh.geometry,pos=g.getAttribute('position'),idx=g.getAttribute('skinIndex'),wt=g.getAttribute('skinWeight')
+  if(!pos||!idx||!wt||seen.has(g.uuid))continue
+  seen.add(g.uuid)
+  const skin=bindSpace(rig,mesh)
+  for(let i=0;i<pos.count;i++){
+   let best=-1,bw=0
+   for(let j=0;j<4;j++){const w=wt.getComponent(i,j);if(w>bw){bw=w;best=idx.getComponent(i,j)}}
+   if(bw>=.6&&own.has(mesh.skeleton.bones[best]))low.push(v.fromBufferAttribute(pos,i).applyMatrix4(skin(best)).y)
+  }
+ }
+ if(low.length<24)return null
+ low.sort((p,q)=>p-q)
+ return low[Math.floor(low.length*.01)]
+}
+
+/**
+ * Mesh vertex -> the rig's rest space, per bone index. Meshes of one avatar can carry different inverse bind
+ * matrices for the same bone (each part bound in its own space): going through the bone puts them all in one space.
+ */
+function bindSpace(rig,mesh){
+ const {bones,boneInverses}=mesh.skeleton,cache=[]
+ return i=>cache[i]??=rig.restWorld.has(bones[i])?new Matrix4().multiplyMatrices(rig.restWorld.get(bones[i]),boneInverses[i]).multiply(mesh.bindMatrix):mesh.bindMatrix
+}
+
+/** The skinned meshes that share the rig's skeleton (the body and its clothes). */
+function skinnedMeshes(rig){
+ const b=rig.bones
+ let scope=rig.mesh
+ while(scope.parent&&!isAncestor(scope,b.hips)&&scope!==b.hips.parent)scope=scope.parent
+ const meshes=[];scope.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton.bones.includes(b.hips))meshes.push(o)})
+ return meshes
+}
+
+/**
+ * How far the trunk's skin (shorts on the thigh bones included) hangs below the hip joint, for bodies whose legs are shorter than their torso (mascots,
+ * slimes): {depth, radius, clearance} in bind units, where clearance is the room left under it in the rest pose.
+ * null on ordinary proportions, so a long skirt or coat never makes an ordinary avatar stand up straighter.
+ */
+const SHORT_LEGS=1.2 // hip height over torso length
+function measureTrunk(rig,{torso,hipsRest,soleY,hipHeight,torsoLength}){
+ if(!(hipHeight<torsoLength*SHORT_LEGS))return null
+ const own=new Set([rig.bones.hips,...torso,rig.bones.leftUpperLeg,rig.bones.rightUpperLeg]),low=[],wide=[],v=new Vector3(),seen=new Set()
+ for(const mesh of skinnedMeshes(rig)){
+  const g=mesh.geometry,pos=g.getAttribute('position'),idx=g.getAttribute('skinIndex'),wt=g.getAttribute('skinWeight')
+  if(!pos||!idx||!wt||seen.has(g.uuid))continue
+  seen.add(g.uuid)
+  const skin=bindSpace(rig,mesh)
+  const step=Math.max(1,Math.floor(pos.count/12000))
+  for(let i=0;i<pos.count;i+=step){
+   let best=-1,bw=0
+   for(let j=0;j<4;j++){const w=wt.getComponent(i,j);if(w>bw){bw=w;best=idx.getComponent(i,j)}}
+   if(!own.has(mesh.skeleton.bones[best]))continue
+   v.fromBufferAttribute(pos,i).applyMatrix4(skin(best)).sub(hipsRest)
+   if(v.y<0){low.push(-v.y);wide.push(Math.hypot(v.x,v.z))}
+  }
+ }
+ if(low.length<16)return null
+ const pct=(list,q)=>{const s=[...list].sort((a,b)=>a-b);return s[Math.min(s.length-1,Math.floor(q*s.length))]}
+ const depth=pct(low,.98)
+ return {depth,radius:pct(wide,.9),clearance:Math.max(0,hipsRest.y-depth-soleY)}
 }
 
 /** Elliptic cross-section of torso/thigh skin around each segment axis (bind units). */
@@ -134,6 +254,7 @@ function measureRadii(rig,{torso,shoulderWidth,hipWidth,legLength,anat,rp}){
   const g=mesh.geometry,pos=g.getAttribute('position'),idx=g.getAttribute('skinIndex'),wt=g.getAttribute('skinWeight')
   if(!pos||!idx||!wt||seen.has(g.uuid))continue
   seen.add(g.uuid)
+  const skin=bindSpace(rig,mesh)
   const step=Math.max(1,Math.floor(pos.count/12000)),v=new Vector3()
   for(let i=0;i<pos.count;i+=step){
    let best=-1,bw=0
@@ -141,7 +262,7 @@ function measureRadii(rig,{torso,shoulderWidth,hipWidth,legLength,anat,rp}){
    if(bw<.6)continue
    const key=byBone.get(mesh.skeleton.bones[best]);if(!key)continue
    const seg=segments[key],a=rp(seg.bone),z=rp(seg.end)
-   v.fromBufferAttribute(pos,i).applyMatrix4(mesh.bindMatrix)
+   v.fromBufferAttribute(pos,i).applyMatrix4(skin(best))
    const axis=z.clone().sub(a),len=axis.length();if(len<1e-6)continue;axis.divideScalar(len)
    const t=v.clone().sub(a).dot(axis),below=key==='pelvis'?1.6:.25;if(t<-len*below||t>len*1.25)continue
    const radial=anat(v.clone().sub(a).addScaledVector(axis,-t))

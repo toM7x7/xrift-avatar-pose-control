@@ -22,6 +22,9 @@ export const COMPAT_VARIANTS=[
  ['twist-chain',{twist:'chain'},true],['twist-side',{twist:'side'},true],['rigify-twist',{naming:'rigify',twist:'chain'},true],
  ['facing-z',{facing:-1},true],['rolled-axes',{roll:2.5},true],['mmd-rolled-facing-z',{naming:'mmd',roll:2.5,facing:-1},true],
  ['no-fingers',{fingers:false},false],['no-neck',{neck:false},false],['no-upper-chest',{upperChest:false},false],['no-clavicles',{clavicles:false},false],['no-toes',{toes:false},false],
+ ['a-pose',{armBind:40},true],['mmd-a-pose',{naming:'mmd',armBind:35,roll:1.2},true],['parts-own-bind',{ownBind:[.05,-.4,.1]},true],
+ ...['long-arms','short-arms','long-legs','short-legs','chibi','broad','slender'].map(shape=>[shape,{shape},false]),
+ ['mascot',{shape:'mascot'},false],['mascot-mixamo',{shape:'mascot',naming:'mixamo'},false],
  ['bare-nameless-rolled',{naming:'nameless',fingers:false,neck:false,upperChest:false,clavicles:false,toes:false,roll:2},false],
 ]
 const ROLES=['hips','head','leftUpperArm','leftLowerArm','leftHand','rightUpperArm','rightLowerArm','rightHand','leftUpperLeg','leftLowerLeg','leftFoot','rightUpperLeg','rightLowerLeg','rightFoot']

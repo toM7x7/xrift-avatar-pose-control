@@ -27,13 +27,25 @@ function anchorFrame(key,anchor,info){
  return {position:new Vector3(),quaternion:new Quaternion()}
 }
 
+/**
+ * key.compact: {pelvis:{offset,rot}, torso:{rot}} — amounts added only on bodies whose torso is longer than their legs
+ * (info.trunk). Short arms cannot carry a gesture there, so the whole trunk does. The hands keep their aim: the added
+ * torso pitch is taken back out of the hand pair's own axes.
+ */
+function forBody(key,info){
+ const c=key.compact;if(!c||!info.trunk)return key
+ const add=(a,b)=>arr(a).map((v,i)=>v+arr(b)[i]),lean=arr(c.torso?.rot),pair=key.hands?.pair
+ return {...key,pelvis:{...key.pelvis,offset:add(key.pelvis?.offset,c.pelvis?.offset),rot:add(key.pelvis?.rot,c.pelvis?.rot)},torso:{...key.torso,rot:add(key.torso?.rot,lean)},
+  ...(pair&&pair.anchor!=='pelvis'&&pair.anchor!=='body'?{hands:{...key.hands,pair:{...pair,axes:add(pair.axes,[0,-lean[1],0])}}}:{})}
+}
 /** Resolve one authored key into a solver frame (hand targets in body metres). */
-export function resolveKey(key,info){
+export function resolveKey(authored,info){
+ const key=forBody(authored,info)
  const out={pelvis:{offset:arr(key.pelvis?.offset),rot:arr(key.pelvis?.rot)},torso:{rot:arr(key.torso?.rot)},head:{mode:key.head?.mode??'host',rot:arr(key.head?.rot),neck:finite(key.head?.neck,.5)},
   clavicles:Object.fromEntries(SIDES.map(s=>[s,arr(key.clavicles?.[s],2)])),
   feet:Object.fromEntries(SIDES.map((s,i)=>{const f=key.feet?.[s]??{};return [s,{pos:arr(f.pos??[i?-.11:.11,0],2),toeOut:finite(f.toeOut,8),heel:finite(f.heel,0),pivot:finite(f.pivot,1)}]})),
   knees:{out:finite(key.knees?.out,8)},legs:{maxExtension:finite(key.legs?.maxExtension,.985),maxKnee:finite(key.legs?.maxKnee,128)},
-  elbows:{weight:finite(key.elbows?.weight,.6),raise:finite(key.elbows?.raise,.25),...Object.fromEntries(SIDES.map((s,i)=>[s,key.elbows?.[s]?arr(key.elbows[s]):[i?-.45:.45,-.85,-.25]]))},
+  elbows:{weight:finite(key.elbows?.weight,.6),raise:finite(key.elbows?.raise,.25),...(key.elbows?.own?{own:true}:{}),...Object.fromEntries(SIDES.map((s,i)=>[s,key.elbows?.[s]?arr(key.elbows[s]):[i?-.45:.45,-.85,-.25]]))},
   hands:{mode:key.hands?.mode??'authored'},fingers:{}}
  const unit=REFERENCE_HIP_HEIGHT/info.hipHeight
  let wrap=null
@@ -167,12 +179,22 @@ export function sampleAction(clip,info,clock){
    if(t<dur){
     // Recoil: the beam pushes back on the body, strongest at its start.
     // It builds over ~25 ms instead of kicking the pelvis in a single frame.
-    const r=step.recoil?(1-Math.exp(-t/.025))*Math.exp(-t*step.recoil.decay)*charge:0,f=lerpFrame(from,from,0)
+    // brace: while the beam lasts the body leans back into it in slow waves (never a still picture).
+    // letGo: over its last seconds the pose already goes part of the way to the next key, as the beam thins out.
+    const r=step.recoil?(1-Math.exp(-t/.025))*Math.exp(-t*step.recoil.decay)*charge:0,L=step.letGo,f=L&&t>dur-L.seconds?lerpFrame(from,letGoFrame(from,keys,L),ease('inSine',clamp((t-dur+L.seconds)/L.seconds,0,1))):lerpFrame(from,from,0)
     if(r){f.pelvis.offset[2]-=step.recoil.pelvis*r;f.torso.rot[1]-=step.recoil.pitch*r;f.pelvis.offset[1]-=step.recoil.crouch*r}
-    const wobble=step.tremor?Math.sin(t*step.tremor.frequency*2*Math.PI)*step.tremor.amplitude*charge:0
+    const B=step.brace
+    if(B){
+     // Starts from nothing as the recoil fades and is gone again at the end, so the keys on both sides stay exact.
+     const w=(1-Math.exp(-t*3))*clamp((dur-t)/.35,0,1)*(.45+.55*charge),a=Math.sin(t/B.period*2*Math.PI),b=Math.sin(t/B.period*2*Math.PI-.9),c=Math.sin(t*B.shake*2*Math.PI)*.6+Math.sin(t*B.shake*1.63*2*Math.PI+1)*.4
+     f.pelvis.offset[2]+=w*B.push*a;f.pelvis.offset[1]-=w*B.push*.5*(.5+.5*a);f.torso.rot[1]+=w*(B.pitch*b+B.pitch*.16*c);f.torso.rot[0]+=w*B.pitch*(.5*Math.sin(t/B.period*1.37*Math.PI)+.1*c)
+     for(const s of SIDES)if(f.clavicles?.[s])f.clavicles[s][0]+=w*B.pitch*.8*b
+    }
+    const wobble=step.tremor?Math.sin(t*step.tremor.frequency*2*Math.PI)*step.tremor.amplitude*charge*clamp((dur-t)/.2,0,1):0
     if(wobble){for(const s of SIDES)if(f.hands[s])f.hands[s].position[1]+=wobble}
     return {...f,weight:1,phase:'beam'}
    }
+   if(step.letGo)from=letGoFrame(from,keys,step.letGo)
    t-=dur;continue
   }
   const target=keys[step.to],dur=step.duration
@@ -189,6 +211,7 @@ export function sampleAction(clip,info,clock){
  }
  return {...keys[A.release.at(-1).to],weight:0,phase:'idle'}
 }
+const letGoFrame=(from,keys,L)=>lerpFrame(from,keys[L.to],L.amount)
 const resolvedCache=new WeakMap()
 export function resolvedKeys(clip,info){
  let byInfo=resolvedCache.get(clip);if(!byInfo){byInfo=new WeakMap();resolvedCache.set(clip,byInfo)}
@@ -215,7 +238,10 @@ function planArms(info,keys,order=Object.keys(keys)){
   for(const name of order){
    if(done.has(name))continue;done.add(name)
    const frame=keys[name];if(!frame||(!frame.hands?.left&&!frame.hands?.right))continue
-   const state={arms:previous??undefined}
+   // elbows.own: this key's arms are solved on their own. After a drawn-back key the seed can hold an arm in a
+   // raised-elbow solution on one body and not on another (a few millimetres decide); a key that must read the same
+   // on every avatar starts fresh, and the frames between the two keys still take the short way round.
+   const state={arms:frame.elbows?.own?undefined:previous??undefined}
    const r=applyAuthoredPose(rig,{...frame,armPlan:undefined,weight:1},{heading:0,headMode:'body',state})
    frame.armPlan={}
    for(const s of SIDES){const a=r.arms?.[s];if(a)frame.armPlan[s]={pronation:a.requestedPronationDeg*Math.PI/180,swivel:a.swivel,flex:a.wristFlexDeg*Math.PI/180,dev:a.wristDeviationDeg*Math.PI/180,blend:0}}

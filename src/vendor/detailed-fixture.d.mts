@@ -11,6 +11,12 @@ export interface DetailedFixtureOptions{
   facing?:1|-1
   /** Rolls every bone's rest axes by up to this many radians (0 = identity rest). */
   roll?:number
+  /** Body build. 'mascot': short, round body; the others scale parts of the reference body. */
+  shape?:'mascot'|'long-arms'|'short-arms'|'long-legs'|'short-legs'|'chibi'|'broad'|'slender'|null
+  /** Degrees the arms are lowered in the bind pose (0 = T pose, 40 = a usual A pose). */
+  armBind?:number
+  /** Bind the head part in its own space, moved by this much (one avatar, two sets of inverse binds). */
+  ownBind?:[number,number,number]|null
 }
 /** bones are keyed by role (leftUpperArm, leftIndexProximal, ...) whatever the bone names are. */
 export function createDetailedPoseFixture(options?:DetailedFixtureOptions):{mesh:SkinnedMesh;skeleton:Skeleton;bones:Record<string,Bone>;idle:(time?:number)=>void;dispose:()=>void}

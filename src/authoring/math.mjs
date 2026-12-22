@@ -51,7 +51,7 @@ export function signedAngle(from,to,axis){
 export function lerp(a,b,t){return a+(b-a)*t}
 export const EASE={
  linear:t=>t,
- inSine:t=>1-Math.cos(t*Math.PI/2),outSine:t=>Math.sin(t*Math.PI/2),inOutSine:t=>-(Math.cos(Math.PI*t)-1)/2,
+ inSine:t=>1-Math.cos(t*Math.PI/2),outQuad:t=>1-(1-t)**2,outSine:t=>Math.sin(t*Math.PI/2),inOutSine:t=>-(Math.cos(Math.PI*t)-1)/2,
  inCubic:t=>t*t*t,outCubic:t=>1-(1-t)**3,inOutCubic:t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2,
  outQuart:t=>1-(1-t)**4,outExpo:t=>t>=1?1:1-2**(-10*t),
  outBack:t=>{const c1=1.70158,c3=c1+1;return 1+c3*(t-1)**3+c1*(t-1)**2},

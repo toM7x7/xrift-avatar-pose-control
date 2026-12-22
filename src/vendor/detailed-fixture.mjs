@@ -5,6 +5,8 @@
 // Options rebuild the same body the way other exporters make avatars, for compatibility tests:
 // bone names (FIXTURE_NAMINGS, sanitized like GLTFLoader does), missing fingers / neck / upper chest /
 // clavicles / toes, twist bones in or beside the arm chain, a bind facing -Z, and rolled bone axes.
+// shape:'mascot' builds a short, round body instead (legs a fifth as long, short arms, a deep belly, a big head;
+// hips about 0.2 m up), like small mascot avatars whose hands rest against the belly.
 // The defaults build exactly the original body.
 import {Bone,Skeleton,SkinnedMesh,BoxGeometry,MeshStandardMaterial,Matrix4,Color,Float32BufferAttribute,Uint16BufferAttribute,Quaternion,Vector3,Euler,PropertyBinding} from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -64,13 +66,22 @@ function rolled(index,amount){
  return new Quaternion().setFromAxisAngle(axis,amount*(.35+.65*((index*.6180339887)%1)))
 }
 
+/** Body builds by part (factors on the reference body): what other people's avatars look like, not only tall or small. */
+const PROPORTIONS={
+ 'long-arms':{arm:1.3},'short-arms':{arm:.72},'long-legs':{leg:1.3},'short-legs':{leg:.62},
+ chibi:{leg:.5,arm:.6,trunk:.68,head:1.7,shoulder:.75,clavicle:.75,hip:.85},
+ broad:{shoulder:1.35,hip:1.35,width:1.45,arm:1.05},slender:{shoulder:.8,hip:.85,width:.8,leg:1.15},
+}
 /**
  * options: naming (key of FIXTURE_NAMINGS or (role,index)=>name), fingers, clavicles, upperChest, neck, toes (booleans, default true),
  * twist ('chain' = twist bones between upper arm/forearm/hand, 'side' = twist bones beside the chain), facing (1 = +Z, -1 = -Z),
  * roll (radians, rolls every bone's rest axes; 0 = identity rest like VRM).
  */
 export function createDetailedPoseFixture(options={}){
- const {naming=null,fingers:withFingers=true,clavicles=true,upperChest:withUpperChest=true,neck:withNeck=true,toes:withToes=true,twist=null,facing=1,roll=0}=options
+ const {naming=null,fingers:withFingers=true,clavicles=true,upperChest:withUpperChest=true,neck:withNeck=true,toes:withToes=true,twist=null,facing=1,roll=0,shape=null,armBind=0,ownBind=null}=options
+ const proportions=PROPORTIONS[shape]??null
+ if(shape&&shape!=='mascot'&&!proportions)throw Error('unknown fixture shape '+shape)
+ const mascot=shape==='mascot'
  const F=v=>facing<0?[-v[0],v[1],-v[2]]:v
  const bones=[],byName={}
  const bone=(name,position,parent)=>{const b=new Bone();b.name=name;b.position.fromArray(F(position));if(parent)parent.add(b);bones.push(b);byName[name]=b;return b}
@@ -91,9 +102,51 @@ export function createDetailedPoseFixture(options={}){
   }
   const thigh=bone(side+'UpperLeg',[sign*.09,-.06,0],hips),shin=bone(side+'LowerLeg',[0,-.42,0],thigh),foot=bone(side+'Foot',[0,-.40,0],shin);if(withToes)bone(side+'Toes',[0,-.05,.12],foot)
  }
+ // Mascot proportions: scale the bind layout by body part (all factors are 1 otherwise, so nothing changes).
+ const group=b=>{const n=Object.keys(byName).find(k=>byName[k]===b)
+  if(/(UpperLeg|LowerLeg|Foot|Toes)$/.test(n))return 'leg'
+  if(/Shoulder$/.test(n))return 'clavicle'
+  if(/(UpperArm|LowerArm|Hand|Twist|Thumb|Index|Middle|Ring|Little)/.test(n))return 'arm'
+  if(n==='head'||n==='neck')return 'head'
+  return 'trunk'}
+ if(proportions)for(const b of bones){
+  const g=group(b),k=proportions[g]??1,n=Object.keys(byName).find(k=>byName[k]===b)
+  if(b===hips)b.position.y*=proportions.leg??1
+  // The arm's root belongs to the shoulder line, the leg's to the hips.
+  else if(/UpperArm$/.test(n))b.position.x*=proportions.shoulder??1
+  else if(/UpperLeg$/.test(n)){b.position.x*=proportions.hip??1;b.position.y*=proportions.leg??1}
+  else b.position.multiplyScalar(k)
+ }
+ if(mascot){
+  const K={leg:.22,arm:.42,trunk:.55,head:.55}
+  for(const b of bones){const g=group(b),n=Object.keys(byName).find(k=>byName[k]===b)
+   if(b===hips)b.position.y*=K.leg
+   else if(/UpperLeg$/.test(n)){b.position.x*=1.3;b.position.y*=K.leg}
+   else if(g==='clavicle'){b.position.y*=K.trunk}
+   else if(/UpperArm$/.test(n)&&byName[n.replace('UpperArm','Shoulder')]){b.position.multiplyScalar(.6)}
+   else if(/UpperArm$/.test(n)){b.position.x*=.75;b.position.y*=K.trunk}
+   else b.position.multiplyScalar(K[g])}
+ }
+ const boxScale=(b,size,offset)=>{
+  if(proportions){
+   const g=group(b),k=proportions[g]??1,wide=proportions.width??1
+   if(g==='arm')return [[size[0]*k,size[1],size[2]],offset.map(v=>v*k)]
+   if(g==='leg')return [[size[0],size[1]*k,size[2]],offset.map(v=>v*k)]
+   if(g==='trunk')return [[size[0]*wide,size[1]*k,size[2]*wide],offset.map(v=>v*k)]
+   return [size.map(v=>v*k),offset.map(v=>v*k)]
+  }
+  if(!mascot)return [size,offset]
+  const g=group(b)
+  if(g==='trunk'){const belly={[bones.indexOf(hips)]:[.36,.13,.32],[bones.indexOf(spine)]:[.36,.08,.34],[bones.indexOf(chest)]:[.34,.08,.30]}[bones.indexOf(b)]??[.30,.07,.24];return [belly,[offset[0],offset[1]*.55,offset[2]]]}
+  const f=g==='leg'?.3:g==='arm'?.45:g==='head'&&size[0]>.1?2:g==='head'?.55:.6
+  return [size.map(v=>v*f),offset.map(v=>v*f)]
+ }
+ // Bound with the arms lowered (A pose, common for MMD and game models) instead of straight out.
+ if(armBind)for(const [sign,side] of SIDES)byName[side+'UpperArm'].quaternion.setFromAxisAngle(new Vector3(0,0,1),-sign*armBind*Math.PI/180*(facing<0?-1:1))
  hips.updateMatrixWorld(true)
  const pieces=[],headPieces=[]
- const box=(b,size,offset,color)=>{
+ const box=(b,size0,offset0,color)=>{
+  const [size,offset]=boxScale(b,size0,offset0)
   const g=new BoxGeometry(...size);g.translate(...F(offset));g.applyMatrix4(b.matrixWorld)
   const count=g.attributes.position.count,index=bones.indexOf(b),indices=[],weights=[],colors=[],c=new Color(color)
   for(let i=0;i<count;i++){indices.push(index,0,0,0);weights.push(1,0,0,0);colors.push(c.r,c.g,c.b)}
@@ -127,7 +180,11 @@ export function createDetailedPoseFixture(options={}){
  const geometry=mergeGeometries(pieces),headGeometry=mergeGeometries(headPieces),material=new MeshStandardMaterial({vertexColors:true,roughness:.9}),mesh=new SkinnedMesh(geometry,material)
  ;[...pieces,...headPieces].forEach(p=>p.dispose());mesh.name='authored-detailed-test-body';mesh.frustumCulled=false;mesh.userData.poseLabFixture=true;mesh.add(hips)
  const skeleton=new Skeleton(bones);mesh.bind(skeleton)
- const headMesh=new SkinnedMesh(headGeometry,material);headMesh.name='authored-detailed-test-head';headMesh.frustumCulled=false;headMesh.layers.set(10);mesh.add(headMesh);headMesh.bind(skeleton,new Matrix4())
+ // One avatar, parts bound in different spaces: the head's geometry and inverse binds are both moved by ownBind, which
+ // looks the same on screen but gives the shared bones two sets of rest positions.
+ let headSkeleton=skeleton
+ if(ownBind){const back=new Matrix4().makeTranslation(-ownBind[0],-ownBind[1],-ownBind[2]);headGeometry.translate(...ownBind);headSkeleton=new Skeleton(bones,skeleton.boneInverses.map(m=>m.clone().multiply(back)))}
+ const headMesh=new SkinnedMesh(headGeometry,material);headMesh.name='authored-detailed-test-head';headMesh.frustumCulled=false;headMesh.layers.set(10);mesh.add(headMesh);headMesh.bind(headSkeleton,new Matrix4());if(ownBind){mesh.remove(headMesh);mesh.add(headMesh)}
  const rest=bones.map(b=>b.quaternion.clone())
  // A rotation written for the identity-rest +Z body, applied to this body's own rest frames and facing.
  const QF=new Quaternion().setFromAxisAngle(new Vector3(0,1,0),facing<0?Math.PI:0),QFi=QF.clone().invert()
