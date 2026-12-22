@@ -9,11 +9,13 @@
 import {Quaternion,Vector3} from 'three'
 import {settle,skinUpdate,solving,worldQuaternionOf} from '../world.mjs'
 import {authoringRig} from './rig.mjs'
-import {solveArm,minClearance} from './arm.mjs'
+import {solveArm,minClearance,skinPush} from './arm.mjs'
 import {poseFingers} from './hand.mjs'
 import {DEG,UP,anatomicalToWorld,clamp,eulerYXZ,finite,frameToWorld,frameYZ,point,setWorldPosition,setWorldRotation,signedAngle} from './math.mjs'
 
 export const REFERENCE_HIP_HEIGHT=.95 // body metres are authored for a 1.65 m figure with hips at 0.95 m
+const TURN_REACH=.3,TRUNK_ROOM=.6,UPV=new Vector3()
+const REFERENCE_HIP_HALF_WIDTH=.09 // its hip joints are 0.09 m either side of the pelvis
 /** headLook: how far up / down the head tilts toward a direction (deg). */
 export const HEAD_LOOK_PITCH_DEG=45
 const SIDES=[['left',1],['right',-1]]
@@ -75,6 +77,11 @@ const anatomicalWorld=(rig,bone)=>worldQuaternionOf(bone,new Quaternion()).multi
  *   headYawLimitDeg (keep the head within this yaw of the chest; e.g. a third-person host head looking behind the body)}
  */
 export function applyAuthoredPose(rig,pose,options){return solving(rig,()=>authoredPose(rig,pose,options))}
+// Hand points more than SKIN_DEEP_M inside the skin are moved out, ramping up to SKIN_MARGIN_M outside. Real avatars
+// often have a key a few mm inside their hips or clothes; those stay exactly as before. Only bodies whose skin
+// swallows the key (round mascots, where it sits centimetres deep) are touched.
+const SKIN_MARGIN_M=.006,SKIN_DEEP_M=.01
+const PUSH_L=new Vector3(),PUSH_R=new Vector3()
 function authoredPose(rig,pose,options={}){
  const info=authoringRig(rig),b=rig.bones,state=options.state??{}
  const weight=clamp(finite(pose.weight,1),0,1)
@@ -99,6 +106,10 @@ function authoredPose(rig,pose,options={}){
  // 1. Pelvis. Over a host lower body the pelvis stays where the host put it; the spine starts from its rotation.
  const pelvisA=upperOnly?heading.clone().invert().multiply(anatomicalWorld(rig,b.hips)):rot(pose.pelvis?.rot)
  if(!upperOnly){
+  // Hip joints far apart on short legs: turning the pelvis carries them out of the feet's reach. Turn it only as far
+  // as TURN_REACH of a leg length moves them (ordinary bodies are far from that); the chest still turns fully.
+  const sway=Math.asin(clamp(TURN_REACH*info.legLength/(info.hipWidth/2),0,1)),turn=2*Math.acos(clamp(Math.abs(pelvisA.w),0,1))
+  if(turn>sway)pelvisA.copy(new Quaternion().slerp(pelvisA,sway/turn))
   setWorldRotation(b.hips,anatomicalToWorld(rig,b.hips,heading,pelvisA))
   const pelvisOffset=v3(pose.pelvis?.offset)
   const pelvisTarget=body(pelvisOffset).add(new Vector3(0,info.hipHeight*scale,0))
@@ -163,9 +174,13 @@ function authoredPose(rig,pose,options={}){
   const toeJoint=info.toes[side]?point(info.toes[side]):ankle.clone().add(info.legs[side].toeLocal.clone().multiplyScalar(scale).applyQuaternion(yawQ))
   feet[side]={ground:new Vector3(ankle.x,groundY,ankle.z),yawQ,heel:0,lift:Math.max(0,ankle.y-groundY-info.ankleHeight*scale*1.6),ankle,toeJoint,lateral,forward}
  }
+ // Extra half-width (m) of hips wider than 1.25x the reference body's at this body unit (0 on ordinary avatars).
+ const wideHips=Math.max(0,info.hipWidth*scale/2-REFERENCE_HIP_HALF_WIDTH*k*1.25)
  for(const [side,sign] of upperOnly?[]:SIDES){
   const spec=pose.feet?.[side]??{},pos=Array.isArray(spec.pos)?spec.pos:[sign*.11,0]
   const ground=body(new Vector3(finite(pos[0]),0,finite(pos[1])))
+  // Hips much wider than the body unit (round mascots): keep the authored stance outside the hips, not inside them.
+  if(wideHips>0)ground.addScaledVector(bodyDir(new Vector3(1,0,0)),Math.sign(finite(pos[0]))*wideHips)
   let yawQ=heading.clone().multiply(new Quaternion().setFromAxisAngle(UP,sign*finite(spec.toeOut,8)*DEG))
   const heel=clamp(finite(spec.heel,0),0,70)*DEG,lift=Math.max(0,finite(spec.lift,0))*k
   const leg=info.legs[side],toeOffset=leg.toeLocal.clone().multiplyScalar(scale)
@@ -200,6 +215,19 @@ function authoredPose(rig,pose,options={}){
    const d=hip.clone().sub(feet[side].ankle),dxz=Math.hypot(d.x,d.z),dy=d.y
    if(d.length()>reach)drop=Math.max(drop,reach>dxz?dy-Math.sqrt(reach*reach-dxz*dxz):dy)
    if(d.length()<dmin&&dmin>dxz)raise=Math.max(raise,Math.sqrt(dmin*dmin-dxz*dxz)-dy)
+  }
+  // Short legs under a deep belly: crouch only as far as the trunk keeps TRUNK_ROOM of the room it has standing
+  // (the trunk as an ellipsoid under the hip, leaning with the pelvis), and only as high as both feet still reach.
+  if(info.trunk){
+   const upY=clamp(UPV.set(0,1,0).applyQuaternion(pelvisA).y,-1,1),T=info.trunk
+   const hang=Math.hypot(T.depth*upY,T.radius*Math.sqrt(1-upY*upY))*scale
+   let want=groundY+T.clearance*scale*TRUNK_ROOM+hang-point(b.hips).y
+   // A body that rests on the floor (nothing under it) hides its feet: there they need not reach.
+   if(T.clearance>0)for(const [side] of SIDES){
+    const leg=info.legs[side],reach=(leg.thighLength+leg.shinLength)*scale*maxExt,d=point(b[side+'UpperLeg']).sub(feet[side].ankle)
+    want=Math.min(want,Math.sqrt(Math.max(0,reach*reach-d.x*d.x-d.z*d.z))-d.y)
+   }
+   if(want>0&&drop<=0)raise=Math.max(raise,want)
   }
   pelvisDropM=drop>0?drop:-raise
   if(pelvisDropM)setWorldPosition(b.hips,point(b.hips).add(new Vector3(0,-pelvisDropM,0)))
@@ -247,11 +275,35 @@ function authoredPose(rig,pose,options={}){
   }
   if(target)handTargets[side]=target
  }
+ // Keep authored hand points out of the skin (short, round bodies put them inside the belly). A pair moves together
+ // by the larger push so the hands still meet; host-tracked hands are never moved. Once before the reach check
+ // below, and once after it, then no farther than the arms reach (a hand short of the skin beats a stretched arm).
+ let skinPushMm=0
+ const pushHands=limitReach=>{
+  if(hostHands||!colliders.length||options.skinPush===false)return 0
+  const margin=SKIN_MARGIN_M,pa=PUSH_L,pb=PUSH_R,sides=SIDES.map(([s])=>s).filter(s=>handTargets[s]?.point)
+  for(const s of sides)skinPush(handTargets[s].point,colliders,margin,s==='left'?pa:pb,null,SKIN_DEEP_M)
+  if(pose.hands?.pair&&sides.length===2){if(pa.lengthSq()>=pb.lengthSq())pb.copy(pa);else pa.copy(pb)}
+  let t=1
+  if(limitReach)for(const s of sides){
+   const m=s==='left'?pa:pb;if(!m.lengthSq())continue
+   const sh=point(b[s+'UpperArm']),reach=(info.limbs[s].upperLength+info.limbs[s].foreLength)*scale*.975
+   const w=handTargets[s].wrist,d0=w.distanceTo(sh)
+   if(d0>=reach){t=0;break}
+   // largest t with |w + t m - sh| <= reach
+   const rx=w.x-sh.x,ry=w.y-sh.y,rz=w.z-sh.z,A=m.lengthSq(),B=2*(rx*m.x+ry*m.y+rz*m.z),C=d0*d0-reach*reach
+   const root=(-B+Math.sqrt(Math.max(0,B*B-4*A*C)))/(2*A);t=Math.min(t,clamp(root,0,1))
+  }
+  let moved=0
+  for(const s of sides){const m=s==='left'?pa:pb;if(!m.lengthSq()||t<=0)continue;m.multiplyScalar(t);handTargets[s].wrist.add(m);handTargets[s].point.add(m);moved=Math.max(moved,m.length());skinPushMm=Math.max(skinPushMm,m.length()*1000)}
+  return moved
+ }
  // Two-hand contact first: when either hand is out of reach, move BOTH targets
  // together toward the shoulders so the hands still meet (short-armed avatars).
  let pairShiftMm=0
- if(!hostHands&&pose.hands?.pair&&handTargets.left&&handTargets.right){
-  const shift=new Vector3()
+ const shift=new Vector3()
+ const retract=()=>{
+  if(hostHands||!pose.hands?.pair||!handTargets.left||!handTargets.right)return
   for(let i=0;i<6;i++){
    // Retract along the excess-weighted mean of the out-of-reach arms, so a centred pair goes straight back
    // toward the chest instead of zigzagging between the two shoulders.
@@ -265,8 +317,13 @@ function authoredPose(rig,pose,options={}){
    const step=dir.normalize().multiplyScalar(-(worst+1e-4))
    shift.add(step);for(const [side] of SIDES){handTargets[side].wrist.add(step);handTargets[side].point.add(step)}
   }
-  pairShiftMm=shift.length()*1000
  }
+ // Out of the skin, back within reach, and again: on a round body with short arms the pair settles on the belly's
+ // surface where the arms reach (on an ordinary body neither step moves anything after the first).
+ pushHands(false);retract()
+ for(let i=0;i<4&&pushHands(false)>1e-4;i++)retract()
+ pushHands(true)
+ pairShiftMm=shift.length()*1000
  // Upper-torso frame for the shoulder-rotation limit (the stance may turn the chest away from the feet).
  const thorax={forward:bodyDir(new Vector3(0,0,1).applyQuaternion(topA)),left:bodyDir(new Vector3(1,0,0).applyQuaternion(topA))}
  for(const [side,sign] of SIDES){
@@ -290,9 +347,9 @@ function authoredPose(rig,pose,options={}){
  skinUpdate(rig.skeleton)
  // metrics:false (a shipped item, every frame): only what a driver needs. The reviewer's measurements (balance,
  // clearances, head error) cost about a tenth of the solve and a second set of colliders.
- if(options.metrics===false)return {weight,pairShiftMm,arms:armMetrics,legs:legMetrics,fingers:fingerMetrics,handTargets:Object.fromEntries(Object.entries(handTargets).map(([s,t])=>[s,{wrist:t.wrist.toArray(),point:t.point?.toArray()??null}]))}
+ if(options.metrics===false)return {weight,pairShiftMm,skinPushMm,arms:armMetrics,legs:legMetrics,fingers:fingerMetrics,handTargets:Object.fromEntries(Object.entries(handTargets).map(([s,t])=>[s,{wrist:t.wrist.toArray(),point:t.point?.toArray()??null}]))}
  const metrics=measureAuthoredPose(rig,info,{scale,k,heading,origin,groundY,feet,colliders:options.colliders===false?[]:buildColliders(rig,info,scale),armMetrics,legMetrics,fingerMetrics,handTargets,hostHead,headMode,pelvisDropM,weight})
- metrics.pairShiftMm=pairShiftMm
+ metrics.pairShiftMm=pairShiftMm;metrics.skinPushMm=skinPushMm
  return metrics
 }
 
