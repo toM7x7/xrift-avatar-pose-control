@@ -8,6 +8,7 @@ import {applyAuthoredPose} from './solve.mjs'
 import {authoringRig} from './rig.mjs'
 import {sampleAction,releaseDuration} from './clip.mjs'
 import {applyHeld,timelineDuration,timelineParams} from './prop.mjs'
+import {sampleTracks,scriptedTracks} from './tracks.mjs'
 import {DEG} from './math.mjs'
 
 const SIDES=['left','right']
@@ -60,18 +61,41 @@ export function evaluateHeld(rig,clip,{fps=60,heading=0,origin=null,hostPose=nul
   return {frame:held.frame,result:held.metrics,channels:{propShortfallMm:held.shortfallMm}}
  }})
 }
-/** The shared loop: host pose, solve, measure, restore — once per frame at a fixed dt. */
-function evaluateTimeline(rig,clip,{fps=60,total,hostPose=null,solve}){
+/**
+ * Evaluate a hand-tracks clip (clip.tracks — see tracks.mjs) over a script of hits:
+ * script = [{t, hand, interval, power} | {t, finale:true, power}]. Frames without weight are skipped.
+ */
+export function evaluateTracks(rig,clip,{script,fps=60,total=null,heading=0,origin=null,hostPose=null,options={}}={}){
+ const info=authoringRig(rig),stateAt=scriptedTracks(script),state={}
+ const end=total??Math.max(...script.map(e=>e.t))+2.2
+ return evaluateTimeline(rig,clip,{fps,total:end,hostPose,solve(t){
+  const s=stateAt(t),frame=s?sampleTracks(clip,info,s,t):null
+  if(!frame)return null
+  return {frame,result:applyAuthoredPose(rig,frame,{heading,origin,state,...options})}
+ }})
+}
+/**
+ * The shared loop: host pose, solve, measure, restore — once per frame at a fixed dt. Exported so a driver with its
+ * own way of mixing keys (a custom sampler) is measured by the same rules: solve(t) returns {frame, result,
+ * channels?} or null for a frame the action does not touch.
+ * Besides the verdicts it reports maxSpeedStep: the largest rise of the fastest joint's speed from one frame to the
+ * next (deg/s). A jump there is a velocity step — an ease that starts at full speed, or an envelope that changed
+ * under a moving arm — even when the speed itself stays under its limit. Give quality.jointSpeedStepDegPerS to turn
+ * it into a verdict.
+ */
+export function evaluateTimeline(rig,clip,{fps=60,total,hostPose=null,solve}){
  const info=authoringRig(rig),dt=1/fps
  const thresholds={...DEFAULT_THRESHOLDS,...(clip.quality??{})}
  const frames=[],posedBones=new Set()
- let prevFeet=null,prevLocal=null,prevSwivel={},maxSlide=0,maxSpeed={value:0,bone:null,t:0},maxJump={value:0,side:null,t:0}
+ let prevFeet=null,prevLocal=null,prevSpeed=null,prevSwivel={},maxSlide=0,maxSpeed={value:0,bone:null,t:0},maxJump={value:0,side:null,t:0},maxStep={value:0,bone:null,t:0,phase:null}
  for(let i=0;i*dt<=total;i++){
   const t=i*dt
   if(hostPose)hostPose(t)
   rig.mesh.updateWorldMatrix(true,true)
   const snapshot=captureBones(rig.skeleton)
-  const {frame,result,channels:extra}=solve(t)
+  const solved=solve(t)
+  if(!solved){restoreBones(snapshot);rig.skeleton.update();prevLocal=null;prevSpeed=null;prevFeet=null;prevSwivel={};continue}
+  const {frame,result,channels:extra}=solved
   const channels={...frameChannels(result),...(extra??{})}
   // Static balance is judged on double support only; single-support frames are reported apart.
   if(SIDES.some(s=>(result.legs?.[s]?.liftMm??0)>5)){channels.singleSupportComMarginMm=channels.comMarginMm;delete channels.comMarginMm}
@@ -85,13 +109,15 @@ function evaluateTimeline(rig,clip,{fps=60,total,hostPose=null,solve}){
   prevFeet={p:feet,lifted}
   // Joint angular speed (local rotations) between consecutive solved frames.
   const local=new Map(snapshot.map(s=>[s.bone,s.bone.quaternion.clone()]))
-  if(prevLocal){let best=0,which=null;for(const [bone,q] of local){const p=prevLocal.get(bone);if(!p)continue;const speed=q.angleTo(p)/DEG/dt;if(speed>best){best=speed;which=bone.name}}channels.jointSpeedDegPerS=best;if(best>maxSpeed.value)maxSpeed={value:best,bone:which,t}}
+  if(prevLocal){let best=0,which=null;for(const [bone,q] of local){const p=prevLocal.get(bone);if(!p)continue;const speed=q.angleTo(p)/DEG/dt;if(speed>best){best=speed;which=bone.name}}channels.jointSpeedDegPerS=best;if(best>maxSpeed.value)maxSpeed={value:best,bone:which,t}
+   if(prevSpeed!=null){const step=best-prevSpeed;channels.jointSpeedStepDegPerS=Math.max(0,step);if(step>maxStep.value)maxStep={value:step,bone:which,t,phase:frame.phase}}
+   prevSpeed=best}
   prevLocal=local
   for(const s of SIDES){const sw=channels[s+'Swivel'];if(Number.isFinite(sw)&&Number.isFinite(prevSwivel[s])){const d=Math.abs(Math.atan2(Math.sin(sw-prevSwivel[s]),Math.cos(sw-prevSwivel[s])))/DEG;channels[s+'SwivelJumpDeg']=d;if(d>maxJump.value)maxJump={value:d,side:s,t}}prevSwivel[s]=sw}
   frames.push({t,phase:frame.phase,weight:frame.weight,channels})
   restoreBones(snapshot);rig.skeleton.update()
  }
- return {frames,...summarize(frames,thresholds),maxSlide,maxSpeed,maxJump,thresholds,total}
+ return {frames,...summarize(frames,thresholds),maxSlide,maxSpeed,maxJump,maxSpeedStep:maxStep,thresholds,total}
 }
 
 /** Worst value per metric and a pass/warn/fail verdict. Only frames with full weight count for contact metrics. */
@@ -124,6 +150,7 @@ export function summarize(frames,thresholdsIn=DEFAULT_THRESHOLDS){
   ['footSlideMm',worst('footSlideMm').value,worst('footSlideMm').at,'max'],
   ['comMarginMm',worst('comMarginMm',Math.min).value,worst('comMarginMm',Math.min).at,'min'],
   ['neckTwistDeg',neck.value==null?null:Math.abs(neck.value),neck.at,'max'],
+  ['jointSpeedStepDegPerS',worst('jointSpeedStepDegPerS',Math.max,frames).value,worst('jointSpeedStepDegPerS',Math.max,frames).at,'max'],
   ['jointSpeedDegPerS',worst('jointSpeedDegPerS',Math.max,slow).value,worst('jointSpeedDegPerS',Math.max,slow).at,'max'],
   ...Object.entries(thresholds.fastPhases??{}).map(([phase,limits])=>{const set=frames.filter(f=>f.phase===phase),w=worst('jointSpeedDegPerS',Math.max,set);thresholds['jointSpeedDegPerS@'+phase]=limits.jointSpeedDegPerS;return ['jointSpeedDegPerS@'+phase,w.value,w.at,'max']}),
   // An intentional snap (fastPhases) turns the elbow fast too; it gets its own limit there.

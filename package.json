@@ -24,6 +24,7 @@
     "build": "npm run typecheck && vite build",
     "verify": "npm test && npm run build",
     "review:charge-wave": "node scripts/review-action.mjs specs/charge-wave.v1.json",
+    "review:volley": "node scripts/review-tracks.mjs specs/volley.v1.json",
     "fit:charge-wave": "node scripts/fit-clip.mjs specs/charge-wave.v1.json",
     "review:compat": "node scripts/review-compat.mjs specs/charge-wave.v1.json",
     "review:pump-gun": "node scripts/review-held.mjs specs/pump-gun.v1.json --poses",
