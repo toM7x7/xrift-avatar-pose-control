@@ -3,7 +3,7 @@
 足跡と重心を先に決め、関節の角度を最後に解く動きの生成器と、出来た動きを骨だけから調べる監査です。
 設計とロードマップは [docs/plans/body-engine.md](../../docs/plans/body-engine.md)、計測と講評の記録は [docs/experiments/body-engine-2026-12-22.md](../../docs/experiments/body-engine-2026-12-22.md) にあります。
 
-計算の本体は [src/body](../../src/body/gait.mjs) にあり、Motion Note のしゃがみ歩き（[specs/crouch-walk.v1.json](../../specs/crouch-walk.v1.json)）が使っています。公開中のページと XRift アイテムには、まだ反映していません。学習はしていません。
+計算の本体は [src/body](../../src/body/gait.mjs) にあり、Motion Note のしゃがみ歩き（[specs/crouch-walk.v1.json](../../specs/crouch-walk.v1.json)）が使っています。2026-12-22 に公開ページへ反映しました。XRift アイテムには反映していません。学習はしていません。
 
 ## 見る
 
