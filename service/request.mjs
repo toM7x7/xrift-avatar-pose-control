@@ -1,4 +1,5 @@
 import {omitTimeEffects} from './time-effects.mjs'
+import {keepWritten} from './keep-written.mjs'
 import {choosePerformance} from './pulse-context.mjs'
 import {directPulse} from './pulse-director.mjs'
 import {directStride} from './stride-director.mjs'
@@ -90,6 +91,11 @@ function isInformationRequest(value){
  const text=(surprise.test(value)?value.replace(/のはなぜ[?。]*$/,''):value).replace(/[「『][^」』]*[」』]/g,'引用').replace(
   /((?:役|気分|つもり|中身|なりき|自分|私|僕|俺|ぼく|わたし).{0,22}(?:だったら|なら|としたら|になったら))どうやって(?=.{1,16}かな[?。]*$)/,'$1')
  if(/(?:直し方|直す方法|修理方法|作り方|使い方|組み方|やり方|選び方)(?:は|を|って)?(?:何|どう|教えて|教えてほしい|調べて)?[?。!]*$|(?:機材|レンズ|カメラ|機種|価格|手順|原因|道具|名前)(?:を|について)(?:詳しく)?教え[てる][よねください下さい。!?]*$/.test(text))return true
+ // Chores for a computer, and questions that end in "teach me".
+ if(/(?:データ|ファイル|作った(?:の|やつ|もの)|さっきの(?:やつ|の)?|これ|それ|フォルダ|画像|動画|VRMA?|PDF|表|エクセル|Excel|書類|請求書)[^。!?]{0,16}(?:保存|コピー|ダウンロード|アップロード|印刷|送信|インストール|削除|共有)(?:し|を|$)/i.test(text))return true
+ if(/^(?:これ|それ|(?:この|その)(?:動き|モーション|サイト|アプリ|ツール|ページ|ファイル))[^。!?]{0,16}(?:使え|持って(?:い)?[いけ]|対応|動く|動き?ます|でき|入れ(?:ら)?れ|読み込め)[^。!?]{0,5}[?？]$/.test(text))return true
+ if(/どこ(?:で|から|に)[^、。!?]{0,8}(?:見れ|見られ|見え|買え|ダウンロード|落とせ|DL|保存|でき|あり|開け|変え)[^、。!?]{0,5}[?？]?$/.test(text))return true
+ if(/(?:を|って|か|の)(?:[^、。!?]{0,16}(?:ように|く))?(?:教えて|おしえて|調べて|検索して|翻訳して|計算して)(?:ください|ほしい(?:です)?|くれ(?:ない|ます|ません)?|もらえ(?:る|ます)|ね|よ)?か?[?。!]*$/.test(text))return true
  if(/(?:小説|記事|説明文|報告書|脚本|物語|台本|企画書|解説文|論文)(?:を|に)(?:書|かい|まとめ|作|直|変換|翻訳)|(?:重さ|長さ|高さ|距離|寸法|数値)(?:の|を)(?:測定|計測|測って|算出)/.test(text))return true
  if(/(?:写って(?:い)?る|している|やってる|やった)のは(?:誰|だれ)|(?:打てる|決められる|できる|使える|やれる)のか(?:な|しら)[？?。!！]*$/.test(text))return true
  if(/(?:の違い|の定義|撮り方|作り方|意味|仕組み|条件|動かし方|ルール|手順)(?:は|を|について).{0,9}(?:教え|説明|調べ|まとめ|解説)|(?:どう|どのように)(?:使う|使えば|動かす|動かせば|曲げる|曲げれば|握る|支える)(?:の|のか|のですか|べき|といい|いい)?[？?。!！]*$/.test(text))return true
@@ -158,11 +164,11 @@ export function readRequest(text,current,learner){
   const simpler=omitTimeEffects(scene)
   if(simpler&&learner?.lookup(simpler)!=='reject'){
    const natural=readEstablished(simpler,simpler,current,learner)
-   if(natural?.intent)return natural
+   if(natural?.intent)return keepWritten(original,natural,current)
   }
   const feeling=directPulse(scene)
   const previous=readEstablished(value,scene,current,learner)
-  return feeling?choosePerformance(scene,feeling,previous):previous
+  return keepWritten(original,feeling?choosePerformance(scene,feeling,previous):previous,current)
  }
  return planPerformance(value,scene,current,learner,false)
 }

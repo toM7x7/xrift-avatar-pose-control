@@ -46,9 +46,10 @@ test('language suggestions require confirmation, keep settings, and preserve exp
  assert.equal(request('手を広げて深くしゃがみたい').intent.arms,'open')
  assert.equal(request('しゃがんだまま会話したい').source,'direct')
  for(const text of ['1回均等に屈伸','100回屈伸','遅く歩く','3回3回屈伸','1.5回屈伸',
-  'しゃがむのはやめて','ジャンプしてから瞬間移動','立ち待機としゃがみ待機','速くしゃがみ歩き','腕を広げてジャンプ']){
+  'しゃがむのはやめて','ジャンプしてから瞬間移動','立ち待機としゃがみ待機','速くしゃがみ歩き']){
   assert.ok(request(text).error,text)
  }
+ assert.equal(request('腕を広げてジャンプ').intent.plan,'open-jump')
 })
 
 test('teaching persists only selected lessons and requests do not train the model',()=>{

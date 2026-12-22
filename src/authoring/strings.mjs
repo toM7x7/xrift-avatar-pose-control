@@ -86,7 +86,7 @@ const spinCurve=x=>{
 function phase(step,t){
  const {strings:{start,end,cycle,from,to}}=step
  if(t<start)return from*t/start
- if(t>=end)return to+(1-to)*(t-end)/(step.length-end)
+ if(t>=end)return to+(1-to)*(t-end)/((step.strings.full??step.length)-end)
  return from+(to-from)*((t-start)%cycle)/cycle
 }
 

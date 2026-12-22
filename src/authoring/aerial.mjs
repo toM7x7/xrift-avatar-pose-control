@@ -238,7 +238,10 @@ export function seatedLanding(step){
  const stretch=air.landing==='soft'?1.25:1
  const at=clock(last.end+(isHover(id)?.29:.217)*air.scale*stretch)
  const pose=ground(id,at,last,undefined,air)
- return {at,peak:length*peak/at,pose}
+ if(!air.court)return {at,peak:length*peak/at,pose}
+ // After a shot the arms follow the ball, not the ordinary landing.
+ const ball={air,length,at}
+ return {at,peak:length*peak/at,pose:courtPose(ball,at,null,0,pose)(1),ball}
 }
 
 // Keep one resolved take-off frame per body and score. This works even

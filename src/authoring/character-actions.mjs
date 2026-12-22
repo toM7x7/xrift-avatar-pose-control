@@ -1,4 +1,4 @@
-import {followLanding} from './seated-landing.mjs'
+import {followLanding,releaseBall} from './seated-landing.mjs'
 import {Quaternion,Vector3} from 'three'
 import {handFrame} from './hand.mjs'
 import {arm} from './item-motion.mjs'
@@ -112,6 +112,7 @@ export function sampleCharacter(frame,info,step,t){
   frame.feet[s].lift=(.094+.103*step.power)*fl
   frame.feet[s].toeLift=31*fl
   seatArm(frame,info,v,s,d,d===sign)
+  if(step.arrival)releaseBall(frame,info,t,step.arrival,s,d)
  }
  return frame
 }

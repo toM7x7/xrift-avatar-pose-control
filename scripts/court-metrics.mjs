@@ -11,6 +11,7 @@ export function courtMeasures(frames,step){
  const at=u=>frames[Math.round(60*clock(u))]
  const range=(a,b)=>frames.slice(Math.ceil(60*clock(a)-1e-6),1+Math.floor(60*clock(b)+1e-6))
  const entire=range(-1,2),flight=range(0,1),ground=range(1.04,1.45)
+ const cut=length<(air.recovery??length)-1e-6&&1+(length-seg.end)/(air.recovery-seg.end)
  const hands=f=>f.xyz[2].distanceTo(f.xyz[3])
  const toBody=(f,p)=>p.clone().applyAxisAngle(up,-f.yaw*Math.PI/180)
  const fromHead=(f,p)=>toBody(f,p.clone().sub(f.xyz[1]))
@@ -35,7 +36,8 @@ export function courtMeasures(frames,step){
   minHands:least(entire,hands),apex:peak(flight,f=>f.clearance),contact:at(release).clearance,
   duration:flight.filter(f=>f.airborne).length/60,
   load:at(-1).xyz[0].y-least(grasp,f=>f.xyz[0].y),
-  cushion:at(2).xyz[0].y-least(ground,f=>f.xyz[0].y),
+  // A fall or a save that follows takes over before the knees straighten. Compare with standing before the jump.
+  cushion:cut?at(-1).xyz[0].y-least(range(1.04,cut),f=>f.xyz[0].y):at(2).xyz[0].y-least(ground,f=>f.xyz[0].y),
   startGap:point(-.28).gap,topGap:high.gap,gap:hit.gap,
   hip:at(.5).xyz[0].y,
   raise:raise.p.y,elbow:raise.elbow.y,aim:raise.aim,

@@ -39,6 +39,11 @@ for(const [name,rows,min] of [['short',short,32],['spoken',spoken,10],['CLI tria
     assert.deepEqual(intent,{motion:'routine',plan:'jump',beats1:'2',size1:'soft'})
     continue
    }
+   // Nine dips do not fit in one scene. They are now spread over three.
+   if(text==='屈伸を九回お願い'){
+    assert.deepEqual(intent,{motion:'routine',plan:'dip-dip-dip',beats1:'3',beats2:'3',beats3:'3'})
+    continue
+   }
    if(!gold){assert.ok(error&&!intent,text);blocked++;continue}
    if(!intent){assert.ok(error,text);missed++;continue}
    assert.deepEqual(intent,gold,text)

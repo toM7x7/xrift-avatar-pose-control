@@ -49,7 +49,9 @@ const code=entry=>JSON.stringify(Object.entries(entry).sort(([a],[b])=>a.localeC
 const sets=args.filter(a=>!a.startsWith('--'))
 const gallery=args.find(a=>a.startsWith('--gallery='))?.slice(10)
 const galleries=['pulse','pulse-links','stride','stride-links','strings','invert','court']
-assert.ok(sets.length||galleries.includes(gallery))
+// --intents=file.json audits a plain list of movements, for combinations no gallery contains yet.
+const list=args.find(a=>a.startsWith('--intents='))?.slice(10)
+assert.ok(sets.length||list||galleries.includes(gallery))
 let prompts=0,alternatives=0,distinct=0
 if(gallery){
  assert.ok(galleries.includes(gallery))
@@ -62,6 +64,10 @@ if(gallery){
   queue.set(code(intent),{intent,uses:[['gallery-'+gallery,i,0]]})
   prompts++
  }
+}
+if(list)for(const [i,intent] of JSON.parse(read(list,'utf8')).entries()){
+ queue.set(code(intent),{intent,uses:[['list',i,0]]})
+ prompts++
 }
 for(const name of sets){
  assert.match(name,/^air-[a-z0-9-]+$/)

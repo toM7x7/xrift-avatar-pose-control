@@ -143,6 +143,12 @@ export function guideBall(frame,info,side,d,[x,y,z,pitch,roll,yaw,shrug,amount],
  }
 }
 
+/** Hands still around the ball while the next movement takes over: keep following it and let go by `amount`. */
+export function holdBall(frame,info,step,t,side,d,amount){
+ const {marks,feedback}=courtPose(step,t,null,0,{pelvis:[0,0,0]})(d)
+ guideBall(frame,info,side,d,[...marks.slice(0,7),marks[7]*amount],feedback*amount)
+}
+
 function respond(info,phase){
  const predict=typeof __MOTION_NOTE_ONLY__==='undefined'&&info.teacher?comebackTarget:comebackAt
  return predict(info.recoil,phase)

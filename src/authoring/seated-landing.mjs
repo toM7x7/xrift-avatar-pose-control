@@ -1,5 +1,6 @@
 import {seatedLanding} from './aerial.mjs'
 import {jumpLanding} from './body-scenes.mjs'
+import {holdBall} from './court.mjs'
 
 // A direct fall continues the preceding bend. Recompute starts before
 // linking any later collisions. Never cut a jump with a collision.
@@ -35,7 +36,7 @@ export function connectFalls(steps){
      react.beat={at:skip,kind:beat.row[0],power:beat.power,side:beat.look==='left'?-1:1}
      skip+=beat.length
     }
-    next.arrival={pose:landing.pose,length,skip,...react}
+    next.arrival={pose:landing.pose,length,skip,...landing.ball&&{ball:landing.ball},...react}
     next.length=length-skip
     next.peak=(next.peak*length-skip)/next.length
    }
@@ -95,9 +96,13 @@ export function followLanding(v,t,{pose,length,skip,beat},sign){
  if(t<end)blendLanding(v,t,start,pose,sign)
  if(beat)reactDuringFall(v,t,start,(beat.at+.84*(skip-beat.at))/length,beat,sign)
 }
+const passed=(t,start)=>{const u=Math.max(0,(t-start)/(end-start));return u**3*(10+u*(-15+6*u))}
+// The ball moves place the hands themselves. Let go of it on the way down.
+export function releaseBall(frame,info,t,{length,skip,beat,ball},side,d){
+ if(ball&&t<end)holdBall(frame,info,ball,ball.at+t*length-(beat?.at??skip),side,d,1-passed(t,(beat?.at??skip)/length))
+}
 function blendLanding(v,t,start,pose,sign){
- const u=Math.max(0,(t-start)/(end-start))
- const blend=u**3*(10+u*(-15+6*u))
+ const blend=passed(t,start)
  const source=[sign*pose.pelvis[0],pose.pelvis[1]+.042,pose.pelvis[2]+.022,
   ...[pose.hip,pose.trunk,pose.head].flatMap(r=>[r[0]*sign,r[1],r[2]*sign])]
  const ordered=sign===1?['left','right']:['right','left']

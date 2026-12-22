@@ -50,9 +50,10 @@ test('read jump, grip, step and turn counts independently',()=>{
   const reply=readRequest(text)
   for(const row of [reply,...reply.takes??[]])assert.doesNotMatch(row.intent?.plan??'',/skip|skyrun/,text)
  }
- for(const [s,limit] of [['二重跳びを十回',/1〜8/],['空中を1歩走って',/2〜8/]]){
-  assert.match(readRequest(s).error??'',limit)
- }
+ // More skips than one scene holds are spread over several.
+ play('二重跳びを十回',{plan:'skip-skip',role1:'double',role2:'double',beats1:'8',beats2:'2'})
+ assert.match(readRequest('縄跳びを三十回').error??'',/24回まで/)
+ assert.match(readRequest('空中を1歩走って').error??'',/2〜8/)
 })
 test('suggest different endings without undoing the specified outcome',()=>{
  for(const [name,text] of strideExamples){

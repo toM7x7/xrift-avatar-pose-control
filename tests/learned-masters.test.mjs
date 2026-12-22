@@ -61,7 +61,8 @@ test('short prompts, pace controls, exact links, no unaudited IDs',()=>{
    assert.deepEqual(readRequest(decodeDraft(encodeDraft(intent))).intent,intent,text)
   }
  }
- for(const text of ['フリーズから拍手','二度見しない','軽く一度うなずいて踊る'])assert.ok(readRequest(text).error,text)
+ for(const text of ['フリーズから拍手','二度見しない'])assert.ok(readRequest(text).error,text)
+ assert.equal(readRequest('軽く一度うなずいて踊る').intent.plan,'nod-dance')
 })
 
 test('additional Japanese requests and out-of-scope instructions after review',()=>{

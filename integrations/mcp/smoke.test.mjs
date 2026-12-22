@@ -154,7 +154,7 @@ test('unknown names and extra, incompatible or out-of-range controls return erro
  const draft={motion:'standing'}
  const invalid=[
   ['motion_suggest',{text:'  '}],['motion_suggest',{text:'あ'.repeat(81)}],['motion_suggest',{text:'屈伸',count:2}],
-  ['motion_suggest',{text:'しゃがみはやめて'}],['motion_suggest',{text:'100回屈伸'}],['motion_suggest',{text:'屈伸の後でジャンプ'}],
+  ['motion_suggest',{text:'しゃがみはやめて'}],['motion_suggest',{text:'100回屈伸'}],
   ['motion_options',{motion:'jump'}],['motion_options',{pace:'fast'}],['motion_options',{motion:'walk',count:2}],
   ['motion_options',{motion:'wave',height:'high'}],['motion_preview',{motion:'cheer',side:'left'}],
   ['motion_options',{motion:'dogeza',intensity:'strong'}],['motion_preview',{motion:'dance',depth:'high'}],
@@ -179,6 +179,10 @@ test('unknown names and extra, incompatible or out-of-range controls return erro
   assert.equal(result.isError,true,JSON.stringify(args))
   assert.ok(!result.content[0].text.includes(url))
  }
+ // Two movements written in order are both performed.
+ const both=await call('motion_suggest',{text:'屈伸の後でジャンプ'})
+ assert.ok(!both.isError)
+ assert.match(both.content[0].text,/dip-jump/)
 })
 test('routine scenes share browser controls and a reusable link',async()=>{
  const {draft}=await read('motion_suggest',{text:'両手を振りながら屈伸して、最後にお辞儀'})
