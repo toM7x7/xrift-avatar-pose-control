@@ -1,3 +1,5 @@
+import {sketchIfUnresolved} from './scene-sketch.mjs'
+import {castFeeling} from './nuance-director.mjs'
 import {omitTimeEffects} from './time-effects.mjs'
 import {keepWritten} from './keep-written.mjs'
 import {choosePerformance} from './pulse-context.mjs'
@@ -83,6 +85,9 @@ export function prioritize(intent,text,suggested=false){
 // it after a first-person transformation, never a standalone help request.
 const stranded=/((?:自分|体|身体|僕|私|俺|ぼく|わたし)(?:だけ)?(?:が|は|も).{1,10}にな(?:って|り).{0,12}(?:浮|飛|上が|漂).{0,9}[、。,!])どうやって(?:元に|地上に|地面に|下に)?(?:戻|降り|帰|止ま)[るれ](?:の|んだ|んだろ|のかな|んだよ)[!?。]*$/
 function isInformationRequest(value){
+ // Keep questions about a device in the information filter. In a past
+ // event the subject can itself be software, not a translation request.
+ value=value.replace(/翻訳(?:機|装置|アプリ)(?=[がはのにで])/g,'機械').replace(/訳して(?=しま[っいう]|いた|くれた)/g,'変えて')
  // A hypothetical performance can itself be a question. Preserve
  // explicit help, factual and language questions handled below.
  // A punchline can end in a rhetorical question. Require a setup
@@ -150,7 +155,7 @@ export function readRequest(text,current,learner){
  if(/^(?:VRMA|モーション)(?:を)?(?:作って|ください)$/i.test(value))
   return {error:'どんな様子にしますか？　「照れ隠し」「得意げ」など気分を一言足してみてください。',choices:[]}
  const scene=value.replace(stranded,'$1戻り方がわからず困る')
- if(isInformationRequest(scene)||/^(?:これ|この(?:動き|モーション|演技|ポーズ)).{0,28}(?:に使え(?:る|ます)|に合います|に使っていい|で大丈夫)(?:か|の|かな)?[?？]$/.test(scene)||/(?:壁紙|設定|背景色|パスワード)(?:を|の).*(?:変更|変え|設定|忘れ|リセット)/.test(value)||/翻訳|(?:英語|日本語|中国語|韓国語|仏語|仏文|英文|和文)(?:にして|にする|に直し|に変[え換])|(?:意味|訳|読み方|読み仮名|方法)を.*教えて|(?:漢字|ひらがな|カタカナ|ローマ字)で[書か](?:く|い|け)|英語訳|何ですか|レシピ|天気予報|を検索|を調べて/.test(value)||/(?:写真|画像|動画|イラスト|絵|漫画|スケッチ|ポスター|アイコン|壁紙|スタンプ)(?:を|が)(?:作|保存|撮|[描か]い|描く|描き|ください|欲しい|ほしい|生成)/.test(photographer?value.replace(/写真を撮/g,'撮影'):lens?.own?value.replace(/写真を撮ら/g,'撮ら'):value))
+ if(isInformationRequest(scene)||/^(?:これ|この(?:動き|モーション|演技|ポーズ)).{0,28}(?:に使え(?:る|ます)|に合います|に使っていい|で大丈夫)(?:か|の|かな)?[?？]$/.test(scene)||/(?:壁紙|設定|背景色|パスワード)(?:を|の).*(?:変更|変え|設定|忘れ|リセット)/.test(value)||/翻訳(?!機|装置|アプリ)|(?:英語|日本語|中国語|韓国語|仏語|仏文|英文|和文)(?:にして|にする|に直し|に変[え換])|(?:意味|訳|読み方|読み仮名|方法)を.*教えて|(?:漢字|ひらがな|カタカナ|ローマ字)で[書か](?:く|い|け)|英語訳|何ですか|レシピ|天気予報|を検索|を調べて/.test(value)||/(?:写真|画像|動画|イラスト|絵|漫画|スケッチ|ポスター|アイコン|壁紙|スタンプ)(?:を|が)(?:作|保存|撮|[描か]い|描く|描き|ください|欲しい|ほしい|生成)/.test(photographer?value.replace(/写真を撮/g,'撮影'):lens?.own?value.replace(/写真を撮ら/g,'撮ら'):value))
   return {error:'動きを作る画面です。表したい気持ちや場面を入力してください。',choices:[]}
  if(value.length<=80&&learner?.lookup(value)!=='reject'&&!titles.has(value.replace(/^(?:ゆっくり|速く)/,''))){
   if(lens?.own&&learner?.lookup(lens.own)!=='reject'){
@@ -168,7 +173,8 @@ export function readRequest(text,current,learner){
   }
   const feeling=directPulse(scene)
   const previous=readEstablished(value,scene,current,learner)
-  return keepWritten(original,feeling?choosePerformance(scene,feeling,previous):previous,current)
+  const prior=keepWritten(original,feeling?choosePerformance(scene,feeling,previous):previous,current)
+  return learner?.lookup(value)?prior:sketchIfUnresolved(original,castFeeling(original,prior))
  }
  return planPerformance(value,scene,current,learner,false)
 }

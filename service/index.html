@@ -72,7 +72,7 @@
 <p id="explanation"></p>
 <div id="alternatives"></div>
 </div>
-<div id="starter" class="quick"><button type="button" data-text="なんかムカつく感じの喜び方を作って">ちょっとウザい喜び方</button><button type="button" data-text="ジャンプ">ジャンプ</button><button type="button" data-text="空中で左に2回転">空中スピン</button><button type="button" data-text="二段ジャンプしたら天井に頭をぶつけた">二段ジャンプのオチ</button><button type="button" data-text="左足で空中キックを決めて自画自賛">空中キックで自画自賛</button><button type="button" data-text="親友が元気？って手を振りながら来た">駆け寄って挨拶</button><button type="button" data-text="両手で溜めて波動を放つ">溜めて放つ</button></div>
+<div id="starter" class="quick"><button type="button" data-text="なんかムカつく感じの喜び方を作って">ちょっとウザい喜び方</button><button type="button" data-text="ジャンプ">ジャンプ</button><button type="button" data-text="そっと覗いてからびっくり">覗いてびっくり</button><button type="button" data-text="空中で左に2回転">空中スピン</button><button type="button" data-text="二段ジャンプしたら天井に頭をぶつけた">二段ジャンプのオチ</button><button type="button" data-text="左足で空中キックを決めて自画自賛">空中キックで自画自賛</button><button type="button" data-text="親友が元気？って手を振りながら来た">駆け寄って挨拶</button><button type="button" data-text="両手で溜めて波動を放つ">溜めて放つ</button></div>
 <small id="local-info">気持ちや場面も一言から。入力文やVRMは端末から送信しません。</small>
 <label id="local-choice" hidden><input type="checkbox" id="local-assist" checked><span id="provider-name"></span></label>
 <details id="body-tools"><summary>全身の動きをつなぐ</summary>
@@ -81,7 +81,7 @@
 <details id="more-samples"><summary>動きの例から試す</summary>
 <p>「おはよう」だけでも作れます。「眠そうにおはよう」で速さを、「クラゲみたいにゆらゆら」で揺れ方を提案します。「ヒーロー着地」に「でも手が痛い」を足すと、着地の後に手を振って痛がります。</p>
 <button type="button" id="critic-demo" class="text-button">値札に気づいた瞬間の演技を試す</button>
-<div class="sample-select"><label for="sample-filter">絞り込み</label><select id="sample-filter"><option value="featured">おすすめ</option><option value="stage">決めポーズ・お誘い・ワルツ</option><option value="music">バイオリンと指揮</option><option value="balance">よろけ・踏みとどまり・急制動</option><option value="invert">逆立ちと無重力</option><option value="pulse">ぬか喜び・大逆転・時間停止</option><option value="stride">縄跳び・空中走り</option><option value="strings">撮影・操り人形・無重力</option><option value="court">球技・光の玉・跳ね返り</option><option value="air">空中の動き</option><option value="character">日常のしぐさ・失敗談</option><option value="mime">防御・回避・パントマイム</option><option value="ending">空中・着地後の演技と反応</option><option value="R">反応</option><option value="A">演技</option><option value="base">基本動作と合成</option></select></div>
+<div class="sample-select"><label for="sample-filter">絞り込み</label><select id="sample-filter"><option value="featured">おすすめ</option><option value="encounter">ハイタッチ・駆け足・瞬間移動の構え</option><option value="nuance">気持ちの変化・一歩踏み出す</option><option value="stage">決めポーズ・お誘い・ワルツ</option><option value="music">バイオリンと指揮</option><option value="balance">よろけ・踏みとどまり・急制動</option><option value="invert">逆立ちと無重力</option><option value="pulse">ぬか喜び・大逆転・時間停止</option><option value="stride">縄跳び・空中走り</option><option value="strings">撮影・操り人形・無重力</option><option value="court">球技・光の玉・跳ね返り</option><option value="air">空中の動き</option><option value="character">日常のしぐさ・失敗談</option><option value="mime">防御・回避・パントマイム</option><option value="ending">空中・着地後の演技と反応</option><option value="R">反応</option><option value="A">演技</option><option value="base">基本動作と合成</option></select></div>
 <div id="samples" role="group" aria-label="動作を選んで再生"></div>
 </details>
 </form>
@@ -109,6 +109,10 @@
 </div></div>
 <p id="sprong-info" aria-live="polite"></p>
 </details>
+<div id="beat-strip" hidden>
+<strong>調整する場面</strong>
+<div id="beat-buttons" role="group" aria-label="調整する場面を選ぶ"></div>
+</div>
 <form id="consult" hidden>
 <label for="follow">AIに相談　この動きをどう変える？</label>
 <p id="conversation"></p>
@@ -144,11 +148,12 @@
 <div id="lessons"></div>
 </dialog>
 <dialog id="guide"><form method="dialog"><h2>Motion Note の使い方</h2>
+<p>「照れ隠し」の一言から始められます。「そっと覗いてからびっくり」と書くと、場面ごとに身振りや余韻を調整できます。「足はその場で」「最後だけゆっくり」と相談してみてください。踏み出す足は身振りと同じ側です。</p>
 <p>「楽しみにしていたのに売り切れ」のように最初の気持ちと結末を書くと、場面ごとの動きを調整できます。状況から演出を提案したときは、批評AIが冒頭と結末の骨格を対応するお手本と比較します。修正は最大1場面です。初稿と見比べて、好きな方を保存できます。</p>
 <p>入力欄には80文字までの日本語を自由に書けます。「ライブで会場を盛り上げる感じ」など、雰囲気からも動きを提案します。未対応の動作が含まれる場合は、生成ボタンの下に理由や作れる部分が表示されます。</p>
 <p>「ジャンプ」のあとに「もっと高く」「そのまま2回」と続けると、直前の設定を引き継ぎます。提案をタップしても調整できます。</p>
 <p>日本語で動きを入力し、生成ボタンを押します。たとえば「右手を上げたまま、ゆっくり左右に揺れる」「左腕を前に、顔は右、激しく上下左右に踊る」。左右はアバターから見た向きです。</p>
-<p>防御やノックのように立ったまま演じるときは、足元のずれを抑えます。壁を押すときは手の位置も調整します。脚が短いアバターの宙返りや飛行中のロールで頭が床に入ると予測したときは、空中の軌道を補正します。頭が大きく腕が短い体型では、頭を抱える手や、音を聴くときに耳に添える手の位置を合わせます。補正は保存ボタンの上で切り替えられます。ファイル名に「-fit」が付くVRMAは、その体型用です。他の体型で使うと高く跳びすぎることがあります。共有リンクには体型の情報を含めません。</p>
+<p>足を止める演技では靴を同じ位置に保ち、一歩踏み出す演技では足の裏を軸に調整します。防御やノックのように立ったまま演じるときは、足元のずれを抑えます。壁を押すときは手の位置も調整します。脚が短いアバターの宙返りや飛行中のロールで頭が床に入ると予測したときは、空中の軌道を補正します。頭が大きく腕が短い体型では、頭を抱える手や、音を聴くときに耳に添える手の位置を合わせます。補正は保存ボタンの上で切り替えられます。ファイル名に「-fit」が付くVRMAは、その体型用です。他の体型で使うと高く跳びすぎることがあります。共有リンクには体型の情報を含めません。</p>
 <p>「見せ場で停止」でポーズを止め、撮影方向や時間を調整できます。「写真を保存」は画面のボタンを除いた現在の姿をPNGで保存します。自分のVRMも写真も外部には送信しません。</p>
 <p>入力内容に合わせて調整項目が変わります。「呼吸を小さくして立ち待機」「足を高くして忍び足」「均等に3回屈伸」などを試してください。屈伸は1〜8回、強弱は2回以上で調整できます。</p>
 <p>Colabで学習したモデルがこの端末で指示を読み取ります。自由合成では左右の腕と顔の向き、腰の左右・上下、テンポを組み合わせます。振り幅は0〜100％、テンポは75〜150 BPM。足は床につけたまま4拍で繰り返します。</p>

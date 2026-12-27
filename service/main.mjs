@@ -1,3 +1,7 @@
+import {beatStrip} from './beat-strip.mjs'
+import {encounterGuide,encounterPlan,encounterReplies,reviseEncounter} from './encounter-language.mjs'
+import {encounterMoves,encounterNames} from '../src/authoring/encounter.mjs'
+import {nuanceGuide,nuanceReplies,reviseNuance} from './nuance-controls.mjs'
 import {pulseGuide} from './pulse-controls.mjs'
 import {pulseMoves} from '../src/authoring/pulse.mjs'
 import {strideMoves} from '../src/authoring/stride.mjs'
@@ -16,7 +20,7 @@ import {endingReply} from './air-story.mjs'
 import {reactionNames} from '../src/authoring/reactions.mjs'
 import {characterExamples} from './character-examples.mjs'
 import {mimeExamples} from './mime-examples.mjs'
-import {stageExamples,musicExamples,balanceExamples,invertExamples,courtExamples,stringExamples,strideExamples,pulseExamples} from './stage-examples.mjs'
+import {encounterExamples,nuanceExamples,stageExamples,musicExamples,balanceExamples,invertExamples,courtExamples,stringExamples,strideExamples,pulseExamples} from './stage-examples.mjs'
 import {airExamples,endingExamples} from './air-examples.mjs'
 import {aerialNames} from '../src/authoring/aerial.mjs'
 import {hasAerial} from './air-directives.mjs'
@@ -185,6 +189,16 @@ const tips={
  bounce:'見せ場は最初のしゃがみです。2回以上で強弱を選べます。',
  standing:'正面で腕と服の間隔を、横から呼吸の大きさを確認できます。'
 }
+const beatFocus=beatStrip($('beat-strip'),$('options'),j=>{
+ const r=draft.intent
+ $('review-tip').textContent=encounterGuide(r,j)??nuanceGuide(r,j)??tips[r.motion]??''
+ if(dirty||busy||!generated)return
+ renderConsult(true)
+ if(j&&show&&generated.scenes?.[j-1]!=null){
+  dismissCompletion()
+  show.atScene(generated.scenes[j-1],j-1)
+ }
+})
 const editor=sceneEditor($('body-editor'),intent=>{
  const text=describe(intent)
  draft={text,intent,source:'direct'}
@@ -264,16 +278,17 @@ function adjust(){
  editor.update(intent)
  const suggested=source==='suggestion'
  const duet=intent?.motion==='routine'&&intent.plan.split('-').some((id,i)=>id==='dance'&&['lead','follow'].includes(intent['role'+(i+1)]))
- const title={...aerialNames,...reactionNames,dance:duet?'ワルツ':'ダンス',violin:'バイオリン',conduct:'指揮',hero:'片膝で着地',kneel:'片膝をつく',jump:'ジャンプ',approach:'手振りと挨拶',release:'溜めて放つ'}[intent?.plan]
+ const title=(encounterPlan(intent)||intent?.plan?.includes('nuance'))&&intent.plan.includes('-')?'演技':{...encounterNames,nuance:'反応',...aerialNames,...reactionNames,dance:duet?'ワルツ':'ダンス',violin:'バイオリン',conduct:'指揮',hero:'片膝で着地',kneel:'片膝をつく',jump:'ジャンプ',approach:'手振りと挨拶',release:'溜めて放つ'}[intent?.plan]
  $('name').textContent=intent?.motion==='compose'?'動きの組み合わせ':intent?(title??names[intent.motion])+'の調整':'動きの調整'
  $('source').hidden=!intent||!dirty
  $('source').textContent=suggested?'AIの候補':'入力中'
  $('correct').hidden=!(error||suggested)||!prompt.value.trim()
  $('hint').textContent=draft.note||(suggested?'入力から推定した設定です。生成前にも変更できます。':'')
  $('options').replaceChildren()
+ if(!intent)beatFocus.update()
  $('review-tip').textContent=duet?
   '保存するのは1人分です。2人で踊るには、前進役と後退役で速さ・歩幅・回数を合わせ、向かい合って同時に再生してください。体型によって手が合う距離は変わります。':
-  intent?pulseGuide(intent)??strideGuide(intent)??stringGuide(intent)??courtGuide(intent)??invertGuide(intent)??balanceGuide(intent)??musicGuide(intent)??tips[intent.motion]:''
+  intent?encounterGuide(intent)??nuanceGuide(intent)??pulseGuide(intent)??strideGuide(intent)??stringGuide(intent)??courtGuide(intent)??invertGuide(intent)??balanceGuide(intent)??musicGuide(intent)??tips[intent.motion]:''
  if(!intent)return
  if(intent.motion==='wave'||intent.motion==='present'){
   const side=intent.side==='left'?'左':'右'
@@ -316,9 +331,10 @@ function adjust(){
   const line=document.createElement('div'),group=document.createElement('div')
   line.className='setting'+(mentioned?' mentioned':'')
   line.dataset.key=key
-  const action=index&&intent.plan.split('-')[index-1],pulse=pulseMoves.includes(action)
+  const action=index&&intent.plan.split('-')[index-1],pulse=encounterMoves.includes(action)||action==='nuance'||pulseMoves.includes(action)
   if(pulse||index&&[...courtMoves,...stringMoves,...strideMoves].includes(action))line.classList.add('ball-control')
   if(pulse)line.classList.add('pulse-control')
+  if(action==='nuance'||encounterMoves.includes(action))line.classList.add('nuance-control')
   line.textContent=label
   group.className='group';group.role='group';group.setAttribute('aria-label',label)
   const change=value=>{
@@ -357,6 +373,8 @@ function adjust(){
   }
   line.append(group);$('options').append(line)
  }
+ beatFocus.update(intent)
+ if(beatFocus.active)$('review-tip').textContent=encounterGuide(intent,beatFocus.active)??nuanceGuide(intent,beatFocus.active)??tips[intent.motion]??''
 }
 function hideFeedback(){
  $('feedback').hidden=true
@@ -391,6 +409,7 @@ function offerAlternatives(proposal){
  feedback(message)
 }
 function edit(fromLink=false){
+ beatFocus.reset()
  gauge.hide()
  hideFeedback()
  queued=null
@@ -419,12 +438,12 @@ function ready(){
  status('自作骨格3サイズで検査 ・ '+Number(generated.seconds.toFixed(2))+'秒 / 1周期'+issues+warning+
   (generated.intent.plan?.split('-').includes('plop')?'　座ったときに裾や尻尾が床に沈まないか、横から確認してください。':''))
 }
-function renderConsult(){
+function renderConsult(keep=false){
  const replies=$('changes')
  replies.replaceChildren()
  const intent=generated.intent
- const prompts=suggestions(intent)
- const recovery=intent.plan?.split('-').some(id=>pulseMoves.includes(id)||strideMoves.includes(id)||stringMoves.includes(id)||courtMoves.includes(id)||id==='balance'||id==='invert'||id==='gravity')
+ const prompts=encounterReplies(intent,beatFocus.active)??nuanceReplies(intent,beatFocus.active)??suggestions(intent)
+ const recovery=encounterPlan(intent)||intent.plan?.split('-').some(id=>id==='nuance'||pulseMoves.includes(id)||strideMoves.includes(id)||stringMoves.includes(id)||courtMoves.includes(id)||id==='balance'||id==='invert'||id==='gravity')
  if(!recovery&&intent.plan?.includes('-')){
   const beats=intent.plan.split('-')
   const canAdd=beats.length<3||beats.length<6&&(hasAerial(intent.plan)||beats.some(r=>/jump|stomp|collapse|wild|dogeza|lie/.test(r)))
@@ -438,11 +457,12 @@ function renderConsult(){
  for(const text of prompts){
   const b=document.createElement('button')
   b.type='button'
-  b.textContent=text
+  b.textContent=beatFocus.active?text.replace(new RegExp('^'+beatFocus.active+'場面目は'),''):text
+  if(text!==b.textContent)b.setAttribute('aria-label',text)
   b.onclick=()=>{ $('follow').value=text; $('consult').requestSubmit() }
   replies.append(b)
  }
- $('follow').value=''
+ if(!keep)$('follow').value=''
  $('follow').placeholder=prompts[0]?'例　'+prompts[0]:'例　もう少しゆっくり'
  $('conversation').textContent=generated.turns?.slice(1).join('　→　')??''
 }
@@ -453,7 +473,10 @@ $('consult').onsubmit=e=>{
  const change=follow.value.trim()
  if(!generated||busy||dirty||!change)return
  if(/^(?:一つ|ひとつ)?(?:元に戻す|戻して|取り消し)$/.test(change))return $('undo').click()
- const reply=revise(change,generated.intent,resolveBeat)??readRequest(change,generated.intent,lessons)
+ // An explicit scene reference always wins. A short adjustment such as
+ // "余韻を長く" follows the same scene selected in the visual editor.
+ const scoped=reviseEncounter(change,generated.intent,beatFocus.active)||beatFocus.active&&reviseNuance(beatFocus.active+'場面目は'+change.normalize('NFKC').replace(/[\s。!?、,「」]/g,''),generated.intent)
+ const reply=scoped|| (revise(change,generated.intent,resolveBeat)??readRequest(change,generated.intent,lessons))
  if(!reply.intent){
   hideFeedback()
   feedback(reply.error&&reply.choices?reply.error:'変更はまだ反映していません。下の調整項目から、変えたいところを選べます。')
@@ -473,8 +496,7 @@ function showResult(){
  $('jury-note').textContent=generated.advice??''
  draft={readings:generated.readings,advice:generated.advice,seed:generated.seed,takes:generated.takes,selected:generated.selected,intent:generated.intent,comparison:generated.comparison,text:generated.text,note:generated.note,mood:generated.mood,turns:generated.turns,source:'direct'}
  prompt.value=generated.text
- renderConsult()
- adjust();ready();controls()
+ adjust();renderConsult();ready();controls()
 }
 async function generate(undo=false){
  if(!draft?.intent||composing)return
@@ -524,6 +546,7 @@ async function generate(undo=false){
   if(draft===requestDraft&&!requestDraft.example)gauge.update(96,'プレビューを準備しています')
   if(show){
    const focus=undo||requestDraft.tuning||requestDraft.editing?editedScene(last,result.intent):undefined
+   if(focus!==undefined)beatFocus.select(focus+1)
    try{await show.load(result,focus,requestDraft.fresh)}catch{disablePreview()}
    $('startup')?.remove()
    document.querySelector('.playback').inert=false
@@ -594,7 +617,7 @@ for(const [motion,name] of Object.entries({
  $('samples').append(b)
 }
 const examples=new Set()
-for(const [group,rows] of [['stage',stageExamples],['music',musicExamples],['balance',balanceExamples],['invert',invertExamples],['court',courtExamples],['pulse',pulseExamples],['stride',strideExamples],['strings',stringExamples],['air',airExamples],['mime',mimeExamples],['character',characterExamples],['ending',endingExamples]])for(const [label,text,pick] of rows){
+for(const [group,rows] of [['nuance',nuanceExamples],['encounter',encounterExamples],['stage',stageExamples],['music',musicExamples],['balance',balanceExamples],['invert',invertExamples],['court',courtExamples],['pulse',pulseExamples],['stride',strideExamples],['strings',stringExamples],['air',airExamples],['mime',mimeExamples],['character',characterExamples],['ending',endingExamples]])for(const [label,text,pick] of rows){
  const b=document.createElement('button')
  b.type='button'
  if(pick)b.dataset.pick='1'

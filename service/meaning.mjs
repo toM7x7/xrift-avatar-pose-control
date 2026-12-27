@@ -1,6 +1,7 @@
 // What a generated movement says to someone watching it, as a sequence of moments. Each moment is a set of tags.
 const w=s=>s.split(' ')
 const rows={
+ highfive:'highfive greet',jog:'run',warp:'warp',
  gravity:'handstand float',invert:'handstand',balance:'stagger',violin:'violin',conduct:'conduct',hero:'herolanding jump kneel',
  kneel:'kneel',shutter:'photo',puller:'puppeteer',limp:'puppet dance',puppet:'puppet float',tangle:'puppeteer puppet float',
  drifter:'float swim',beamup:'float',shot:'shoot jump',spike:'spike jump',dunk:'shoot jump',comet:'throw beam jump',
@@ -44,7 +45,10 @@ export function moments(intent){
   const j=i+1,g=k=>intent[k+j],ids=row.split('.'),tags=new Set(),after=[]
   let lead=null
   for(const id of ids){
-   if(id==='pulse'){
+   if(id==='nuance'){
+    const role=g('role')??'peek'
+    tags.add(({peek:'think',recoil:'surprise',relief:'relief',joy:'joy',shy:'shy',resolve:'resolve',loss:'sad',pride:'proud'})[role])
+   }else if(id==='pulse'){
     const arc=mood[g('role')??'thrill'],air=g('signal')!=='stay'&&g('role')!=='wilt'
     lead=arc.map(t=>new Set(t==='joy'&&air?['joy','jump',...g('spin')?['spin']:[]]:[t]))
    }else if(id==='lag'){

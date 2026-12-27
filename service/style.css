@@ -286,3 +286,24 @@ dialog::backdrop{background:#15233e66}
  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%
 }
 #options .setting.pulse-control button{white-space:normal;text-wrap:balance}
+
+/* Each chip addresses a real, editable beat in the downloaded take. */
+#beat-strip{margin:12px 0 10px}
+#beat-strip strong{font-size:13px;color:#435578}
+#beat-buttons{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#beat-buttons button{border:1px solid #bccdef;min-height:44px;min-width:44px;display:flex;align-items:center;gap:6px;font-size:13px;color:#284789;padding:6px 10px}
+#beat-buttons button[aria-pressed=true]{background:#234ea9;color:white;border-color:#234ea9}
+#beat-buttons b{font-size:12px;font-variant-numeric:tabular-nums;opacity:.9}
+#options .setting.nuance-control:is([data-key^=role],[data-key^=signal]){flex-direction:column;align-items:stretch;gap:6px}
+#options .setting.nuance-control[data-key^=signal] .group{grid-template-columns:repeat(3,minmax(0,1fr))}
+#options .setting.nuance-control button{min-width:0;overflow-wrap:anywhere;font-size:13px}
+#options .setting.nuance-control .group{gap:4px}
+#options .setting.nuance-control .group button[aria-pressed=true]{box-shadow:none;background:#234ea9;color:white}
+#options .setting.nuance-control[data-key^=role] .group button{padding:6px 3px}
+#beat-strip:not([hidden])~#consult .quick button{min-height:44px;padding:6px 11px}
+#beat-strip:not([hidden])~#consult .reply-row button{min-height:44px}
+#options .setting.nuance-control{color:#233759;font-weight:600}
+#options .setting.nuance-control .group{background:#edf2fa}
+#options .setting.nuance-control .group button[aria-pressed=false]{color:#334767}
+#options .setting.nuance-control .group button:focus-visible,#beat-buttons button:focus-visible{outline:3px solid #1c366c;outline-offset:2px}
+#options .setting.nuance-control .group button[aria-pressed=false]:hover{background:#dce8fb;color:#1a3f8f}

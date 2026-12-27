@@ -1,3 +1,5 @@
+import {encounterMoves} from '../src/authoring/encounter.mjs'
+import {runAnchors,stepAnchors} from './step-anchors.mjs'
 import {pulseMoves} from '../src/authoring/pulse.mjs'
 import {strideMoves} from '../src/authoring/stride.mjs'
 import {stringMoves} from '../src/authoring/strings.mjs'
@@ -92,14 +94,16 @@ function recenter(vrm,clip){
 
 // Reject a whole pair if any sample would require a stretch, a pole flip
 // or an abrupt change to the original joint motion. Never clamp one frame.
-function align(pair,step,mixer,action,balance){
+function align(pair,step,mixer,action,balance,vrm){
  if(pair.some(p=>!p))return
  const part=pair[0].part
- const seconds=2.32+.72*step.beats
+ const seconds=part==='feet'?step.length:2.32+.72*step.beats
  const start=Math.round(step.start*60),end=Math.round((step.start+step.length)*60)
  const at=i=>{action.time=Math.min(i/60,action.getClip().duration);mixer.update(0)}
  at(part==='feet'?start:Math.round(start+.91*(end-start)/seconds))
- const anchors=pair.map(p=>pos(p.nodes[2]))
+ const origin=pair.map(p=>pos(p.nodes[2]))
+ const targets=step.encounter?.id==='jog'?runAnchors(vrm,pair,step,start,pos):step.nuance?stepAnchors(vrm,pair,step,at,start,pos):()=>origin
+ if(!targets)return
  const changes=[]
  const previous=new Map()
  let peak=0
@@ -108,6 +112,7 @@ function align(pair,step,mixer,action,balance){
   const w=part==='wall'?ramp((dt-.09)/.795)*ramp((seconds-.609-dt)/.491):1
   if(w<1e-7)continue
   at(i)
+  const anchors=targets(i)
   const adjustment=balance?.(pair,anchors,i)
   if(balance&&!adjustment)return
   if(adjustment)changes.push(...adjustment.changes)
@@ -135,7 +140,7 @@ function align(pair,step,mixer,action,balance){
 
 function fitContacts(vrm,profile,clip,intent,bytes,afterBow=false){
  const gesture=id=>profile?.court&&['wave','scratch','cheer','jump','wild'].includes(id.split('.')[0])
- const has=id=>gesture(id)||id==='gravity'||id==='invert'||id==='violin'||id==='hero'||id==='kneel'||isSkyBeat(id)||profile&&(id==='dogeza'||profile.court&&(courtMoves.includes(id)||stringMoves.includes(id)||pulseMoves.includes(id)||strideMoves.includes(id)))||mimeMoves.includes(id)||['knock','comfort','refuse','worry'].includes(id)
+ const has=id=>encounterMoves.includes(id)||id==='nuance'||gesture(id)||id==='gravity'||id==='invert'||id==='violin'||id==='hero'||id==='kneel'||isSkyBeat(id)||profile&&(id==='dogeza'||profile.court&&(courtMoves.includes(id)||stringMoves.includes(id)||pulseMoves.includes(id)||strideMoves.includes(id)))||mimeMoves.includes(id)||['knock','comfort','refuse','worry'].includes(id)
  if(intent?.motion!=='routine')return
  const hasTap=profile&&(intent.plan.split('-').includes('bonk')||
   Object.entries(intent).some(([k,v])=>k.startsWith('impact')&&v!=='avoid'))
@@ -156,7 +161,7 @@ function fitContacts(vrm,profile,clip,intent,bytes,afterBow=false){
    const flinch=profile?.court&&step.flinch
    if(afterBow?step.row[0]!=='dogeza':!flinch&&!incident&&!has(step.row[0]))continue
    const tail=flinch?flinchTail(idle.routine[index+1].length):0
-   const jobs=afterBow||flinch||step.pulse||step.strides||step.strings||step.air?.court||step.incoming||gesture(step.row[0])?['court']:step.gravity||step.invert?['invert']:step.row[0]==='violin'?['violin']:step.hero?['hero']:isSkyBeat(step.row[0])?['applause']:step.row[0]==='dogeza'?['kneel']:incident?[incident]:['feet',...characterTemples(step)]
+   const jobs=step.encounter?['feet']:step.nuance?['feet','court']:afterBow||flinch||step.pulse||step.strides||step.strings||step.air?.court||step.incoming||gesture(step.row[0])?['court']:step.gravity||step.invert?['invert']:step.row[0]==='violin'?['violin']:step.hero?['hero']:isSkyBeat(step.row[0])?['applause']:step.row[0]==='dogeza'?['kneel']:incident?[incident]:['feet',...characterTemples(step)]
    if(step.row[0]==='wall')jobs.push('wall')
    for(const target of jobs){
     const part=typeof target==='string'?target:'temple'
@@ -167,10 +172,10 @@ function fitContacts(vrm,profile,clip,intent,bytes,afterBow=false){
      part==='hero'?fitHero(vrm,clip,step,mixer,action,match,chain):
      part==='applause'?fitApplause(pair,step,mixer,action,match,vrm):part==='kneel'?fitKneel(profile,pair,step,mixer,action,match,vrm):part==='temple'?
      fitTemple(profile,chain(vrm,clip,target.side,'wall'),target,mixer,action,match):
-     align(pair,step,mixer,action)
-    if(!alignment&&step.row[0]==='dodge'){
+     align(pair,step,mixer,action,undefined,vrm)
+    if(!alignment&&(step.row[0]==='dodge'||(step.nuance||step.encounter)&&part==='feet')){
      const balance=recenter(vrm,clip)
-     if(balance)alignment=align(pair,step,mixer,action,balance)
+     if(balance)alignment=align(pair,step,mixer,action,balance,vrm)
     }
     if(!alignment)continue
     parts.add(alignment.floating?'invertedFloat':part)

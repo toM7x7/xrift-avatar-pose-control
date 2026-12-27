@@ -1,5 +1,7 @@
 # ポーズラボの入口
 
+**日本語から演技を作る**　[気持ちと足運びの実験](experiments/nuance-2026-12-27.md) ・ [学習の再現](../research/nuance/README.md)。具体的な動作は `service/nuance-sequence.mjs`、感情と文脈は `service/nuance-director.mjs`、一人で演じる案は `service/story-reaction.mjs`、足運びは `src/authoring/nuance.mjs`、走りとハイタッチは `src/authoring/encounter.mjs`。
+
 [Motion Note を開く](https://tom7x7.github.io/xrift-avatar-pose-control/) ・ [参照画と制作指示の前半](concepts/2026-12-19/prompts.md) ・ [続きの参照画](concepts/2026-12-20/prompts.md)
 
 ## 動きを作って撮影し、Colabで学習した記録

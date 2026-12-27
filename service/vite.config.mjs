@@ -15,7 +15,16 @@ const compactMasters=()=>({
   return JSON.stringify({...model,tracks:packTracks(model.tracks)})
  }
 })
-export default {publicDir:false,worker:{plugins:()=>[compactMasters()]},plugins:[compactLanguage(),{
+// Keep the long-lived, content-hashed tables out of the entry module.
+// A UI or animation patch can reuse them without re-fetching megabytes.
+// Only static imports. Typing during initialization still works offline
+// with the optional loopback server (its allowlist mirrors these names).
+function manualChunks(id){
+ if(id.startsWith('\0motion-note:')||id.endsWith('/service/lexicon.mjs'))return 'note-language'
+ if(id.includes('/node_modules/three/')||id.includes('/node_modules/@pixiv/'))return 'note-avatar'
+ if(id.endsWith('.json')&&id.includes('/service/')&&!id.endsWith('/nuance-rank.v1.json'))return 'note-tables'
+}
+export default {publicDir:false,build:{rollupOptions:{output:{manualChunks}}},worker:{plugins:()=>[compactMasters()]},plugins:[compactLanguage(),{
  name:'motion-note-notices',
  writeBundle({dir}){copyFileSync(new URL('./public/ai-notices.txt',import.meta.url),join(dir,'ai-notices.txt'))},
  configureServer(server){

@@ -100,6 +100,11 @@ async function staticFiles(){
  const css=index.match(/href="(\/assets\/index-[\w-]+\.css)"/)?.[1]
  if(!script||!css)throw Error('Run npm run build:service first')
  await add(css,'text/css')
+ // Only Vite's explicitly named, same-origin module chunks. No directory
+ // enumeration, model files, arbitrary preloads or user-supplied paths.
+ for(const [,url] of index.matchAll(/href="(\/assets\/note-(?:language|avatar|tables)-[\w-]+\.js)"/g)){
+  await add(url,'text/javascript')
+ }
  const main=await add(script,'text/javascript')
  const worker=main.match(/"(\/assets\/ttm-worker-[\w-]+\.js)"/)?.[1]
  if(!worker)throw Error('Missing motion worker')
@@ -169,7 +174,15 @@ export async function serve(){
  }
 }
 
-if(import.meta.main){
+if(import.meta.main&&process.argv.includes('--check')){
+ const files=await staticFiles()
+ for(const [url,file] of files)if(file.type==='text/javascript'){
+  for(const [,name] of file.text.matchAll(/["'](?:\.\/|\/assets\/)(note-[\w-]+\.js)["']/g)){
+   if(!files.has('/assets/'+name))throw Error('Missing module referenced by '+url)
+  }
+ }
+ console.log('Motion Note local files ready:',[...files.keys()].join(' '))
+}else if(import.meta.main){
  const done=await serve()
  const lines=createInterface({input:process.stdin,terminal:false})
  let closing=false

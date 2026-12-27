@@ -1,5 +1,6 @@
 // Extra readings are requested explicitly after generation. They never
 // replace the first draft or take part in automatic ranking.
+import {actorReaction} from './story-reaction.mjs'
 import {evidence} from './acting-model.mjs'
 import {library} from './acting-references.mjs'
 import {parseScore} from '../planner/score.mjs'
@@ -7,8 +8,15 @@ import {blocksMotion} from '../planner/text-guard.mjs'
 
 export function otherReadings(text,draft){
  const pool=[]
- if(draft.directed||!text||text.length>80||!draft.intent||draft.editing||draft.parent||draft.example||draft.choices||
+ if(!text||text.length>80||!draft.intent||draft.editing||draft.parent||draft.example||draft.choices||
   /(?:しないで|禁止|せず|やめて|不要|なしで|ずに|秒|回|右手|左手|左腕|右腕|左足|右足)/.test(text)||draft.source!=='suggestion'||blocksMotion(text))return pool
+ // Do not override a literal primary choice. A user can compare the
+ // response alone with the performance suggested by the action reader.
+ if(!draft.intent.plan?.includes('nuance')&&!draft.roles){
+  const angle=actorReaction(text.normalize('NFKC'))
+  if(angle)pool.push({label:angle.label,intent:angle.intent})
+ }
+ if(draft.directed)return pool
  const seen=new Set([draft,...draft.takes??[]].map(d=>d.intent.plan??d.intent.motion))
  const parts=text.replace(/[「『]([^」』]*)[」』]/g,(_,s)=>s.replace(/[、,。!?]/g,''))
   .split(/たら|のに|のはずが|けれど|けど|でも|ところが|すると|と思いきや|そのあと|[。!?,、]+/)

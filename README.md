@@ -1,5 +1,9 @@
 # XRift Avatar Pose Control
 
+[Motion Note を開く](https://tom7x7.github.io/xrift-avatar-pose-control/) ・ [反応と足運びの評価](docs/experiments/nuance-2026-12-27.md) ・ [学習の再現手順](research/nuance/README.md)
+
+「フレンドに気づいて駆け寄ってハイタッチ」と入力し、最初の場面で「6歩にして」、次の場面で「左手で」と試せます。アバターを読み込んだ場合は、その体型向けに接地を調整した VRMA を保存できます。
+
 [波のように踊る](https://tom7x7.github.io/xrift-avatar-pose-control/#v=1&motion=compose&sway=67&dip=67&bpm=108&style=wave)。「動き方」で波・ロボット・円・リズムを比べられます。[動きの学習と検証](docs/experiments/trajectory-colab-2026-12-12.md)
 
 VRMアバターの待機・歩行をVRMAに書き出し、全身の動作や乗り姿勢をThree.jsで検証するポーズラボです。頭上プロペラv9と鳥人間の調査から始まりました。

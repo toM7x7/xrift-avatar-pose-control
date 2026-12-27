@@ -26,7 +26,7 @@ export function reviewLoop(clip,log=null,observeStandard=null){
   const solve=t=>{
    const frame=sampleIdle(clip,info,t)
    const result=applyAuthoredPose(rig,frame,{headMode:'body',state,...(speed?{origin:[0,0,speed*t]}:{})})
-   if(scale===1&&observeStandard)observeStandard(t,rig)
+   if(scale===1&&observeStandard)observeStandard(t,rig,result,frame)
    contact?.measure(frame,result,t)
    return {frame,result}
   }

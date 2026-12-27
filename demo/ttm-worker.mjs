@@ -17,6 +17,7 @@ self.onmessage=async ({data})=>{
   const bytes=bakeVrma(clip)
   const {duration:seconds,sway,breath,gait,engine}=clip.idle
   const scenes=clip.idle.routine?.map(step=>{
+   if(step.nuance)return step.start+step.nuance.peak
    if(step.pulse)return pulseFocus(step)
    const {start,length,row,beats,peak:marker}=step
    return start+length*(marker??(row.includes('shock')?.32:beats===2&&(row.includes('dip')||row.includes('dance'))?.25:.5))

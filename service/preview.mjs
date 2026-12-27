@@ -135,7 +135,7 @@ export function preview($){
   // side until the viewer chooses a preset or moves the camera.
   if(!chosenView){
    const inversion=intent.plan?.split('-').findIndex(id=>id==='invert'||id==='gravity')??-1
-   const jumper=intent.plan?.split('-').findIndex(id=>pulseMoves.includes(id)||strideMoves.includes(id)||courtMoves.includes(id)||stringMoves.includes(id))??-1
+   const jumper=intent.plan?.split('-').findIndex(id=>['highfive','jog','warp','nuance'].includes(id)||pulseMoves.includes(id)||strideMoves.includes(id)||courtMoves.includes(id)||stringMoves.includes(id))??-1
    const glide=intent.plan?.split('-').indexOf('glide')??-1
    const support=intent.plan?.split('-').findIndex(id=>id==='hero'||id==='kneel')??-1
    if(inversion>=0){
@@ -147,7 +147,8 @@ export function preview($){
     const id=intent.plan.split('-')[jumper]
     // The glove also crosses the eye line on a human during the
     // small after-pose. Use the open side of the silhouette.
-    const across=id==='shutter'||pulseMoves.includes(id)
+    const role=intent['role'+(jumper+1)]??'peek'
+    const across=['highfive','warp'].includes(id)||id==='nuance'&&!['shy','loss','pride'].includes(role)||id==='shutter'||pulseMoves.includes(id)
     angle=(intent['hand'+(jumper+1)]==='left')!==across?35:-35
    }
    else angle=support>=0?(intent['hand'+(support+1)]==='left'?35:-35):glide>=0?(intent['hand'+(glide+1)]==='left'?35:-35):intent.plan?.split('-').includes('airswim')?35:0

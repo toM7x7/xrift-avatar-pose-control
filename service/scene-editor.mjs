@@ -11,7 +11,8 @@ import {reactionMoves} from '../src/authoring/reactions.mjs'
 const groups=[
  ['基本',['stomp','jump','collapse','lie','dogeza','wild','dance','wave','bow','cheer','turn']],
  ['着地と片膝',['hero','kneel','balance']],
- ['喜び・落胆・時間停止',pulseMoves],
+ ['出会い・移動',['highfive','jog','warp']],
+ ['気持ち・時間停止',['nuance',...pulseMoves]],
  ['縄跳び・空中走り',strideMoves],
  ['撮影・操り人形・無重力',stringMoves],
  ['空中の球技と反応',['shot','spike','dunk','comet','receive']],
